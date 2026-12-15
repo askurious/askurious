@@ -16,10 +16,15 @@ app/api/tools_page.py makes its request of /api/v1 from it: the same function, t
   structural equation model or the panel model, in the way the page starts it (app/jobs.py), with the role edit and
   surveys:write, also after the start (it changes nothing in the plan), at most AGENT_SIMULATION_LIMIT a day per
   person (limits.allow_agent_cost). Its state and result stand in get_study_plan under computed.simulation.
+- Changing (E3 to E5): update_study_plan, add_hypothesis, update_hypothesis and delete_hypothesis change the plan of a
+  draft, only what is given, through the rules of study_plan.clean; each is one undo step (part "plan" of app/undo.py)
+  and may stand in apply_changes. There is no tool of its own for the sample target (E6): it is sample.target.
 """
+import secrets
+
 from flask import current_app
 
-from app import api_queries, constructs, edit_guard, limits, prereg, sample_model, study_plan
+from app import api_queries, constructs, design_layout, edit_guard, limits, prereg, sample_model, study_plan, undo
 from app.agent_tools import (
     ARR,
     BOOL,
@@ -35,6 +40,7 @@ from app.agent_tools import (
     with_controls,
 )
 from app.agent_tools import _survey as survey_of
+from app.extensions import db
 from app.lang import de_en
 from app.panel import models as panel_models
 from app.sem import planning as sem_planning
@@ -257,6 +263,285 @@ def start_power_simulation(agent, args):
             "simulation": simulations(survey)[model]}
 
 
+# --- changing the plan of a draft (E3, E4, E5) -------------------------------------------------------------------------
+# Only drafts (E5): after the start a change of the plan is a deviation from the pre-registration, which a person notes
+# on the page. The rules are those of the plan itself: what is sent goes through study_plan.clean, the function that
+# reads a plan from a survey file, and a value it would drop or change is refused with its name instead of being lost
+# without a word. A variable name must be one the plan can name (study_plan.measures); the refusal lists them.
+# The change takes the plan's row (edit_guard.lock), marks the section "settings:plan" as saved for the page's conflict
+# check and is one undo step (the plan is part of the undo snapshot, settings:plan), which undo of this token takes back.
+
+SAMPLE_KEYS = ("target", "recruitment", "note", "exclusions", "response", "panel_kind", "random_kind", "population",
+               "country", "region")
+PLAN_KEYS = ("research_question", "goals", "design", "sample", "rules", "holm", "sem_method", "sem", "diary")
+HYPOTHESIS_KEYS = ("text", "kind", "direction", "iv", "dv", "mv", "wv", "groups", "analysis", "effect", "basis",
+                   "basis_note", "power")
+SEM_CODE_LISTS = ("controls", "formative")  # variable names; "second", "hoc" name instruments (sem_options)
+TEXT_LIMITS = {"research_question": 2000, "rules": 1200}
+
+
+def _draft_plan(agent, args):
+    """The draft whose plan a write tool changes (role edit, as the page); its row held until the commit."""
+    survey = plan_survey(agent, args["survey_id"], "editor")
+    if not survey.is_editable:
+        raise ToolError(de_en("Nach dem Start ändert sich der Studienplan nur auf der Seite „Studienplan“: Dort steht "
+                              "jede Änderung als Abweichung von der Präregistrierung.", "After the start the research "
+                              "plan changes only on the page “Research plan”, where every change is listed as a "
+                              "deviation from the pre-registration."))
+    edit_guard.lock(survey)
+    return survey
+
+
+def _refuse_value(name):
+    raise ToolError(de_en("„{name}“: Dieser Wert ist nicht möglich.", "“{name}”: this value is not possible.", name=name))
+
+
+def _codes(survey):
+    return [code for code, _ in study_plan.measures(survey)]
+
+
+def _known(survey, name, value, codes, also=()):
+    """Refuse a variable name the plan cannot name, with the list of those it can."""
+    if value and value not in codes and value not in also:
+        raise ToolError(de_en("„{name}“: „{value}“ ist keine Variable, die der Studienplan nennen kann. Möglich: {codes}.",
+                              "“{name}”: “{value}” is no variable the research plan can name. Possible: {codes}.",
+                              name=name, value=value, codes=", ".join(codes) or "–"))
+
+
+def _sample(given, stored):
+    """The sample with the given keys changed, each through study_plan.clean; a value it drops is refused."""
+    unknown = sorted(set(given) - set(SAMPLE_KEYS))
+    if unknown:
+        raise ToolError(de_en("Unbekannte Angaben der Stichprobe: {names}.", "Unknown fields of the sample: {names}.",
+                              names=", ".join(unknown)))
+    merged = {**stored, **given}
+    cleaned = study_plan.clean({"sample": merged})["sample"]
+    for key, value in given.items():
+        kept = cleaned[key].casefold() if isinstance(cleaned[key], str) else cleaned[key]
+        if value not in (None, "") and kept != (value.strip().casefold() if isinstance(value, str) else value):
+            _refuse_value(f"sample.{key}")
+    return cleaned
+
+
+def _sem(survey, given, stored):
+    """The settings of the model with the given keys changed; the variable names among them must be known
+    (sem_options keeps the rest of its own rules)."""
+    if not isinstance(given, dict):
+        _refuse_value("sem")
+    codes = _codes(survey)
+    for key in SEM_CODE_LISTS:
+        for code in given.get(key) or []:
+            _known(survey, f"sem.{key}", code, codes)
+    for code, rel in (given.get("single") or {}).items():
+        _known(survey, "sem.single", code, codes)
+        if study_plan.reliability_of(rel) is None:
+            _refuse_value(f"sem.single.{code}")
+    for code, measure in (given.get("global") or {}).items():
+        _known(survey, "sem.global", code, codes)
+        _known(survey, "sem.global", measure, codes)
+    _known(survey, "sem.invariance", given.get("invariance") or "", codes, also=(study_plan.LANG_GROUPS,))
+    return study_plan.sem_options({**stored, **given})
+
+
+def changed_plan(survey, args):
+    """The stored plan with what `args` names changed (PLAN_KEYS), as stored: (plan, research question)."""
+    plan = study_plan.plan_of(survey)
+    question = survey.research_question or ""
+    if args.get("research_question") is not None:
+        question = args["research_question"].strip()[:TEXT_LIMITS["research_question"]]
+    if args.get("goals") is not None:
+        if any(g not in study_plan.GOALS for g in args["goals"]):
+            _refuse_value("goals")
+        plan["goals"] = study_plan.goals_of({"goals": args["goals"]})
+        plan["goal"] = plan["goals"][0] if plan["goals"] else ""
+    if args.get("design") is not None:
+        plan["design"] = args["design"]
+    if args.get("sample") is not None:
+        plan["sample"] = _sample(args["sample"], plan["sample"])
+    if args.get("rules") is not None:
+        plan["rules"] = study_plan.text_of(args["rules"], TEXT_LIMITS["rules"])
+    if args.get("holm") is not None:
+        plan["holm"] = args["holm"]
+    if args.get("sem_method") is not None:
+        plan["sem_method"] = args["sem_method"]
+    if args.get("sem") is not None:
+        plan["sem"] = _sem(survey, args["sem"], plan["sem"])
+    if args.get("diary") is not None:
+        if not isinstance(args["diary"], dict) or set(args["diary"]) - {"lagged", "slope"}:
+            _refuse_value("diary")
+        plan["diary"] = study_plan.diary_options({**plan["diary"], **args["diary"]})
+    return plan, question
+
+
+def _hypothesis_from(survey, given, stored=None):
+    """A hypothesis with the given fields over the stored ones, through study_plan.clean (the rules of its kind:
+    the analysis of the model or the panel, one variable for a description); a value clean would drop is refused."""
+    unknown = sorted(set(given) - set(HYPOTHESIS_KEYS))
+    if unknown:
+        raise ToolError(de_en("Unbekannte Angaben der Hypothese: {names}.", "Unknown fields of the hypothesis: {names}.",
+                              names=", ".join(unknown)))
+    raw = {**(stored or {}), **{k: v for k, v in given.items() if v is not None}}
+    if not study_plan.text_of(raw.get("text")):
+        raise ToolError(de_en("Eine Hypothese braucht einen Text.", "A hypothesis needs a text."))
+    codes = _codes(survey)
+    for role in ROLE_KEYS:
+        if role in given:
+            _known(survey, role, given[role] or "", codes)
+    if given.get("effect") is not None and study_plan.effect_of(given["effect"]) is None:
+        _refuse_value("effect")
+    [cleaned] = study_plan.clean({"hypotheses": [{**raw, "id": raw.get("id") or "new"}]})["hypotheses"]
+    cleaned["id"] = raw.get("id") or secrets.token_hex(4)
+    if "groups" in given:
+        offered = [code for code, _, _ in study_plan.group_options(survey, {**cleaned, "groups": []})]
+        picked = [str(c) for c in given.get("groups") or []]
+        if any(c not in offered for c in picked):
+            raise ToolError(de_en("„groups“: möglich sind die Antwortcodes {codes}.",
+                                  "“groups”: possible are the answer codes {codes}.", codes=", ".join(offered) or "–"))
+        picked = [c for c in offered if c in picked]
+        cleaned.pop("groups", None)
+        if picked and len(picked) < len(offered):
+            cleaned["groups"] = picked
+    elif stored and stored.get("iv") != cleaned.get("iv"):  # another question explains: all its groups, as the page
+        cleaned.pop("groups", None)
+    return cleaned
+
+
+def _store(survey, plan, question, label):
+    """Store the plan as one undo step (study_plan.store) and mark the page's section saved; the design lays out the
+    questionnaire once, as on the page (design_layout). Returns the messages."""
+    step = undo.begin(survey, plan=True)
+    before = study_plan.plan_of(survey)["design"]
+    survey.research_question = question
+    study_plan.store(survey, plan)
+    laid_out = design_layout.lay_out(survey, before, plan["design"])
+    edit_guard.saved(survey, "settings:plan")
+    step.done(undo.both(*label), page="plan")
+    db.session.flush()
+    return [laid_out] if laid_out else []
+
+
+def _plan_answer(survey, messages, **extra):
+    return {"survey_id": survey.id, **extra, "hypotheses": len(study_plan.plan_of(survey)["hypotheses"]),
+            **({"messages": messages} if messages else {})}
+
+
+SAMPLE_SCHEMA = {"type": "object", "description": "Only the keys given change: target (completed participations), "
+                 "recruitment, note, exclusions (% left out by the quality rules, 0 to 90), response (% of invited, "
+                 "1 to 100), panel_kind, random_kind, population, country (ISO code), region.",
+                 "properties": {"target": {"type": ["integer", "null"]},
+                                "recruitment": {"type": "string", "enum": list(study_plan.RECRUITMENT)},
+                                "note": {"type": "string"}, "exclusions": {"type": ["integer", "null"]},
+                                "response": {"type": ["integer", "null"]},
+                                "panel_kind": {"type": "string", "enum": list(study_plan.PANEL_KINDS)},
+                                "random_kind": {"type": "string", "enum": list(study_plan.RANDOM_KINDS)},
+                                "population": {"type": "string"}, "country": {"type": "string"},
+                                "region": {"type": "string"}}, "additionalProperties": False}
+
+
+@tool("update_study_plan", "Change the research plan of a draft, as its page does: research_question, goals (aims), "
+      "design, sample (only the keys given), rules (exclusion rules), holm (correct for several hypotheses), "
+      "sem_method (cb or pls), sem (settings of the structural equation model, as get_study_plan gives them; only the "
+      "keys given) and diary (lagged, slope). Only what is given changes; hypotheses: add_hypothesis, "
+      "update_hypothesis, delete_hypothesis. A variable name must be one of computed.measures of get_study_plan. "
+      "Drafts only: after the start the plan changes on its page, as a deviation. undo takes it back.",
+      {"survey_id": SURVEY_ID, "research_question": {"type": "string"},
+       "goals": {"type": "array", "items": {"type": "string", "enum": list(study_plan.GOALS)}},
+       "design": {"type": "string", "enum": ["", *study_plan.DESIGNS]}, "sample": SAMPLE_SCHEMA,
+       "rules": {"type": "string"}, "holm": {"type": "boolean"},
+       "sem_method": {"type": "string", "enum": ["", *study_plan.SEM_METHODS]}, "sem": {"type": "object"},
+       "diary": {"type": "object", "properties": {"lagged": {"type": "boolean"}, "slope": {"type": "boolean"}},
+                 "additionalProperties": False}},
+      ["survey_id"], role="editor", read_only=False, title=("Studienplan ändern", "Change research plan"),
+      rest=("PATCH", "/surveys/<sid:survey_id>/plan"))
+def update_study_plan(agent, args):
+    survey = _draft_plan(agent, args)
+    plan, question = changed_plan(survey, args)
+    changed = [k for k in PLAN_KEYS if args.get(k) is not None]
+    messages = _store(survey, plan, question, ("Studienplan geändert", "Research plan changed"))
+    return _plan_answer(survey, messages, changed=changed)
+
+
+HYPOTHESIS_SCHEMA = {
+    "text": {"type": "string"}, "kind": {"type": "string", "enum": list(study_plan.KINDS)},
+    "direction": {"type": "string", "enum": list(study_plan.DIRECTIONS)},
+    "iv": {"type": "string", "description": "What explains (groups, condition, variable A): a variable name."},
+    "dv": {"type": "string", "description": "What is explained (compared, outcome, variable B); the measured "
+           "variable of a descriptive assumption."},
+    "mv": {"type": "string", "description": "The mediator (kind mediation)."},
+    "wv": {"type": "string", "description": "The moderator (kind moderation)."},
+    "groups": {"type": "array", "items": {"type": "string"}, "description": "Compare only these answer codes of iv "
+               "(kinds difference, causal); empty: all."},
+    "analysis": {"type": "string", "enum": list(study_plan.ANALYSES), "description": "Empty: the suggested one."},
+    "effect": {"type": ["number", "null"], "description": "Expected effect (r, d, f or w as the analysis measures)."},
+    "basis": {"type": "string", "enum": list(study_plan.BASES)}, "basis_note": {"type": "string"},
+    "power": {"type": ["number", "null"], "enum": [*study_plan.POWERS, None]},
+}
+
+
+def _numbered(plan, hid):
+    found = next((n for n, h in enumerate(plan["hypotheses"]) if h.get("id") == hid), None)
+    if found is None:
+        raise ToolError(de_en("Keine Hypothese mit dieser Kennung im Studienplan.",
+                              "No hypothesis with this id in the research plan."))
+    return found
+
+
+@tool("add_hypothesis", "Add a hypothesis to the research plan of a draft: text, kind, direction, the variable names "
+      "of its roles (iv, dv, and mv or wv; from computed.measures of get_study_plan), groups, analysis (empty: the "
+      "suggested one), expected effect with its basis and the power aimed at. position: its place (1 = first; default "
+      "the end). At most 20 hypotheses. Returns its id. Drafts only; undo takes it back.",
+      {"survey_id": SURVEY_ID, **HYPOTHESIS_SCHEMA, "position": {"type": "integer", "minimum": 1}},
+      ["survey_id", "text"], role="editor", read_only=False, title=("Hypothese anlegen", "Add hypothesis"),
+      rest=("POST", "/surveys/<sid:survey_id>/plan/hypotheses"))
+def add_hypothesis(agent, args):
+    survey = _draft_plan(agent, args)
+    plan = study_plan.plan_of(survey)
+    if len(plan["hypotheses"]) >= study_plan.MAX_HYPOTHESES:
+        raise ToolError(de_en("Höchstens {n} Hypothesen je Studienplan.", "At most {n} hypotheses per research plan.",
+                              n=study_plan.MAX_HYPOTHESES))
+    h = _hypothesis_from(survey, {k: args[k] for k in HYPOTHESIS_KEYS if k in args})
+    place = min(args.get("position") or len(plan["hypotheses"]) + 1, len(plan["hypotheses"]) + 1) - 1
+    plan["hypotheses"].insert(place, h)
+    messages = _store(survey, plan, survey.research_question or "",
+                      (f"Studienplan: H{place + 1} angelegt", f"Research plan: H{place + 1} added"))
+    return _plan_answer(survey, messages, id=h["id"], number=place + 1)
+
+
+@tool("update_hypothesis", "Change a hypothesis of the research plan of a draft (hid: its id from get_study_plan): "
+      "only the fields given change, as for add_hypothesis; another kind applies its rules (a mediation takes the "
+      "model, a description one variable). position moves it. Drafts only; undo takes it back.",
+      {"survey_id": SURVEY_ID, "hid": {"type": "string"}, **HYPOTHESIS_SCHEMA,
+       "position": {"type": "integer", "minimum": 1}},
+      ["survey_id", "hid"], role="editor", read_only=False, title=("Hypothese ändern", "Change hypothesis"),
+      rest=("PATCH", "/surveys/<sid:survey_id>/plan/hypotheses/<hid>"))
+def update_hypothesis(agent, args):
+    survey = _draft_plan(agent, args)
+    plan = study_plan.plan_of(survey)
+    place = _numbered(plan, args["hid"])
+    h = _hypothesis_from(survey, {k: args[k] for k in HYPOTHESIS_KEYS if k in args}, plan["hypotheses"][place])
+    plan["hypotheses"].pop(place)
+    if args.get("position"):
+        place = min(args["position"], len(plan["hypotheses"]) + 1) - 1
+    plan["hypotheses"].insert(place, h)
+    messages = _store(survey, plan, survey.research_question or "",
+                      (f"Studienplan: H{place + 1} geändert", f"Research plan: H{place + 1} changed"))
+    return _plan_answer(survey, messages, id=h["id"], number=place + 1)
+
+
+@tool("delete_hypothesis", "Delete a hypothesis of the research plan of a draft (hid: its id from get_study_plan). "
+      "Drafts only; undo brings it back.", {"survey_id": SURVEY_ID, "hid": {"type": "string"}}, ["survey_id", "hid"],
+      role="editor", read_only=False, consequential=True, title=("Hypothese löschen", "Delete hypothesis"),
+      rest=("DELETE", "/surveys/<sid:survey_id>/plan/hypotheses/<hid>"))
+def delete_hypothesis(agent, args):
+    survey = _draft_plan(agent, args)
+    plan = study_plan.plan_of(survey)
+    place = _numbered(plan, args["hid"])
+    plan["hypotheses"].pop(place)
+    messages = _store(survey, plan, survey.research_question or "",
+                      (f"Studienplan: H{place + 1} gelöscht", f"Research plan: H{place + 1} deleted"))
+    return _plan_answer(survey, messages, id=args["hid"], deleted=True)
+
+
 SIMULATION = _kinds("object", "null")
 OUTPUTS = {
     "get_study_plan": answer({"survey_id": INT, "status": STR, "editable": BOOL, "version": STR,
@@ -266,6 +551,10 @@ OUTPUTS = {
     "list_preregistrations": answer({"survey_id": INT, "preregistrations": ARR}),
     "start_power_simulation": answer({"survey_id": INT, "model": STR, "state": STR, "reason": STR,
                                       "simulation": SIMULATION}),
+    "update_study_plan": answer({"survey_id": INT, "changed": ARR, "hypotheses": INT}, {"messages": ARR}),
+    "add_hypothesis": answer({"survey_id": INT, "id": STR, "number": INT, "hypotheses": INT}, {"messages": ARR}),
+    "update_hypothesis": answer({"survey_id": INT, "id": STR, "number": INT, "hypotheses": INT}, {"messages": ARR}),
+    "delete_hypothesis": answer({"survey_id": INT, "id": STR, "deleted": BOOL, "hypotheses": INT}, {"messages": ARR}),
 }
 for _name, _schema in OUTPUTS.items():
     TOOLS[_name].output = with_controls(TOOLS[_name], _schema)

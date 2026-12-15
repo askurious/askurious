@@ -459,7 +459,7 @@ def archive_of(raw):
     words = raw.get("keywords") if isinstance(raw.get("keywords"), list) else []
     keywords = []
     for w in words:
-        w = _text(w if isinstance(w, str) else "", 60)
+        w = text_of(w if isinstance(w, str) else "", 60)
         if w and w.lower() not in {k.lower() for k in keywords}:
             keywords.append(w)
     topic = raw.get("topic") if isinstance(raw.get("topic"), str) and raw.get("topic") in {c for c, _, _ in topics()} else ""
@@ -496,8 +496,8 @@ def start_plan(form, language):
     country = form.get("country") if "country" in form else default_country(language=language)
     sample = {"target": None, "recruitment": how if how in RECRUITMENT else "", "note": "", "exclusions": None,
               "response": None, "panel_kind": _pick(card_kind or form.get("panel_kind"), PANEL_KINDS),
-              "random_kind": _pick(form.get("random_kind"), RANDOM_KINDS), "population": _text(form.get("population"), 300),
-              "country": _country(country), "region": _text(form.get("region"), 120)}
+              "random_kind": _pick(form.get("random_kind"), RANDOM_KINDS), "population": text_of(form.get("population"), 300),
+              "country": _country(country), "region": text_of(form.get("region"), 120)}
     return {"sample": sample}
 
 
@@ -601,7 +601,7 @@ SINGLE_REL = 0.7  # the reliability a single question in the model gets unless t
 MAX_CONTROLS = 20
 
 
-def _reliability(value):
+def reliability_of(value):
     """A reliability as typed (decimal comma or point), between 0.1 and 0.99, None otherwise."""
     try:
         x = float(str(value).strip().replace(",", "."))
@@ -628,39 +628,39 @@ def sem_options(raw):
     constructs of a higher order: instrument codes of "second" or hoc ids] those formed by their parts (E7). Anything
     else read as empty."""
     raw = raw if isinstance(raw, dict) else {}
-    controls = [_text(c, 64) for c in raw.get("controls") or [] if isinstance(c, str) and c.strip()]
+    controls = [text_of(c, 64) for c in raw.get("controls") or [] if isinstance(c, str) and c.strip()]
     single = {}
     found = raw.get("single") if isinstance(raw.get("single"), dict) else {}
     for code, rel in list(found.items())[:MAX_HYPOTHESES * 3]:
-        rel = _reliability(rel)
+        rel = reliability_of(rel)
         if isinstance(code, str) and code.strip() and rel is not None:
-            single[_text(code, 64)] = rel
-    formative = [_text(c, 64) for c in raw.get("formative") or [] if isinstance(c, str) and c.strip()]
+            single[text_of(code, 64)] = rel
+    formative = [text_of(c, 64) for c in raw.get("formative") or [] if isinstance(c, str) and c.strip()]
     invariance = raw.get("invariance") if isinstance(raw.get("invariance"), str) else ""
     hoc = []
     for k, g in enumerate([g for g in raw.get("hoc") or [] if isinstance(g, dict)][:MAX_HOC], 1):
-        parts = list(dict.fromkeys(_text(c, 64) for c in g.get("parts") or [] if isinstance(c, str) and c.strip()))
-        name = _text(g.get("name"), 80) if isinstance(g.get("name"), str) else ""
+        parts = list(dict.fromkeys(text_of(c, 64) for c in g.get("parts") or [] if isinstance(c, str) and c.strip()))
+        name = text_of(g.get("name"), 80) if isinstance(g.get("name"), str) else ""
         if len(parts) >= 2 and name.strip() and not any(c in p["parts"] for p in hoc for c in parts):
             hoc.append({"id": f"hoc{len(hoc) + 1}", "name": name.strip(), "parts": parts})
-    higher_formative = list(dict.fromkeys(_text(c, 64) for c in raw.get("higher_formative") or []
+    higher_formative = list(dict.fromkeys(text_of(c, 64) for c in raw.get("higher_formative") or []
                                           if isinstance(c, str) and c.strip()))[:MAX_HYPOTHESES * 3]
     # statements left out of the model, each with its reason (model versions 2026-10-26, E8): {column: reason}
     found = raw.get("dropped") if isinstance(raw.get("dropped"), dict) else {}
-    dropped = {_text(c, 64): _text(r, 200) for c, r in list(found.items())[:50]
+    dropped = {text_of(c, 64): text_of(r, 200) for c, r in list(found.items())[:50]
                if isinstance(c, str) and isinstance(r, str) and c.strip() and r.strip()}
     # the global measure of a formative scale or of a formative construct of a higher order (redundancy analysis)
     found = raw.get("global") if isinstance(raw.get("global"), dict) else {}
-    glob = {_text(c, 64): _text(g, 64) for c, g in list(found.items())[:MAX_HYPOTHESES * 3]
+    glob = {text_of(c, 64): text_of(g, 64) for c, g in list(found.items())[:MAX_HYPOTHESES * 3]
             if isinstance(c, str) and isinstance(g, str) and c.strip() and g.strip() and c != g
             and (c in formative or c in higher_formative)}
     return {"controls": list(dict.fromkeys(controls))[:MAX_CONTROLS], "single": single,
             "formative": list(dict.fromkeys(formative))[:MAX_HYPOTHESES * 3], "global": glob,
-            "invariance": _text(invariance, 64),
+            "invariance": text_of(invariance, 64),
             "missing": "fiml" if raw.get("missing") == "fiml" else "",
-            "alternative": list(dict.fromkeys(_text(c, 40) for c in raw.get("alternative") or []
+            "alternative": list(dict.fromkeys(text_of(c, 40) for c in raw.get("alternative") or []
                                               if isinstance(c, str) and re.fullmatch(r"[hd]:[\w-]{1,32}", c)))[:MAX_HYPOTHESES * 2],
-            "second": list(dict.fromkeys(_text(c, 64) for c in raw.get("second") or [] if isinstance(c, str) and c.strip()))[:MAX_HYPOTHESES * 3],
+            "second": list(dict.fromkeys(text_of(c, 64) for c in raw.get("second") or [] if isinstance(c, str) and c.strip()))[:MAX_HYPOTHESES * 3],
             "ordinal": "ordinal" if raw.get("ordinal") == "ordinal" else "",
             "hoc": hoc, "higher_formative": higher_formative, "dropped": dropped}
 MAX_HOC = 3  # constructs of a higher order over several scales in one plan
@@ -686,7 +686,7 @@ def diary_options(raw):
 TEXT = 600
 
 
-def _goals(raw):
+def goals_of(raw):
     """The research goals of a stored or read plan, in the order of GOALS: several since 2026-10-06 (Ralf: compare
     groups AND measure preferences in one survey), a plan from before has one in "goal"."""
     picked = raw.get("goals") if isinstance(raw.get("goals"), list) else [raw.get("goal")]
@@ -698,7 +698,7 @@ def plan_of(survey):
     offers them now: a plan saved before 2026-10-06 can hold a former method design ("conjoint", "maxdiff", "psm"),
     which DESIGNS no longer has (design_key makes it "cross"; looked up as it was, the settings page answered 500)."""
     raw = copy.deepcopy(survey.study_plan or {})  # changed in place by the callers: the stored value stays as it was
-    goals = _goals(raw)
+    goals = goals_of(raw)
     # "goal": the first of them, for what reads one aim (the AI helpers, the study templates)
     return {"goal": goals[0] if goals else "", "goals": goals, "design": design_key(raw.get("design")), "hypotheses": list(raw.get("hypotheses") or []),
             "sem_method": raw.get("sem_method") if raw.get("sem_method") in SEM_METHODS else "",
@@ -1226,7 +1226,7 @@ def effect_text(p, lang=None):
 
 
 def effect_number(x):
-    """An expected effect with as many decimals as stored (two, three where the third is not 0: _effect keeps
+    """An expected effect with as many decimals as stored (two, three where the third is not 0: effect_of keeps
     three, a pilot study gives 0.125), so that the N computed from it fits the number shown: "0.12" beside the N of
     0.125 was 42 persons short (audit 2026-10-10, B-19). A decimal point."""
     from app import units
@@ -1426,7 +1426,7 @@ def rename_codes(survey, names):
     return changed
 
 
-def _text(value, limit=TEXT):
+def text_of(value, limit=TEXT):
     return " ".join((value or "").split())[:limit]
 
 
@@ -1438,7 +1438,7 @@ def _int(value):
     return n if 1 <= n <= 1_000_000 else None
 
 
-def _effect(value):
+def effect_of(value):
     """An effect size as typed (decimal comma or point), None when it is no positive number."""
     try:
         x = float(str(value).strip().replace(",", "."))
@@ -1476,12 +1476,12 @@ def _power_fields(effect, basis, basis_note, level):
     except (TypeError, ValueError):
         level = None
     out = {}
-    if _effect(effect) is not None:
-        out["effect"] = _effect(effect)
+    if effect_of(effect) is not None:
+        out["effect"] = effect_of(effect)
     if basis in BASES and basis:
         out["basis"] = basis
-    if _text(basis_note):
-        out["basis_note"] = _text(basis_note, 300)
+    if text_of(basis_note):
+        out["basis_note"] = text_of(basis_note, 300)
     if level in POWERS:
         out["power"] = level
     return out
@@ -1501,7 +1501,7 @@ def from_form(survey, form):
                column("h_analysis"), column("h_effect"), column("h_basis"), column("h_basis_note"), column("h_power"),
                column("h_mv"), column("h_wv"))
     for hid, text, kind, direction, iv, dv, analysis, effect, basis, basis_note, level, mv, wv in rows:
-        text = _text(text)
+        text = text_of(text)
         if not text:
             continue
         keep = old.get(hid) or {}
@@ -1535,7 +1535,7 @@ def from_form(survey, form):
     how, _, card_kind = (form.get("recruitment") or "").partition(":")  # a card of the wizard: "panel:access"
     sample = {"target": _int(form.get("sample_target")),
               "recruitment": how if how in RECRUITMENT else "",
-              "note": _text(form.get("sample_note")),
+              "note": text_of(form.get("sample_note")),
               "exclusions": _percent(form.get("sample_exclusions")),
               # the response rate of an online panel: the invitations of the sample model (S3); kept while hidden
               "response": _rate(form.get("sample_response")),
@@ -1543,13 +1543,13 @@ def from_form(survey, form):
               "panel_kind": _pick(card_kind or form.get("panel_kind"), PANEL_KINDS),
               "random_kind": _pick(form.get("random_kind"), RANDOM_KINDS),
               # who the survey speaks for, and where (DDI Universe and spatial coverage, app/ddi.py; Ralf 2026-10-27)
-              "population": _text(form.get("population"), 300), "country": _country(form.get("country")),
-              "region": _text(form.get("region"), 120)}
+              "population": text_of(form.get("population"), 300), "country": _country(form.get("country")),
+              "region": text_of(form.get("region"), 120)}
     # the aims: from the form when it shows them ("goals_shown"); the wizard asks them on its first step
-    goals = _goals({"goals": form.getlist("goal")}) if "goals_shown" in form or "goal" in form else plan_of(survey)["goals"]
+    goals = goals_of({"goals": form.getlist("goal")}) if "goals_shown" in form or "goal" in form else plan_of(survey)["goals"]
     out = {"goal": goals[0] if goals else "", "goals": goals,
            "design": design_key(form.get("design")),
-           "hypotheses": hypotheses[:MAX_HYPOTHESES], "sample": sample, "rules": _text(form.get("rules"), 1200),
+           "hypotheses": hypotheses[:MAX_HYPOTHESES], "sample": sample, "rules": text_of(form.get("rules"), 1200),
            "holm": form.get("holm") == "1"}
     # how the structural equation model is estimated; a form without the field keeps what was chosen
     method = form.get("sem_method") if "sem_method" in form else plan_of(survey)["sem_method"]
@@ -1560,7 +1560,7 @@ def from_form(survey, form):
         single = {}
         for code in form.getlist("sem_single"):
             if code in codes:
-                single[code] = _reliability(form.get(f"sem_rel_{code}")) or SINGLE_REL
+                single[code] = reliability_of(form.get(f"sem_rel_{code}")) or SINGLE_REL
         out["sem"] = sem_options({"controls": [c for c in form.getlist("sem_control") if c in codes], "single": single,
                                   "formative": _formative_of(form, codes),
                                   "global": {c: form.get(f"sem_global_{c}") for c in
@@ -1640,7 +1640,7 @@ def apply_aims(survey, form):
     plan = dict(survey.study_plan or {})
     before = plan_of(survey)
     if "goals_shown" in form:
-        plan["goals"] = _goals({"goals": form.getlist("goal")})
+        plan["goals"] = goals_of({"goals": form.getlist("goal")})
         plan["goal"] = plan["goals"][0] if plan["goals"] else ""
     if "research_question" in form:
         survey.research_question = (form.get("research_question") or "").strip()[:2000]
@@ -1657,34 +1657,34 @@ def clean(raw):
         return None
     hs = []
     for h in (raw.get("hypotheses") or [])[:MAX_HYPOTHESES]:
-        if isinstance(h, dict) and _text(h.get("text")):
-            hs.append({"id": str(h.get("id") or secrets.token_hex(4))[:16], "text": _text(h.get("text")),
+        if isinstance(h, dict) and text_of(h.get("text")):
+            hs.append({"id": str(h.get("id") or secrets.token_hex(4))[:16], "text": text_of(h.get("text")),
                        "kind": h.get("kind") if h.get("kind") in KINDS else "correlation",
                        "direction": h.get("direction") if h.get("direction") in DIRECTIONS else "",
-                       **({"iv": "", "dv": _text(h.get("dv") or h.get("iv"), 64)} if h.get("kind") in ONE_VARIABLE
-                          else {"iv": _text(h.get("iv"), 64), "dv": _text(h.get("dv"), 64)}),
+                       **({"iv": "", "dv": text_of(h.get("dv") or h.get("iv"), 64)} if h.get("kind") in ONE_VARIABLE
+                          else {"iv": text_of(h.get("iv"), 64), "dv": text_of(h.get("dv"), 64)}),
                        "analysis": "describe" if h.get("kind") in ONE_VARIABLE else
                        "sem" if h.get("kind") in ("effect", "moderation") else
                        "panel" if h.get("kind") == "lagged" else h.get("analysis") if h.get("analysis") in ANALYSES else "",
                        **_power_fields(h.get("effect"), h.get("basis"), h.get("basis_note"), h.get("power")),
-                       **({"mv": _text(h.get("mv"), 64)} if h.get("kind") == "mediation" else {}),
-                       **({"wv": _text(h.get("wv"), 64)} if h.get("kind") == "moderation" else {}),
-                       **({"groups": [_text(str(c), 40) for c in h["groups"][:50]]}
+                       **({"mv": text_of(h.get("mv"), 64)} if h.get("kind") == "mediation" else {}),
+                       **({"wv": text_of(h.get("wv"), 64)} if h.get("kind") == "moderation" else {}),
+                       **({"groups": [text_of(str(c), 40) for c in h["groups"][:50]]}
                           if isinstance(h.get("groups"), list) and h["groups"] else {}),
                        **({"after_start": True} if h.get("after_start") is True else {})})
     sample = raw.get("sample") if isinstance(raw.get("sample"), dict) else {}
-    goals = _goals(raw)
+    goals = goals_of(raw)
     return {"goal": goals[0] if goals else "", "goals": goals,
             "design": design_key(raw.get("design")),
-            "hypotheses": hs, "rules": _text(raw.get("rules"), 1200), "holm": raw.get("holm") is True,
+            "hypotheses": hs, "rules": text_of(raw.get("rules"), 1200), "holm": raw.get("holm") is True,
             "sample": {"target": _int(sample.get("target")),
                        "recruitment": sample.get("recruitment") if sample.get("recruitment") in RECRUITMENT else "",
-                       "note": _text(sample.get("note")), "exclusions": _percent(sample.get("exclusions")),
+                       "note": text_of(sample.get("note")), "exclusions": _percent(sample.get("exclusions")),
                        "response": _rate(sample.get("response")),
                        "panel_kind": _pick(sample.get("panel_kind"), PANEL_KINDS),
                        "random_kind": _pick(sample.get("random_kind"), RANDOM_KINDS),
-                       "population": _text(sample.get("population"), 300), "country": _country(sample.get("country")),
-                       "region": _text(sample.get("region"), 120)},
+                       "population": text_of(sample.get("population"), 300), "country": _country(sample.get("country")),
+                       "region": text_of(sample.get("region"), 120)},
             "deviations": [], "layout": layout_of(raw.get("layout")), "sem": sem_options(raw.get("sem")),
             "diary": diary_options(raw.get("diary")), "archive": archive_of(raw.get("archive")),
             **({"sem_method": raw["sem_method"]} if raw.get("sem_method") in SEM_METHODS else {})}

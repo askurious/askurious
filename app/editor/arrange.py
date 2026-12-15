@@ -307,6 +307,8 @@ def _to_step(survey, step, lang):
     if data.get("page") == "coding":  # who of them codes in an analysis (app/transcript_coding/base.py, interviewers)
         return redirect(url_for("transcript_coding.project", code=survey.code, pid=int(data.get("node") or 0),
                                 view="settings") + "#mitglieder")
+    if data.get("page") == "plan":  # the study plan changed by an agent tool (app/agent_tools_plan.py)
+        return redirect(url_for("study_plan.page", survey_id=survey.id))
     if data.get("page") == "results":  # the path diagram moved on the results page (surveys.results_sem_layout)
         return redirect(url_for("surveys.results", survey_id=survey.id) + "#sem")
     return _back(survey, lang, f"#item-{item.id}" if item is not None else f"#block-{block.id}" if block is not None else "")
