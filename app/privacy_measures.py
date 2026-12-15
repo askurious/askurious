@@ -639,16 +639,22 @@ def measures():
                    "names the controller, the data protection officer (as entered by the researchers or set by the "
                    "installation), the rights under Art. 15 to 21 and the supervisory authority"),
              "app/items/consent.py, app/templates/participant/privacy.html, instance_overlay/README.md"),
-            (de_en("Gestufte Darstellung der Einwilligung (Art. 12 Abs. 1 DSGVO): Mit dem Häkchen „Ergänzende Abschnitte "
-                   "zum Aufklappen“ (für neue Befragungen an) zeigt die Teilnahmeseite Zweck, Ablauf, Freiwilligkeit, "
-                   "Anonymität und Löschen, Verwendung, Rechte und Widerruf, Verantwortliche und Kontakt offen; Ethik, "
-                   "Vergütung, gleiche Fragen, getrennte Angaben und die technisch zusätzlich erfassten Angaben lassen sich "
-                   "aufklappen. Der gespeicherte Wortlaut, dem zugestimmt wird, Druck und Exporte bleiben vollständig",
-                   "Layered display of the consent (Art. 12 (1) GDPR): with the tick \"Supplementary sections to unfold\" "
-                   "(on for new surveys) the participant page shows purpose, procedure, voluntariness, anonymity and "
-                   "deletion, use, rights and withdrawal, the people responsible and the contact in view; ethics, "
-                   "compensation, the same questions, separate details and what is also recorded technically can be "
-                   "unfolded. The stored wording agreed to, printing and the exports stay complete"),
+            (de_en("Gestufte Darstellung der Einwilligung (Art. 12 Abs. 1 DSGVO; Leitlinien WP260 zur Transparenz): Mit dem "
+                   "Häkchen „Gestufte Darstellung“ (für neue Befragungen an) zeigt die Teilnahmeseite bis zum Kontakt alles "
+                   "offen, was für die Entscheidung nötig ist: Zweck mit Ethikvotum, Ablauf mit Vergütung, Freiwilligkeit, "
+                   "Anonymität mit Speicherdauer und einer Zeile zu allem, was zusätzlich erfasst wird (Cookie, IP-Region, "
+                   "Prüffelder und Ähnliches), Verwendung, Widerruf und Löschen, Rechte mit Link zur Datenschutzseite, "
+                   "Verantwortliche samt Verantwortlichem im Sinne der DSGVO und Kontakt. Nur die Einzelheiten der "
+                   "zusätzlich erfassten Angaben und die getrennten Angaben lassen sich danach aufklappen. Der "
+                   "gespeicherte Wortlaut, dem zugestimmt wird, Druck und Exporte bleiben vollständig",
+                   "Layered display of the consent (Art. 12 (1) GDPR; WP260 guidelines on transparency): with the tick "
+                   "\"Layered display\" (on for new surveys) the participant page shows, up to the contact, everything "
+                   "needed to decide: purpose with ethics review, procedure with compensation, voluntariness, anonymity "
+                   "with the retention period and a line on everything also recorded (cookie, IP region, check fields and "
+                   "the like), use, withdrawal and deletion, rights with a link to the privacy page, the people "
+                   "responsible with the controller under the GDPR, and the contact. Only the details of what is also "
+                   "recorded and the separate details can be unfolded after it. The stored wording agreed to, printing "
+                   "and the exports stay complete"),
              "app/items/consent.py, app/templates/items/consent/participant.html"),
             (de_en("Besondere Kategorien (Art. 9 DSGVO): Schalter je Befragung; der Standardtext nennt Art. 9 Abs. 2 lit. a, "
                    "Teilnehmende willigen mit einem eigenen Häkchen ausdrücklich ein; Einstellungen und Startprüfung "
