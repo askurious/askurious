@@ -7,6 +7,7 @@
      answers would make a long column of bars: then folded;
    - ordered answers: one stacked 100-% row per group, the levels in scale order as for the whole sample (W63). #}
 {% from "_macros.html" import num, share_bar %}
+{% from "surveys/_compare_macros.html" import group_letter, sig %}
 {% macro group_key(j) %}<span class="lc-key lc-c{{ (j % 6) + 1 }}" aria-hidden="true"></span>{% endmacro %}
 {% macro group_shares(b, cd) %}
 {% if b.kind == "ordinal" %}
@@ -14,7 +15,7 @@
     <div class="res-stacks res-group-shares">
       <ul class="plain res-stack-legend">{% for lv in b.levels %}{% set bg = level_colour(loop.index0, k) %}<li><i style="background: {{ bg[0] }}"></i>{{ lv.value }}{% if lv.label %} {{ lv.label|truncate(32) }}{% endif %}</li>{% endfor %}</ul>
       {% for g in b.per %}{% set glabel = b.groups[loop.index0][1] %}
-      <div class="res-stack-row"><span class="res-stack-label">{{ group_key(loop.index0) }}{{ glabel|truncate(40) }} <span class="hint">Md {% if g.median_hi %}{{ g.median }}–{{ g.median_hi }}{% else %}{{ g.median if g.median is not none else "–" }}{% endif %}</span></span>
+      <div class="res-stack-row"><span class="res-stack-label">{{ group_key(loop.index0) }}{{ glabel|truncate(40) }} {{ group_letter(b, b.groups[loop.index0][0]) }} <span class="hint">Md {% if g.median_hi %}{{ g.median }}–{{ g.median_hi }}{% else %}{{ g.median if g.median is not none else "–" }}{% endif %}</span>{{ sig(b.letters, b.groups[loop.index0][0]) }}</span>
         <span class="res-stack" role="img" aria-label="{{ glabel|truncate(40) }}: {% for lv in b.levels %}{{ lv.label or lv.value }} {{ (g.shares[lv.value] or 0)|percent }}{{ ', ' if not loop.last }}{% endfor %}">
           {%- for lv in b.levels %}{% set bg = level_colour(loop.index0, k) %}{% set sh = g.shares[lv.value] or 0 %}{% if sh %}<span class="{{ 'is-strong' if bg[1] }}" style="width: {{ (sh * 100)|round(2) }}%; background: {{ bg[0] }}" title="{{ lv.label or lv.value }}: {{ sh|percent }}">{% if sh >= 0.08 %}{{ (sh * 100)|dec(1) }}{% endif %}</span>{% endif %}{% endfor -%}
         </span>

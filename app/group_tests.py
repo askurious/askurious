@@ -19,6 +19,7 @@ import math
 from collections.abc import Iterable, Iterator, Sequence
 from typing import TYPE_CHECKING, Any
 
+from app import column_letters as cl
 from app import weights as weighting
 from app.intervals import Z as Z975
 from app.intervals import mean_ci, t_quantile  # noqa: F401 (t_quantile: one quantile function for the page)
@@ -573,3 +574,48 @@ def welch_anova(groups: Iterable[Iterable[float]], weights: Any = None) -> dict[
     f = a / (1 + 2 * (k - 2) / (k * k - 1) * tmp)
     df1, df2 = k - 1, (k * k - 1) / (3 * tmp)
     return {"f": f, "df1": df1, "df2": df2, "p": f_sf(f, df1, df2), "omega2": omega2, "n": n, "method": "welch"}
+
+
+# --- pairwise comparisons of columns (Kreuztabellen mit Signifikanz, decision E4.3 and E4.4) --------------------------
+
+def z_two_proportions(k1: float, n1: float, k2: float, n2: float) -> dict[str, float] | None:
+    """z test of two independent proportions k1/n1 and k2/n2 with the pooled proportion in the standard error
+    (Fleiss, Levin & Paik, 2003, section 2.6): z = (p1 - p2) / sqrt(p (1 - p) (1/n1 + 1/n2)), p = (k1 + k2) / (n1 + n2),
+    two-sided p from the normal distribution; z is positive when the first share is higher. None without answers in a
+    group or when both shares are 0 or both 1 (no spread to test against)."""
+    if n1 <= 0 or n2 <= 0:
+        return None
+    pooled = (k1 + k2) / (n1 + n2)
+    var = pooled * (1 - pooled) * (1 / n1 + 1 / n2)
+    if var <= 0:
+        return None
+    z = (k1 / n1 - k2 / n2) / math.sqrt(var)
+    return {"z": z, "p": norm_sf2(z)}
+
+
+def pairs_of_shares(codes: Sequence[str], ticked: Sequence[float], bases: Sequence[float]) -> list[cl.Pair]:
+    """The Holm-adjusted pairs of one row of shares ticked[i] / bases[i] (z test of two proportions; column_letters)."""
+    def test(i: int, j: int) -> tuple[float, float] | None:
+        found = z_two_proportions(ticked[i], bases[i], ticked[j], bases[j])
+        return None if found is None else (found["p"], found["z"])
+
+    return cl.pairwise(codes, test)
+
+
+def pairs_of_means(codes: Sequence[str], groups: Sequence[Sequence[float]]) -> list[cl.Pair]:
+    """The Holm-adjusted pairs of the means of the groups (Welch's t; Welch, 1947)."""
+    def test(i: int, j: int) -> tuple[float, float] | None:
+        found = welch_t(groups[i], groups[j])
+        return None if found is None or found.get("p") is None else (found["p"], found["t"])
+
+    return cl.pairwise(codes, test)
+
+
+def pairs_of_ranks(codes: Sequence[str], groups: Sequence[Sequence[float]]) -> list[cl.Pair]:
+    """The Holm-adjusted pairs of ordered answers (Mann-Whitney U on the ranks of the levels; the rank-biserial r gives
+    the direction)."""
+    def test(i: int, j: int) -> tuple[float, float] | None:
+        found = mann_whitney(groups[i], groups[j])
+        return None if found is None else (found["p"], found["r"])
+
+    return cl.pairwise(codes, test)

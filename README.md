@@ -167,7 +167,7 @@ service, as the button in the editor does, and counts against the person's AI al
 Set-up in Claude Code: create a token on the page “Account” › “Connections” › “Program access” with “read surveys”
 (the tools that answer the same questions as `/api/v1`: `list_surveys`, `get_survey`, `get_codebook`, `get_field`,
 `check_survey`, `get_translation`, and the editor's reading tools; with “read data” `get_results`, the results per
-question in numbers; `get_guide` for interview guides), “edit surveys” to change drafts (also `set_translation`),
+question in numbers, and `get_crosstabs`, cross tables with significance letters; `get_guide` for interview guides), “edit surveys” to change drafts (also `set_translation`),
 “create surveys” for new drafts (a token limited to some surveys cannot create), optionally “generate images”; “pass
 answers and interviews to AI” (`texts:ai`, a tick of its own, off per organisation) gives the coding help with masked open
 answers and checked transcripts and, with the reading scopes, the data set, codings and recordings (masked, recordings

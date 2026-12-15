@@ -174,7 +174,7 @@ TOOLS = {}
 # groups only narrow what the token's scopes offer, never widen it. key: ((German, English) title, German alias, tools)
 GROUPS = {
     "read": (("Lesen", "Read"), "lesen",
-             ("list_surveys", "get_survey", "get_codebook", "get_field", "check_survey", "get_results",
+             ("list_surveys", "get_survey", "get_codebook", "get_field", "check_survey", "get_results", "get_crosstabs",
               "get_model_estimates", "get_translation", "get_token_info", "get_survey_details",
               "get_participation_link", "get_qr_code", "get_ddi_lifecycle", "get_ddi_codebook", "get_cdif",
               "get_api_description", "get_monitoring", "get_codebook_csv", "plan_sample_size",
@@ -975,6 +975,28 @@ def get_results(agent, args):
     found = api_queries.results_summary(survey, for_ai=True)
     items, after = _page(found["items"], args)
     return {"survey_id": survey.id, **found, "items": items, "next": after}
+
+
+@tool("get_crosstabs", "Read cross tables with significance letters of a survey's saved data pool (unweighted): per "
+      "question the base, count and column percentage per answer (multiple choice: per option the persons asked), "
+      "n, M and SD of numbers and scales, the median of ordered answers, in a column \"Total\" and in the groups of up "
+      "to three group variables side by side (`groups`: keys of `group_variables`; without them only the group "
+      "variables to choose from). Every group has a letter; a row of kind \"letters\" names per cell the groups of "
+      "the same variable the value above lies significantly above at `level` per cent (90, 95 or 99; z test of two "
+      "proportions, Welch's t, Mann-Whitney U, Holm-adjusted per row). Numbers under 5 come as \"< 5\" and then no "
+      "percentage. Needs the scope data:read and the role Edit. computed=false: as get_results, call again after "
+      "retry_after seconds.",
+      {"survey_id": SURVEY_ID, "groups": {"type": "array", "items": {"type": "string"}, "maxItems": 3,
+                                          "description": "Up to three keys of group_variables."},
+       "level": {"type": "integer", "enum": [90, 95, 99], "description": "Level of the letters in per cent."}},
+      ["survey_id"], role="editor", untrusted=True, api="api.results_crosstabs", scope="data:read")
+def get_crosstabs(agent, args):
+    survey = _survey(agent, args["survey_id"], "editor")
+    groups = args.get("groups") or []
+    if not isinstance(groups, list):
+        groups = [groups]
+    return {"survey_id": survey.id, **api_queries.crosstabs_of(survey, [str(g) for g in groups], args.get("level"),
+                                                               for_ai=True)}
 
 
 @tool("get_model_estimates", "Read the model results of a survey in numbers, as far as its results page computed them "
@@ -2515,6 +2537,9 @@ OUTPUTS = {
     "check_survey": answer({"survey_id": INT, "can_start": BOOL_OR_NONE, "findings": ARR}),
     "get_results": answer({"survey_id": INT, "computed": BOOL, "computed_at": TEXT_OR_NONE, "items": ARR, **NEXT},
                           {"job": STR, "retry_after": INT_OR_NONE}),
+    "get_crosstabs": answer({"survey_id": INT, "computed": BOOL, "computed_at": TEXT_OR_NONE, "level": INT,
+                             "group_variables": ARR, "columns": ARR, "variables": ARR, "tables": ARR},
+                            {"job": STR, "retry_after": INT_OR_NONE}),
     "get_model_estimates": answer({"survey_id": INT, "hb": ARR, "sem": _kinds("object", "null"),
                                  "quality": _kinds("object", "null")}),
     "get_translation": answer({"survey_id": INT, "language": STR, "items": ARR, **NEXT}),

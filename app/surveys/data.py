@@ -2,7 +2,7 @@
 from flask import abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import heavy, report_jobs_web
+from app import compare, heavy, report_jobs_web, weights
 from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import bp, data_pool, get_survey, pool_counts
@@ -98,6 +98,7 @@ def _data_page(survey, erase_found=None, new_webhook=None):
     from app import data_view
 
     return render_template("surveys/data.html", survey=survey, live_slides=live_slides, data_view=data_view,
+                           group_choices=compare.choices(survey), weighting_on=weights.active(survey),
                            randomised=bool(__import__("app.study_material", fromlist=["randomisations"]).randomisations(survey)),
                            variant_count=__import__("app.study_material", fromlist=["variants_of"]).variants_of(survey),
                            variants_warn=__import__("app.study_material", fromlist=["VARIANTS_WARN"]).VARIANTS_WARN,

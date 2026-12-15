@@ -23,11 +23,14 @@ import csv
 import io
 import re
 import zipfile
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from app import export, simulator, text_tools, turf_view
+from app import compare, crosstab_book, export, results_store, simulator, text_tools, turf_view, weights
+from app import results as results_mod
+from app.diary import base as diary
 from app.items.base import plain
+from app.lang import de_en
 
 NAME = "ergebnistabellen.zip"
 SHOWN = "wie_angezeigt"
@@ -742,3 +745,130 @@ def filename(survey: Any) -> str:
 
 def filename_xlsx(survey: Any) -> str:
     return filename(survey)[:-4] + ".xlsx"
+
+
+# ---------------------------------------------------------------- cross tables with significance letters
+# "Kreuztabellen mit Signifikanz (Tabellenband)", decisions E4.1 to E4.11: the comparisons of app/compare.py for up to
+# CROSSTAB_VARS group variables side by side with a column "Gesamt", as an Excel file (the button "Herunterladen" at
+# "Nach Gruppen aufteilen" on the results page and the row "Kreuztabellen" of the export page) and as the request
+# /results/crosstabs of the interface with its MCP tool get_crosstabs (api_queries.crosstabs_of). The tables
+# themselves are built in app/crosstab_book.py, the letters in app/column_letters.py. The data basis is the saved data
+# pool without what quality assurance marks, as the other downloads of results; weighted when asked and a weighting is
+# set (then without letters, E4.6). The results page keeps one group variable (E4.2). Here and not in a module of its
+# own: such a module would join the largest import cycle (tests/platform/test_import_cycles.py).
+
+CROSSTAB_VARS = 3
+
+
+def comparison_rows(survey: Any, f: Mapping[str, Any], table: Any) -> tuple[Any, list[float] | None, bool]:
+    """(rows, weights, diary study) of the comparisons from the rows read (compare.table_of, with the marked ones), as
+    the results page counts them: weighted only the weighted participations (so the marked ones stay out, audit
+    2026-10-05, I-1), else without the marked when the pool leaves them out; a diary study with the weights of its
+    persons (code review 2026-10-15, C4)."""
+    rows, found_weights = table, None
+    if f.get("weighted"):
+        found = weights.compute(survey, table)
+        if found is not None:
+            rows = table.keep(lambda r: r.get("resp_id") in found["weights"])
+            found_weights = [found["weights"][r["resp_id"]] for r in rows]
+    if f.get("drop") and found_weights is None:  # the weighted rows are without the marked already
+        rows = rows.keep(lambda r: r.get("qc_marked") != 1)
+    diary_study = survey.sampling is not None
+    if diary_study and found_weights is None:
+        person = diary.person_weights(rows, getattr(rows, "numbered", {}) or {})
+        found_weights = [person.get(r.get("resp_id"), 1.0) for r in rows]
+    return rows, found_weights, diary_study
+
+
+def crosstab_variables(survey: Any, keys: Iterable[Any]) -> list[Any]:
+    """The group variables named (compare.chosen), each once, at most CROSSTAB_VARS."""
+    out, seen = [], set()
+    for key in keys:
+        by = compare.chosen(survey, key) if key else None
+        if by is not None and by.id not in seen:
+            seen.add(by.id)
+            out.append(by)
+    return out[:CROSSTAB_VARS]
+
+
+def _crosstab_results(survey: Any, f: Mapping[str, Any]) -> Any:
+    """The results of the pool `f`: the kept ones, else computed now and kept (as the scale table does)."""
+    key = results_store.fingerprint(survey, f)
+    kept = results_store.load(survey, key, f)
+    if kept is not None and not results_mod.refresh_estimates(kept[0], survey):
+        return kept[0]
+    data = results_mod.compute(survey, f["sources"], f["all"], f["drop"], f["speeder"], f["speed_real"],
+                       weighted=f.get("weighted", False))
+    results_store.save(survey, key, data, f, basis=key)
+    return data
+
+
+def _crosstab_variable(survey: Any, by: Any, data: Any, rows: Any, wts: list[float] | None, f: Mapping[str, Any],
+              diary_study: bool) -> dict[str, Any]:
+    """One group variable: its comparison and the counts of its small groups."""
+    cmp = compare.compute(survey, by, data, rows, wts, sources=f["sources"], diary=diary_study)
+    member = [by.member(r) for r in rows]
+    few = [(g["code"], g["label"]) for g in cmp["groups"] if g["few"]]
+    few_items: dict[int, list[Any]] = {}
+    if few and not cmp.get("too_few"):
+        for entry in data.get("items") or []:
+            if by.item is not None and entry["item"].id == by.item.id:
+                continue
+            found = compare.item_blocks(entry, rows, member, few, wts, least=1)
+            if found:
+                few_items[entry["item"].id] = found
+    return {"key": by.id, "title": by.title, "code": by.code, "groups": cmp["groups"],
+            "items": {} if cmp.get("too_few") else cmp["items"], "few_items": few_items,
+            "too_few": bool(cmp.get("too_few"))}
+
+
+def _crosstab_items(data: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [{"item_id": e["item"].id, "code": e["item"].code, "question": e.get("question") or e["item"].code}
+            for e in data.get("items") or []]
+
+
+def crosstabs(survey: Any, f: Mapping[str, Any], keys: Sequence[Any], percent: int, data: Any = None) -> dict[str, Any]:
+    """{"variables": [the parts of each group variable], "model": the model of all side by side, "models": one per
+    group variable, "n": rows compared}. data: the results of `f` when known."""
+    data = data if data is not None else _crosstab_results(survey, f)
+    table = compare.table_of(survey, {**f, "drop": False})
+    rows, wts, diary_study = comparison_rows(survey, f, table)
+    variables = [_crosstab_variable(survey, by, data, rows, wts, f, diary_study) for by in crosstab_variables(survey, keys)]
+    total = compare.totals(data, rows, wts, least=1)
+    items = _crosstab_items(data)
+    weighted = wts is not None
+    return {"variables": variables, "n": sum(1 for _ in rows),
+            "model": crosstab_book.model(items, total, variables, percent, weighted),
+            "models": [crosstab_book.model(items, total, [v], percent, weighted) for v in variables]}
+
+
+def _crosstab_basis(survey: Any, f: Mapping[str, Any], n: int) -> list[str]:
+    """The lines of the data basis on the sheet of contents."""
+    sources = ", ".join(f["sources"])
+    return [de_en("Datenpool: der gespeicherte Datenpool der Befragung (Quellen: {s}){a}, ohne markierte Teilnahmen; "
+                  "{n} Teilnahmen.", "Data pool: the saved data pool of the survey (sources: {s}){a}, without marked "
+                  "participations; {n} participations.", s=sources, n=n,
+                  a=de_en(", auch nicht abgeschlossene", ", also unfinished ones") if f.get("all") else ""),
+            de_en("Gewichtet nach der Einstellung auf der Seite „Quoten“.", "Weighted as set on the page “Quotas”.")
+            if f.get("weighted") else de_en("Ungewichtet.", "Unweighted.")]
+
+
+def crosstabs_xlsx(survey: Any, f: Mapping[str, Any], keys: Sequence[Any], percent: int) -> bytes:
+    """The Excel file: contents and notes, all group variables side by side (when there are several), then a sheet per
+    group variable."""
+    found = crosstabs(survey, f, keys, percent)
+    model = found["model"]
+    lines = crosstab_book.notes(percent, model["weighted"], model["lettered"], compare.MIN_GROUP)
+    sheets = []
+    if len(found["variables"]) > 1:
+        sheets.append((de_en("Alle Gruppen", "All groups"), model))
+    sheets += [(v["code"] or v["key"], m) for v, m in zip(found["variables"], found["models"], strict=True)]
+    if not sheets:  # no group variable: the column "Gesamt" alone
+        sheets.append((de_en("Gesamt", "Total"), model))
+    title = de_en("Kreuztabellen: {t}", "Cross tables: {t}", t=survey.title)
+    return crosstab_book.workbook(title, _crosstab_basis(survey, f, found["n"]), sheets, lines)
+
+
+def filename_crosstabs(survey: Any) -> str:
+    return export.filename(survey, "kreuztabellen")[:-4] + ".xlsx"
+

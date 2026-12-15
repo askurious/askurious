@@ -4,12 +4,12 @@ read tokens of before keep their addresses in app/data_access_page.py and take t
 
 A large survey is computed as a job: the answer is 202 with "Prefer: respond-async" (its Location is asked again
 until the file is there), otherwise the request waits a while (app/report_jobs_web.py, api_response)."""
-from flask import jsonify
+from flask import jsonify, request
 
 from app import api_queries
 from app.api import base as api
 from app.api.base import bp
-from app.api.registry import PAGING, POOL, SURVEY_ID, Mcp, doc
+from app.api.registry import PAGING, POOL, SURVEY_ID, Mcp, Param, doc
 from app.extensions import db
 
 
@@ -42,6 +42,28 @@ def data(survey_id):
      "single values", (SURVEY_ID,), mcp=Mcp("get_results", "Ergebnisse lesen", "Read results"))
 def results_summary(survey_id):
     return _send_back(jsonify(api_queries.results_summary(api.survey(survey_id))))
+
+
+CROSSTAB_PARAMS = (
+    Param("groups", "query", "string", "Gruppenvariable (Schlüssel aus „group_variables“), bis zu drei; ohne Angabe nur "
+          "die Gruppenvariablen zur Auswahl", "group variable (a key of “group_variables”), up to three; without it "
+          "only the group variables to choose from", many=True),
+    Param("level", "query", "integer", "Niveau der Signifikanzbuchstaben in Prozent (Standard 95)",
+          "level of the significance letters in per cent (default 95)", enum=(90, 95, 99)))
+
+
+@bp.get("/surveys/<sid:survey_id>/results/crosstabs")
+@doc("data", "data:read", "Kreuztabellen mit Signifikanzbuchstaben für den gespeicherten Datenpool (ungewichtet): je "
+     "Frage Basis, Anzahl und Spaltenprozent je Antwort, n, M und SD, eine Spalte „Gesamt“ und die Gruppen von bis zu "
+     "drei Gruppenvariablen; die Buchstaben nennen die Gruppen, über denen ein Wert signifikant liegt (z-Test, Welch-t, "
+     "Mann-Whitney, Holm je Zeile); Zahlen unter 5 als „< 5“", "Cross tables with significance letters for the saved "
+     "data pool (unweighted): per question base, count and column percentage per answer, n, M and SD, a column “Total” "
+     "and the groups of up to three group variables; the letters name the groups a value lies significantly above (z "
+     "test, Welch t, Mann-Whitney, Holm per row); numbers under 5 as “< 5”", (SURVEY_ID, *CROSSTAB_PARAMS),
+     mcp=Mcp("get_crosstabs", "Kreuztabellen lesen", "Read cross tables"))
+def results_crosstabs(survey_id):
+    return _send_back(jsonify(api_queries.crosstabs_of(api.survey(survey_id), request.args.getlist("groups"),
+                                                       request.args.get("level"))))
 
 
 @bp.get("/surveys/<sid:survey_id>/results/models")

@@ -88,6 +88,11 @@
             {% for id, label in options %}<option value="{{ id }}" {% if cmp and cmp.by|string == id|string %}selected{% endif %}>{{ label|striptags|truncate(80) }}</option>{% endfor %}
             </optgroup>{% endfor %}
           </select></label>
+        {% if cmp and not cmp.weighted %}
+        {# the level of the significance letters of the group tables (column_letters, decision E4.5) #}
+        <label class="res-view-row"><span class="label-title">{{ de_en("Niveau der Buchstaben", "Level of the letters") }}</span>
+          <select name="niveau" data-submit-on-change>{% for p in levels %}<option value="{{ p }}" {% if p == level %}selected{% endif %}>{{ p }} %</option>{% endfor %}</select></label>
+        {% endif %}
         {# "Nur zeigen": the page for some groups of a group variable only (surveys.results); the exports stay whole #}
         {% if survey.can(current_user, "editor") %}
         <label class="res-view-row"><span class="label-title">{{ de_en("Nur zeigen", "Show only") }}</span>
