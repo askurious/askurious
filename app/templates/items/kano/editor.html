@@ -1,0 +1,72 @@
+{% from "_macros.html" import row_list_hint %}
+{% set t = item.lang_texts(lang) %}
+{% set c = item.cfg %}
+{% set question_label = de_en("Einleitung", "Introduction") %}
+{% set question_hint = de_en("optional, z. B. „Es geht um eine neue Lern-App.“", "optional, e.g. “This is about a new learning app.”") %}
+{% include "items/_question_field.html" %}
+<p class="muted small">{{ de_en("Je Merkmal zwei Fragen: Wie fänden Sie es, wenn es vorhanden ist (funktional), und wenn es nicht vorhanden ist (dysfunktional)? Auf breiten Bildschirmen stehen beide nebeneinander, am Handy untereinander. Die Quellen stehen am Ende der Seite und im Export (README).", "Two questions per attribute: how would you feel if it were present (functional), and if it were not present (dysfunctional)? On wide screens both stand side by side, on phones one below the other. The sources appear at the end of the page and in the export (README).") }}</p>
+<fieldset>
+  <legend>{{ de_en("Darstellung und Zusatzfrage", "Presentation and additional question") }}</legend>
+  <div class="row-fields">
+    <label class="check"><input type="checkbox" name="randomize" value="1" {% if c.randomize %}checked{% endif %} {% if not structural %}disabled{% endif %}> {{ de_en("Merkmale in zufälliger Reihenfolge (Export {code}_order)", "Attributes in random order (export {code}_order)", code=item.code) }}</label>
+    <label class="check"><input type="checkbox" name="importance" value="1" {% if c.importance %}checked{% endif %} {% if not structural %}disabled{% endif %}> {{ de_en("Wichtigkeit je Merkmal fragen (1 bis 9, Export …_w)", "Ask the importance per attribute (1 to 9, export …_w)") }}</label>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>{{ de_en("Merkmale", "Attributes") }} <span class="hint">{{ de_en("Texte auf {l}", "texts in {l}", l=languages[lang]) }}; {{ de_en("der Name ersetzt {ph} in den Fragen; eigene Fragen nur, wenn die allgemeinen nicht passen; Variablenname leer = {code}_1, {code}_2, …", "the name replaces {ph} in the questions; own questions only where the general ones do not fit; variable name empty = {code}_1, {code}_2, …", ph="{attribute}", code=item.code) }}</span></legend>
+  {% set w_name, w_f, w_d = de_en("Merkmal", "Attribute"), de_en("eigene Frage „vorhanden“", "own question “present”"), de_en("eigene Frage „nicht vorhanden“", "own question “not present”") %}
+  <div class="table-scroll" role="region" tabindex="0" aria-label="{{ de_en('Bearbeitungstabelle, bei Bedarf seitlich scrollen', 'Editing table, scroll horizontally if needed') }}"><table class="list-table is-edit" id="rows{{ item.id }}">
+    <thead><tr><th>{{ w_name }}</th><th>{{ w_f }}</th><th>{{ w_d }}</th><th class="narrow-col">Variable</th></tr></thead>
+    <tbody>
+    {% set own = t.get("attributes", {}) %}
+    {% for a in item.cfg.attributes %}
+    {% set mine = own.get(a.id, {}) %}
+    {% set dflt = (item.text("attributes") or {}).get(a.id, {}) %}
+    <tr>
+      <td><input type="hidden" name="attr_id" value="{{ a.id }}"><input name="attr_name" aria-label="{{ w_name }}" value="{{ mine.get('name', '') }}" placeholder="{{ dflt.get('name', '') }}" maxlength="300" data-var-target></td>
+      <td><input name="attr_f" aria-label="{{ w_f }}" value="{{ mine.get('f', '') }}" placeholder="{{ dflt.get('f', '') }}" maxlength="500" data-var-target></td>
+      <td><input name="attr_d" aria-label="{{ w_d }}" value="{{ mine.get('d', '') }}" placeholder="{{ dflt.get('d', '') }}" maxlength="500" data-var-target></td>
+      <td><input name="attr_code" aria-label="Variable" data-varname="part" value="{{ a.code }}" class="narrow" placeholder="{{ item.code }}_{{ loop.index }}" {% if not structural %}readonly{% endif %}></td>
+    </tr>
+    {% endfor %}
+    {% if structural %}{% for n in range(3) %}
+    <tr class="new-row">
+      <td><input type="hidden" name="attr_id" value="{{ new_id() }}"><input name="attr_name" aria-label="{{ w_name }}" placeholder="{{ de_en('z. B. eine Offline-Funktion', 'e.g. an offline mode') }}" maxlength="300" data-var-target></td>
+      <td><input name="attr_f" aria-label="{{ w_f }}" maxlength="500" data-var-target></td>
+      <td><input name="attr_d" aria-label="{{ w_d }}" maxlength="500" data-var-target></td>
+      <td><input name="attr_code" aria-label="Variable" data-varname="part" class="narrow"></td>
+    </tr>
+    {% endfor %}{% endif %}
+    </tbody>
+  </table></div>
+  {{ row_list_hint() }}
+</fieldset>
+<fieldset>
+  <legend>{{ de_en("Fragen", "Questions") }} <span class="hint">{{ de_en("Texte auf {l}", "texts in {l}", l=languages[lang]) }}; {{ de_en("{attribute} steht für den Namen des Merkmals", "{attribute} stands for the name of the attribute") }}</span></legend>
+  <div class="stack">
+    <label><span class="label-title">{{ de_en("Funktional: das Merkmal ist vorhanden", "Functional: the attribute is present") }} <span class="hint">{{ de_en("Export …_f", "export …_f") }}</span></span>
+      <textarea name="q_f" rows="2" data-var-target placeholder="{{ item.text('q_f') or '' }}">{{ t.get('q_f', '') }}</textarea></label>
+    <label><span class="label-title">{{ de_en("Dysfunktional: das Merkmal ist nicht vorhanden", "Dysfunctional: the attribute is not present") }} <span class="hint">{{ de_en("Export …_d", "export …_d") }}</span></span>
+      <textarea name="q_d" rows="2" data-var-target placeholder="{{ item.text('q_d') or '' }}">{{ t.get('q_d', '') }}</textarea></label>
+    <label><span class="label-title">{{ de_en("Wichtigkeit", "Importance") }} <span class="hint">{{ de_en("nur mit „Wichtigkeit je Merkmal fragen“", "only with “Ask the importance per attribute”") }}</span></span>
+      <textarea name="q_w" rows="2" data-var-target placeholder="{{ item.text('q_w') or '' }}">{{ t.get('q_w', '') }}</textarea></label>
+    <div class="row-fields">
+      <label>{{ de_en("Wichtigkeit 1", "Importance 1") }} <input name="w_low" value="{{ t.get('w_low', '') }}" placeholder="{{ item.text('w_low') or '' }}" maxlength="500"></label>
+      <label>{{ de_en("Wichtigkeit 9", "Importance 9") }} <input name="w_high" value="{{ t.get('w_high', '') }}" placeholder="{{ item.text('w_high') or '' }}" maxlength="500"></label>
+    </div>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>{{ de_en("Antworten", "Answers") }} <span class="hint">{{ de_en("Texte auf {l}", "texts in {l}", l=languages[lang]) }}; {{ de_en("für beide Fragen dieselben fünf, in dieser Reihenfolge ausgewertet", "the same five for both questions, analysed in this order") }}</span></legend>
+  {% set labels = kind.labels(item, lang) %}
+  <div class="table-scroll" role="region" tabindex="0" aria-label="{{ de_en('Bearbeitungstabelle, bei Bedarf seitlich scrollen', 'Editing table, scroll horizontally if needed') }}"><table class="list-table is-edit">
+    <thead><tr><th class="narrow-col">Code</th><th>{{ de_en("Antwort", "Answer") }}</th></tr></thead>
+    <tbody>
+    {% for n in range(1, 6) %}
+      <tr><td>{{ n }}</td><td><input name="label" aria-label="{{ de_en('Antwort {n}', 'Answer {n}', n=n) }}" value="{{ labels[n - 1] }}" maxlength="120"></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted small">{{ de_en("1 = Begeisterung beim Vorhandensein (like), 2 = wird vorausgesetzt (must-be), 3 = egal (neutral), 4 = wird in Kauf genommen (live with), 5 = stört (dislike). Die Auswertungstabelle von Berger et al. (1993) ordnet jedem Antwortpaar eine Kategorie zu: Begeisterung (A), Leistung (O), Basis (M), gleichgültig (I), ablehnend (R) oder fragwürdig (Q).", "1 = delighted if present (like), 2 = expected (must-be), 3 = does not matter (neutral), 4 = accepted (live with), 5 = bothers (dislike). The evaluation table of Berger et al. (1993) gives every pair of answers a category: attractive (A), one-dimensional (O), must-be (M), indifferent (I), reverse (R) or questionable (Q).") }}</p>
+</fieldset>
+{% include "items/_item_source.html" %}

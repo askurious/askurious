@@ -154,6 +154,14 @@ Dieselben Texte zeigt die Seite „Elementtypen“ (`/itemtypes`), auf Deutsch u
   - Passt nicht für: Wie Preis und andere Merkmale gegeneinander abgewogen werden (dann Conjoint).
   - Designs: Querschnittsbefragung, Wahlexperiment.
   - Beispiele: Ab welchem Preis wäre Ihnen ein Abo für Lernvideos zu teuer?
+- **Kano-Modell** (`kano`)
+  - Je Merkmal eine funktionale und eine dysfunktionale Frage auf der klassischen Fünferskala.
+  - Optional die Wichtigkeit je Merkmal (1 bis 9) und eine zufällige Reihenfolge der Merkmale.
+  - Auswertung: Kategorien je Merkmal, Zufriedenheits- und Unzufriedenheitskoeffizient, Streudiagramm.
+  - Passt für: Welche Merkmale eines Produkts oder Dienstes begeistern, erwartet werden oder gleichgültig sind.
+  - Passt nicht für: Wie Merkmale und Preis gegeneinander abgewogen werden (dann Conjoint); Eine Rangfolge vieler Aussagen nach Wichtigkeit (dann MaxDiff).
+  - Designs: Querschnittsbefragung, Wahlexperiment.
+  - Beispiele: Wie fänden Sie es, wenn die App ohne Internetverbindung funktioniert?
 
 ## Wahlexperimente
 

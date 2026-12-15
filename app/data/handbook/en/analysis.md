@@ -64,6 +64,14 @@ The page has flat sections in a fixed order, depending on what the procedure has
 Data pool and view apply as on the results page; the line under the heading names the basis and leads back there to change it.
 Buttons compute in place with a progress bar, the page does not load again. Addresses of the results page that used to lead to a place in the conjoint analysis are forwarded to the new page.
 
+### Kano model
+
+The element **Kano model** (group "Scales") asks two questions per attribute of a product or service, side by side, on phones one below the other: how people would feel if the attribute were present (functional) and if it were missing (dysfunctional), each on the five-point scale from "I would like it very much" via "I expect it", "I don't mind" and "I could accept it" to "It would bother me a lot" (Kano et al., 1984). The questions are written once with the placeholder {attribute} for the name of the attribute; an attribute can have questions of its own. Optionally the importance per attribute (1 to 9) is asked as well, and the attributes appear in random order (column `…_order`).
+
+On the results page the evaluation table of Berger et al. (1993) gives every pair of answers a category: attractive (A), one-dimensional (O), must-be (M), indifferent (I), reverse (R) or questionable (Q). Per attribute the shares appear as a stacked bar, the counts in a table with the most frequent category, Better = (A + O) / (A + O + M + I) and Worse = −(O + M) / (A + O + M + I), and a scatter plot |Worse| × Better with four quadrants (split at 0.5). R and Q count in the shares, not in the coefficients. When the two most frequent categories are not clearly apart by Fong's test (1996), the attribute is called "mixed": people see it differently; "Split into groups" shows whether groups place it differently (cross table with χ² per attribute).
+
+In the dataset each attribute has the columns `…_f` and `…_d` (1 to 5), `…_kat` (A, O, M, I, R, Q) and with the importance `…_w` (1 to 9).
+
 ### Models on pages of their own
 
 The **structural equation model** (without hypotheses: the measurement model of all scales), the **longitudinal analysis over the waves** and the **vignettes** each have a page of their own below “Results” too, and are lines of the section **Analyses** of the results page with their state (for example “Version 3 · current”, “running”, “not estimated yet”) and the button “Open”.

@@ -32,7 +32,7 @@ It is developed and run by the [Chair of Communication Science of RWTH Aachen Un
 - **Questionnaire editor** with drag and drop, live preview, a design check, the estimated completion time, saving without buttons and undo/redo.
 - **More than forty element types** (all of them described in [docs/elementtypen.md](docs/elementtypen.md)):
   single and multiple choice (also as images, dropdown or search field), drill-down lists, ranking, constant sum, text and number fields, postal code and German federal state with maps, date and time, personal code for linking waves;
-  Likert matrix, semantic differential, side-by-side matrix, rating, slider, Van Westendorp price sensitivity;
+  Likert matrix, semantic differential, side-by-side matrix, rating, slider, Van Westendorp price sensitivity, Kano model;
   conjoint (CBC), adaptive choice-based conjoint (ACBC), ratings-based conjoint (CVA), MaxDiff and paired comparison;
   2D positioning, image marking and hot spots, map with markers, location, card sorting, Q-sort, assignment task with reaction times, Implicit Association Test (IAT), delay discounting, free associations, cloze text and text highlighting;
   voice message (participants speak their answer) and video or audio with a playback log;

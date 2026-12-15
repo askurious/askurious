@@ -2366,6 +2366,18 @@ td:has(> .cj-prohib-cell input:checked) { background: var(--surface-3); }  /* ex
 .psm-grid { stroke: var(--border); stroke-width: 1; }
 .psm-axis { stroke: var(--border-strong); stroke-width: 1; }
 .psm-tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+/* Kano (surveys/_kano_results.html): a colour per category on the diverging scale, the scatter plot |Worse| x Better */
+.kano-A { fill: var(--div-7); background: var(--div-7); } .kano-O { fill: var(--div-6); background: var(--div-6); }
+.kano-M { fill: var(--div-5); background: var(--div-5); } .kano-I { fill: var(--div-4); background: var(--div-4); }
+.kano-R { fill: var(--div-2); background: var(--div-2); } .kano-Q { fill: var(--div-1); background: var(--div-1); }
+.kano-stack { display: block; width: 100%; height: 22px; border-radius: 3px; }
+.kano-chart { margin: 8px auto 12px; max-width: 620px; }
+.kano-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.kano-mid { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 3; }
+.kano-quadrant { fill: var(--muted); font-size: 12px; opacity: 0.8; }
+.kano-dot { fill: var(--data-fill); stroke: var(--surface); stroke-width: 1.5; }
+.kano-dot-label { fill: var(--fg); font-size: 11px; font-variant-numeric: tabular-nums; }
+.kano-table td:not(:first-child), .kano-table th:not(:first-child) { text-align: right; }
 .psm-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 /* the four curves in the data colours (3:1 and more, light and dark, S11), the two "not" curves dashed as well */
 .psm-too_cheap { stroke: var(--chart-1); }

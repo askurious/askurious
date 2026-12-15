@@ -1,0 +1,46 @@
+{# Kano: per attribute the functional and the dysfunctional question, side by side on wide screens, one below the
+   other on phones (participant.css, .p-kano); optionally the importance 1 to 9 below them #}
+{% set ans = answers.get(item.id) or {} %}
+{% set labels = kind.labels(item, lang) %}
+{% set flagged = errors.get(item.id) or (nudges is defined and (nudges or {}).get(item.id)) %}
+{% set w_low, w_high = kind.end_labels(item, lang) %}
+{% include "items/_question.html" %}
+<div class="p-kano">
+  {% for a in kind.attributes(item, lang, (stmt_orders or {}).get(item.id) if stmt_orders is defined else none) %}
+  {% set mine = ans.get(a.id) or {} %}
+  <section class="p-kano-attr" aria-labelledby="k{{ item.id }}_{{ a.id }}">
+    <h3 class="p-kano-name" id="k{{ item.id }}_{{ a.id }}"{{ text_attrs(item, "attributes", a.id) }}>{{ a.name|fill(variables) }}</h3>
+    <div class="p-kano-pair">
+      {% for which in ("f", "d") %}
+      <fieldset class="p-kano-q{% if flagged and mine.get(which) is none %} p-missing{% endif %}">
+        <legend class="p-kano-ask">{{ kind.question(item, a, which, lang, variables) }}</legend>
+        <div class="p-options">
+          {% for label in labels %}
+          <label class="p-option p-radio">
+            <input type="radio" name="i{{ item.id }}_{{ a.id }}_{{ which }}" value="{{ loop.index }}" {% if mine.get(which) == loop.index %}checked{% endif %}>
+            <span>{{ label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+    </div>
+    {% if item.cfg.importance %}
+    <fieldset class="p-kano-w{% if flagged and mine.get('w') is none %} p-missing{% endif %}">
+      <legend class="p-kano-ask">{{ kind.question(item, a, "w", lang, variables) }}</legend>
+      <div class="p-kano-scale">
+        <span class="p-kano-end" aria-hidden="true">{{ w_low }}</span>
+        {% for v in range(1, 10) %}
+        <label class="p-kano-point">
+          <input type="radio" name="i{{ item.id }}_{{ a.id }}_w" value="{{ v }}" {% if mine.get('w') == v %}checked{% endif %}
+                 aria-label="{{ v }} {{ ui('von', 'of') }} 9 ({{ w_low }} {{ ui('bis', 'to') }} {{ w_high }})">
+          <span class="p-kano-num" aria-hidden="true">{{ v }}</span>
+        </label>
+        {% endfor %}
+        <span class="p-kano-end" aria-hidden="true">{{ w_high }}</span>
+      </div>
+    </fieldset>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
