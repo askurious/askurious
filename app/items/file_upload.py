@@ -7,10 +7,12 @@ aufnehmen" asks for the camera (the browser decides, the attribute capture is a 
 
 The files travel with the page itself (multipart), as the voice message does (items/voice.py): participant-files.js
 makes an image smaller before the page goes, the server reads every file again (app/upload_check.py: images written
-anew without metadata, PDFs looked into and refused with JavaScript, embedded files or actions). A file is written
-only when the page passes and the person goes forward (commit, called in runtime.go_forward); an error on the page,
-"Back" or the language switch keep the files given before (discard). Bounds: MAX_BYTES per file, the page as a whole
-(records, routing), FILES_MAX_MB per survey and the sender's share of it (limits.allow_files_bytes), the free disk.
+anew without metadata, PDFs written anew as their pages alone and refused with JavaScript, embedded files or
+actions). A file is written only when the page passes and the person goes forward (commit, called in
+runtime.go_forward); an error on the page, "Back" or the language switch keep the files given before (discard), and
+a file whose page was not stored after all goes when the request ends (_settle). Bounds: MAX_BYTES per file, the
+page as a whole (records, routing), FILES_MAX_MB per survey and the sender's share of it (limits.allow_files_bytes),
+the work of reading per sender, counted before a file is read (limits.allow_file_work), the free disk.
 
 Files lie outside everything Askurious serves: instance/participant-files/<survey uid>/<pid>/<item id>-<random>.<ext>.
 They go with the participation (deleting one, a declined consent, a test run), with the period "answers" of the survey
@@ -29,7 +31,7 @@ import time
 import zipfile
 from types import SimpleNamespace
 
-from flask import current_app, g, has_request_context
+from flask import current_app, g, has_request_context, request_tearing_down
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
@@ -50,8 +52,11 @@ EXT = {"image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf"}
 FILE_RE = re.compile(r"\d{1,12}-[a-f0-9]{32}\.(jpg|png|pdf)\Z")
 PID_RE = re.compile(r"[A-Za-z0-9_-]{1,40}\Z")
 STALE_HOURS = 48  # a file no participation names (the page was never stored) goes after this
-USED_SECONDS = 60  # how long the bytes of a survey's files are counted once (closed(), per process)
+USED_SECONDS = 5  # how long the bytes of a survey's files are counted once (closed(), per process)
+USED_NEAR = 0.8  # from this share of FILES_MAX_MB on they are counted anew for every file: other processes write too
+PDF_WORK = 10  # what reading a PDF counts against the sender's work (an image: its megapixels)
 _PENDING = "files_pending"
+_WRITTEN = "files_written"
 _CLEAR = "files_clear"
 _DOOMED = "files_doomed"
 _used = {}  # survey uid -> (time counted, bytes)
@@ -114,11 +119,11 @@ def path(survey_uid, pid, name):
     return full if storage.isfile(full) else None
 
 
-def used_bytes(survey_uid):
-    """Bytes the files of a survey take on the disk, counted at most every USED_SECONDS per process."""
+def used_bytes(survey_uid, fresh=False):
+    """Bytes the files of a survey take on the disk, counted at most every USED_SECONDS per process (fresh: now)."""
     now = time.monotonic()
     seen = _used.get(survey_uid)
-    if seen and now - seen[0] < USED_SECONDS:
+    if seen and not fresh and now - seen[0] < USED_SECONDS:
         return seen[1]
     total = 0
     for top, _, names in storage.walk(os.path.join(root(), survey_uid)):
@@ -133,7 +138,10 @@ def closed(survey_uid, size=0):
     """Why a file of `size` bytes cannot be stored now, or None: the survey holds FILES_MAX_MB already, or the disk
     would keep less than STORAGE_MIN_FREE_MB."""
     cap = int(current_app.config["FILES_MAX_MB"]) * 1024 * 1024
-    if used_bytes(survey_uid) + max(size, 1) > cap:
+    taken = used_bytes(survey_uid)
+    if taken + max(size, 1) > cap * USED_NEAR:  # near the bound the count of this process alone is not enough
+        taken = used_bytes(survey_uid, fresh=True)
+    if taken + max(size, 1) > cap:
         return "survey"
     try:
         free = storage.disk_usage(storage.root()).free
@@ -227,6 +235,30 @@ def _write(survey_uid, pid, name, data):
     seen = _used.get(survey_uid)
     if seen:
         _used[survey_uid] = (seen[0], seen[1] + len(data))
+    if has_request_context():
+        g.setdefault(_WRITTEN, []).append((survey_uid, pid, name))
+
+
+@request_tearing_down.connect
+def _settle(sender, **extra):
+    """The request ends: a file written with its page that no answer names (the page was not stored after all: the
+    commit failed, or an error came after the files were written) goes now, not only with the sweep. Never raises."""
+    written = g.pop(_WRITTEN, None) if has_request_context() else None
+    if not written:
+        return
+    try:
+        db.session.rollback()  # what was not committed by now is not stored
+        for uid, pid in {(uid, pid) for uid, pid, _ in written}:
+            answers = db.session.scalar(db.select(Response.answers).join(Survey, Survey.id == Response.survey_id)
+                                        .filter(Survey.uid == uid, Response.pid == pid))
+            named = {f["file"] for a in (answers or {}).values() for f in files_of(a)}
+            for name in (n for u, p, n in written if (u, p) == (uid, pid) and n not in named):
+                full = path(uid, pid, name)
+                if full:
+                    storage.remove(full)
+                    _used.pop(uid, None)
+    except Exception as e:  # noqa: BLE001 - the end of a request; the sweep takes what stays
+        current_app.logger.warning("Files of a page not stored were not removed: %s", type(e).__name__)
 
 
 def commit():
@@ -341,23 +373,25 @@ def run(now=None):
 # --- the item type -----------------------------------------------------------------------------------------------
 
 
-def _read(upload, images_only, m):
-    """(bytes, mime, kind) of an uploaded file as it is kept, or AnswerError with the message for the person."""
+def _read(upload, images_only, m, survey):
+    """(bytes, mime, kind) of an uploaded file as it is kept, or AnswerError with the message for the person. What
+    reading it costs is counted for the sender before it is read."""
     data = upload.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise AnswerError(m["large"])
     found = upload_check.sniff(data[:1024])
     if found is None or (found == "pdf" and images_only):
         raise AnswerError(m["type" if images_only else "type_pdf"])
-    if found == "pdf":
-        problem = upload_check.pdf_problem(data)
-        if problem:
-            raise AnswerError(m[problem])
-        return data, "application/pdf", "pdf"
     try:
+        work = PDF_WORK if found == "pdf" else upload_check.megapixels(data)
+        if not limits.allow_file_work(survey, work):
+            current_app.logger.warning("File not read for survey %s: the sender's work is used up", survey.uid)
+            raise AnswerError(m["busy"])
+        if found == "pdf":
+            return upload_check.pdf_rewrite(data), "application/pdf", "pdf"
         kept, mime = upload_check.rewrite(data)
     except upload_check.Refused as e:
-        raise AnswerError(m.get(e.reason) or m["image"]) from e
+        raise AnswerError(m.get(e.reason) or m["pdf" if found == "pdf" else "image"]) from e
     return kept, mime, "image"
 
 
@@ -453,7 +487,7 @@ class FileUpload(ItemType):
         """(entry, (name, bytes)) of a file sent in a slot, or AnswerError."""
         if response is None or not folder(response.survey.uid, response.pid):
             raise AnswerError(m["refused"])
-        data, mime, kind = _read(upload, self.images_only(item), m)
+        data, mime, kind = _read(upload, self.images_only(item), m, response.survey)
         why = closed(response.survey.uid, len(data))
         if not why and not limits.allow_files_bytes(response.survey, len(data)):
             why = "sender"

@@ -291,6 +291,17 @@ def allow_files_bytes(survey, size):
     return _counted_sender_limit("files_kb", limit, HOUR, survey.id, amount=max(1, -(-int(size) // 1024)))
 
 
+FILE_WORK = 6000  # megapixels of images (a PDF: file_upload.PDF_WORK) one sender may have read per survey and hour
+
+
+def allow_file_work(survey, amount):
+    """Count the work of reading a file of a participant (its megapixels, app/items/file_upload.py) for this sender
+    and survey before it is read; False once the sender had FILE_WORK read within an hour. The share of the room
+    (allow_files_bytes) counts what is kept, and a file of a few bytes can ask for much work. 6000: a lecture hall
+    behind one address with 150 persons sending three photos of 12 megapixels each."""
+    return _counted_sender_limit("files_work", FILE_WORK, HOUR, survey.id, amount=max(1, int(amount)))
+
+
 # the windows of the counted kinds, for sweep (complaints and their mails: a day)
 COUNTED_WINDOWS = ("START_WINDOW", "SURVEY_SENDER_WINDOW", "LIVE_WINDOW")
 
