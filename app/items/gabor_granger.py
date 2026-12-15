@@ -34,10 +34,12 @@ from app.items.base import (  # rules for survey files, see base.py
     ItemType,
     fill,
     in_lang,
+    plain,
     r_int,
     r_list,
     r_num,
     r_one,
+    r_text,
     read_cfg,
     whole,
 )
@@ -66,7 +68,7 @@ class GaborGranger(ItemType):
     import_rules = {"currency": r_one("", *units.CURRENCIES), "decimals": r_int(0, MAX_DECIMALS),
                     "prices": r_list(gga.MAX_PRICES, r_num(0, MAX_NUMBER), low=gga.MIN_PRICES),
                     "answer": r_one(*gga.ANSWERS), "weights": r_list(5, r_num(0, 100), low=5),
-                    "unit_cost": r_num(0, MAX_NUMBER, none=True)}
+                    "unit_cost": r_num(0, MAX_NUMBER, none=True), "psm_item": r_text(64)}
     ratio_scale = False
     label = Both("Kaufbereitschaft (Gabor-Granger)", "Purchase intention (Gabor-Granger)")
     short = Both("Kauffrage zu festen Preisen", "Purchase question at fixed prices")
@@ -152,6 +154,16 @@ class GaborGranger(ItemType):
         names = self.scale_labels(item, lang)
         return {n: names[n - 1] for n in range(5, 0, -1)}
 
+    def psm_choices(self, item: Any) -> list[tuple[str, str]]:
+        """[(code, question)] of the Van Westendorp elements of the survey, in their order, for the choice of the one
+        shown beside this element in the results (app/price_compare.py)."""
+        found = []
+        for block in item.survey.blocks:
+            for other in block.items:
+                if other.type == "psm":
+                    found.append((other.code, plain(other.text("question", item.survey.default_language) or "")[:80]))
+        return found
+
     def unit_label(self, item: Any, lang: str | None) -> str:
         cur = read_cfg(item).get("currency")
         if cur in units.CURRENCIES:
@@ -195,6 +207,8 @@ class GaborGranger(ItemType):
         texts[lang] = lt
         item.texts = texts
         c = dict(item.config or {})
+        if "psm_item" in form:  # the Van Westendorp element shown beside it (app/price_compare.py): any time
+            c["psm_item"] = form.get("psm_item", "").strip()[:64]
         if "unit_cost" in form:  # only for the analysis: changeable at any time
             cost = units.read_entry(form.get("unit_cost", ""), known=c.get("unit_cost"))
             c["unit_cost"] = cost if cost is not None and 0 <= cost <= MAX_NUMBER else None

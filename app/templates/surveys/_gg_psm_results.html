@@ -1,0 +1,74 @@
+{% from "_learn.html" import term %}
+{% from "_macros.html" import pct %}
+{# Gabor-Granger beside Van Westendorp (app/price_compare.py, concept E12.6). Needs: e (entry with gg_psm). #}
+{% set v = e.gg_psm %}
+{% set fmt = e.gabor_granger.fmt %}
+{% set unit = e.gabor_granger.unit %}
+{% set marks = {"max. Umsatz": de_en("max. Umsatz", "max. revenue")} %}
+{% set where = {"below": de_en("unter PMC", "below PMC"), "inside": de_en("in der Spanne", "in the range"), "above": de_en("über PME", "above PME")} %}
+{% macro svg(ch, names, y_label, y_fmt) %}
+<figure class="psm-chart" data-psm-chart>
+  <svg viewBox="0 0 {{ ch.w }} {{ ch.h }}" role="img" aria-label="{{ de_en('{y} nach Preis, mit der akzeptablen Preisspanne nach Van Westendorp', '{y} by price, with the acceptable price range by Van Westendorp', y=y_label) }}">
+    {% if ch.band %}<rect class="psm-band" x="{{ ch.band.x }}" y="{{ ch.top_y }}" width="{{ ch.band.w }}" height="{{ ch.base_y - ch.top_y }}"/>{% endif %}
+    {% set y_labels = tick_labels(ch.y_ticks|map(attribute=1)|list, false, 4) %}
+    {% for yy, val, lab in ch.y_ticks %}
+    <line class="psm-grid" x1="{{ ch.x_lo }}" x2="{{ ch.x_hi }}" y1="{{ yy }}" y2="{{ yy }}"/>
+    <text class="psm-tick" x="{{ ch.x_lo - 6 }}" y="{{ yy + 4 }}" text-anchor="end">{{ val|percent0 if y_fmt == "pct" else y_labels[loop.index0] }}</text>
+    {% endfor %}
+    {% set x_labels = tick_labels(ch.x_values, false, 4) %}
+    {% for xx, val in ch.x_ticks %}
+    <text class="psm-tick" x="{{ xx }}" y="{{ ch.base_y + 18 }}" text-anchor="middle">{{ x_labels[loop.index0] }}</text>
+    {% endfor %}
+    <line class="psm-axis" x1="{{ ch.x_lo }}" x2="{{ ch.x_hi }}" y1="{{ ch.base_y }}" y2="{{ ch.base_y }}"/>
+    <text class="psm-tick" x="{{ ch.x_hi }}" y="{{ ch.h - 4 }}" text-anchor="end">{{ de_en("Preis", "Price") }}{% if unit %} ({{ unit }}){% endif %}</text>
+    {% for m in ch.marks %}
+    <line class="psm-mark" x1="{{ m.x }}" x2="{{ m.x }}" y1="{{ m.label_y + 4 }}" y2="{{ ch.base_y }}"/>
+    <text class="psm-mark-label" x="{{ m.x }}" y="{{ m.label_y }}" text-anchor="middle">{{ marks.get(m.label, m.label) }}</text>
+    {% endfor %}
+    {% for ln in ch.lines %}
+    <polyline class="psm-line psm-{{ 'trial' if ln.key == 'demand' else 'revenue' }}" points="{{ ln.points }}"/>
+    {% endfor %}
+    <line class="psm-cross" data-psm-cross x1="0" x2="0" y1="{{ ch.top_y }}" y2="{{ ch.base_y }}" hidden/>
+    <rect class="psm-hit" data-psm-hit x="{{ ch.x_lo }}" y="{{ ch.top_y }}" width="{{ ch.x_hi - ch.x_lo }}" height="{{ ch.base_y - ch.top_y }}"/>
+  </svg>
+  <div class="psm-tip" data-psm-tip hidden></div>
+  <script type="application/json" data-psm-data>{{ {"rows": ch.data, "keys": ch.lines|map(attribute="key")|list, "names": names,
+    "fmt": y_fmt, "unit": unit, "x0": ch.x_lo, "x1": ch.x_hi,
+    "lo": ch.data[0][0] if ch.data else 0, "hi": ch.data[-1][0] if ch.data else 0}|tojson }}</script>
+</figure>
+{% endmacro %}
+
+<div class="psm-results" id="gg-psm-{{ e.item.code }}">
+  <h3 class="res-group-head">{{ term("gg_psm", de_en("Neben Van Westendorp", "Beside Van Westendorp")) }} <span class="hint">{{ de_en("Element {code}", "element {code}", code=v.psm_code) }}</span></h3>
+  {% if v.state == "unit" %}
+  <p class="muted small">{{ de_en("Die beiden Elemente fragen in verschiedenen Währungen oder Einheiten; ihre Preise lassen sich nicht auf eine Achse legen.", "The two elements ask in different currencies or units; their prices cannot be put on one axis.") }}</p>
+  {% elif v.state == "psm_empty" %}
+  <p class="muted small">{{ de_en("Van Westendorp hat noch zu wenige konsistente Antworten für seine Kurven.", "Van Westendorp does not yet have enough consistent answers for its curves.") }}</p>
+  {% elif v.state == "gg_empty" %}
+  <p class="muted small">{{ de_en("Noch keine Antworten.", "No answers yet.") }}</p>
+  {% else %}
+  <p class="res-scale">
+    {% if v.verdict == "inside" %}{{ de_en("Der umsatzstärkste Preis {p} liegt in der akzeptablen Preisspanne nach Van Westendorp ({lo} bis {hi}).", "The price with the highest revenue, {p}, lies in the acceptable price range by Van Westendorp ({lo} to {hi}).", p=fmt(v.best.price), lo=fmt(v.points.PMC), hi=fmt(v.points.PME)) }}
+    {% elif v.verdict == "below" %}{{ de_en("Der umsatzstärkste Preis {p} liegt unter der akzeptablen Preisspanne nach Van Westendorp ({lo} bis {hi}): Vielen gilt er als zu billig.", "The price with the highest revenue, {p}, lies below the acceptable price range by Van Westendorp ({lo} to {hi}): many find it too cheap.", p=fmt(v.best.price), lo=fmt(v.points.PMC), hi=fmt(v.points.PME)) }}
+    {% elif v.verdict == "above" %}{{ de_en("Der umsatzstärkste Preis {p} liegt über der akzeptablen Preisspanne nach Van Westendorp ({lo} bis {hi}): Vielen gilt er als zu teuer.", "The price with the highest revenue, {p}, lies above the acceptable price range by Van Westendorp ({lo} to {hi}): many find it too expensive.", p=fmt(v.best.price), lo=fmt(v.points.PMC), hi=fmt(v.points.PME)) }}
+    {% elif not v.best %}{{ de_en("Niemand würde zu einem der Preise kaufen; es gibt keinen umsatzstärksten Preis.", "Nobody would buy at any of the prices; there is no price with the highest revenue.") }}
+    {% else %}{{ de_en("Van Westendorp hat keine vollständige Preisspanne (PMC oder PME fehlt); der umsatzstärkste Preis ist {p}.", "Van Westendorp has no complete price range (PMC or PME is missing); the price with the highest revenue is {p}.", p=fmt(v.best.price)) }}{% endif %}
+  </p>
+  <p class="muted small">{{ de_en("Gemeinsame Preisachse: Linie aus Gabor-Granger, Band = akzeptable Preisspanne PMC bis PME, senkrechte Linien OPP und IPP aus Van Westendorp.", "Shared price axis: line from Gabor-Granger, band = acceptable price range PMC to PME, vertical lines OPP and IPP from Van Westendorp.") }}</p>
+  <p class="muted small">{{ de_en("Nachfrage (Anteil)", "Demand (share)") }}</p>
+  {{ svg(v.demand_chart, {"demand": de_en("Nachfrage", "Demand")}, de_en("Nachfrage", "Demand"), "pct") }}
+  <p class="muted small">{{ de_en("Umsatzindex (Preis × Nachfrage, je befragter Person)", "Revenue index (price × demand, per surveyed person)") }}</p>
+  {{ svg(v.revenue_chart, {"revenue": de_en("Umsatzindex", "Revenue index")}, de_en("Umsatzindex", "Revenue index"), "num") }}
+  <div class="res-scroll"><table class="res-table">
+    <thead><tr><th>{{ de_en("Preis", "Price") }}</th><th>{{ de_en("Nachfrage", "Demand") }}</th><th>{{ de_en("Umsatzindex", "Revenue index") }}</th><th>{{ de_en("Lage zur Spanne PMC bis PME", "Position against the range PMC to PME") }}</th></tr></thead>
+    <tbody>
+    {% for r in v.rows %}
+      <tr><td>{{ fmt(r.price) }}</td><td>{{ pct(r.share) if r.share is not none else "–" }}</td>
+        <td>{{ r.revenue|dec(2) if r.revenue is not none else "–" }}</td>
+        <td>{{ where.get(r.position, "–") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted small">PMC {{ fmt(v.points.PMC) }} · OPP {{ fmt(v.points.OPP) }} · IPP {{ fmt(v.points.IPP) }} · PME {{ fmt(v.points.PME) }}. {{ de_en("Gabor-Granger: {n} Antworten", "Gabor-Granger: {n} answers", n=v.n_gg) }}{% if v.weighted %} ({{ de_en("gewichtet", "weighted") }}){% endif %}; {{ de_en("Van Westendorp: {n} konsistente Antworten, ungewichtet.", "Van Westendorp: {n} consistent answers, unweighted.", n=v.n_psm) }} {{ de_en("Beide Verfahren messen Verschiedenes: Gabor-Granger die erklärte Kaufabsicht zu festen Preisen, Van Westendorp, wie Preise wahrgenommen werden. Die Spanne sagt nichts über den Umsatz, die Nachfragekurve nichts darüber, ob ein Preis als zu billig oder zu teuer gilt.", "The two methods measure different things: Gabor-Granger the stated purchase intention at fixed prices, Van Westendorp how prices are perceived. The range says nothing about revenue, the demand curve nothing about whether a price seems too cheap or too expensive.") }}</p>
+  {% endif %}
+</div>
