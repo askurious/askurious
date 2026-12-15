@@ -569,6 +569,8 @@ class Config:
     AGENT_WINDOW = int(os.environ.get("AGENT_WINDOW", "3600"))
     AGENT_IMAGE_LIMIT = int(os.environ.get("AGENT_IMAGE_LIMIT", "30"))  # generated images per person and day
     AGENT_SURVEY_LIMIT = int(os.environ.get("AGENT_SURVEY_LIMIT", "20"))  # new surveys per person and day
+    # power simulations of the study plan started by agents per person and day (app/agent_tools_plan.py)
+    AGENT_SIMULATION_LIMIT = int(os.environ.get("AGENT_SIMULATION_LIMIT", "20"))
     AGENT_WRITE_LIMIT = int(os.environ.get("AGENT_WRITE_LIMIT", "300"))  # changes by agents per survey and window
     AGENT_WRITE_WINDOW = int(os.environ.get("AGENT_WRITE_WINDOW", "3600"))
     # diary studies (app/diary/api.py): entries a person may begin or send later within this many seconds; far above

@@ -122,7 +122,7 @@ def variable(survey: Any, code: str) -> Info:
                 "coded": de_en("Gruppen gegen „{a}“", "groups against “{a}”", a=names[0]),
                 **({"condition": True} if condition else {"item": thing})}
 
-    thing = study_plan._item(survey, code)
+    thing = study_plan.element_of(survey, code)
     if thing is None:
         return {"code": code, "error": "missing"}
     if isinstance(thing, dict):  # a randomisation: its conditions

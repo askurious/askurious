@@ -62,7 +62,7 @@ def variables(survey: Any) -> list[dict[str, Any]]:
 
     out: list[dict[str, Any]] = []
     for code, _ in study_plan.measures(survey):
-        thing = study_plan._item(survey, code)
+        thing = study_plan.element_of(survey, code)
         if thing is None or study_plan._level(thing) is None:
             continue
         out.append(_info(survey, code, thing))

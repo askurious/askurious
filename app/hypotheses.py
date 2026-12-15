@@ -110,7 +110,7 @@ def _vars(survey: Any, h: Hyp) -> list[tuple[str, str, str | None, bool]]:
         code = h.get(key)
         if not code:
             continue
-        thing = study_plan._item(survey, code)
+        thing = study_plan.element_of(survey, code)
         if thing is None:
             out.append((key, code, None, False))
         elif isinstance(thing, dict):
@@ -183,7 +183,7 @@ def _key(v: Any) -> str:
 def multiple(survey: Any, code: str) -> bool:
     """Whether the variable is a multiple choice question: its answers are one 0/1 column per option, no single
     variable a test of the study plan could take (audit 2026-10-12, S-6)."""
-    thing = study_plan._item(survey, code)
+    thing = study_plan.element_of(survey, code)
     return thing is not None and not isinstance(thing, dict) and thing.type == "multiple_choice"
 
 
@@ -191,7 +191,7 @@ def _values(survey: Any, code: str, table: Table) -> tuple[list[Any] | None, str
     """[value per row] of a variable: numbers for metric elements, the place in the scale for ordinal ones (the
     order of their options, _order; the numbers of the codes where they have no labels), codes for nominal ones and
     for a randomization, None where there is no answer."""
-    thing = study_plan._item(survey, code)
+    thing = study_plan.element_of(survey, code)
     if thing is None:
         return None, None
     level = study_plan._level(thing)
@@ -216,7 +216,7 @@ def _values(survey: Any, code: str, table: Table) -> tuple[list[Any] | None, str
 
 def _codes(survey: Any, code: str, table: Table) -> list[str | None]:
     """[group code per row] of a grouping variable (an element's answer codes, a randomization's condition)."""
-    thing = study_plan._item(survey, code)
+    thing = study_plan.element_of(survey, code)
     gone = set() if thing is None or isinstance(thing, dict) else {str(m) for m in thing.kind.missing_codes(thing, thing.code)}
     out: list[str | None] = []
     for r in table:
@@ -231,7 +231,7 @@ def _codes(survey: Any, code: str, table: Table) -> list[str | None]:
 def _labels(survey: Any, code: str) -> dict[str, str]:
     """{group code: label} of a grouping element; a randomization's groups are their own names, in the order of its
     conditions in the flow (audit 2026-10-12, S-4: before, alphabetical, and "A" was whichever came first)."""
-    thing = study_plan._item(survey, code)
+    thing = study_plan.element_of(survey, code)
     if thing is None:
         return {}
     if isinstance(thing, dict):
@@ -489,7 +489,7 @@ def _describe(survey: Any, h: Hyp, table: Table, out: Result, lang: str = "de") 
     their own section of the results page: part-worths, importances, ranks."""
     out.update(analysis="describe", why="")
     code = h.get("dv")
-    thing = study_plan._item(survey, code) if survey is not None else None
+    thing = study_plan.element_of(survey, code) if survey is not None else None
     if thing is None:
         out["notes"].append(de_en("Gemessene Größe fehlt im Studienplan oder im Fragebogen.",
                                   "The measured variable is missing in the research plan or in the questionnaire."))
@@ -580,7 +580,7 @@ def _evaluate_one(survey: Any, h: Hyp, table: Table, lang: str = "de") -> Result
         return out
     if out["analysis"] in ("r", "rho"):
         return _correlation(survey, h, table, out, lang, xs, ys)
-    if xl == "metric" or (survey is not None and study_plan._scale_size(study_plan._item(survey, h.get("iv")))):
+    if xl == "metric" or (survey is not None and study_plan._scale_size(study_plan.element_of(survey, h.get("iv")))):
         out["notes"].append(de_en("Für einen Gruppenvergleich muss die erste Variable Gruppen bilden (Auswahl oder "
                                   "Randomisierung).", "For a group comparison the first variable must form groups (a "
                                   "choice or a randomisation)."))
@@ -614,7 +614,7 @@ def _stop_same(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> boo
 
 def _stop_subscales(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> bool:
     if survey is None or not any(
-            (thing := study_plan._item(survey, h.get(role))) is not None
+            (thing := study_plan.element_of(survey, h.get(role))) is not None
             and not isinstance(thing, dict) and len(scales.subscale_groups(thing)) > 1
             for role in ("iv", "dv")):
         return False
@@ -800,7 +800,7 @@ def _described_groups(survey: Any, h: Hyp, table: Table, out: Result, ys: Sequen
 def _median_texts(survey: Any, h: Hyp, out: Result, groups: Groups, yl: str | None) -> None:
     """The median as the answer (its label), not as the place in the scale (S-2); between two answers both. A scale
     score is no answer of its own: its median stays a number (M2)."""
-    dv_thing = study_plan._item(survey, h.get("dv")) if survey is not None else None
+    dv_thing = study_plan.element_of(survey, h.get("dv")) if survey is not None else None
     order = _order(dv_thing, h.get("dv")) if yl == "ordinal" and dv_thing is not None and not study_plan._scale_size(dv_thing) else None
     if not order:
         return

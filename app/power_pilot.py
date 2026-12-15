@@ -151,7 +151,7 @@ def estimate(source, h, analysis):
     cases. Code review 2026-10-07, C5: a survey with fewer than MIN_N completed participations is counted, not built
     as a table, and an estimate is kept under the fingerprint of the other survey's data pool (results_store,
     "pilot"), so the page builds an export table only the first time and after new data."""
-    if study_plan._item(source, h.get("iv")) is None or study_plan._item(source, h.get("dv")) is None:
+    if study_plan.element_of(source, h.get("iv")) is None or study_plan.element_of(source, h.get("dv")) is None:
         return None
     if _completed(source) < MIN_N:
         return None

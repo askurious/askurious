@@ -794,7 +794,7 @@ def same(h):
     return bool(h and h.get("iv") and h.get("iv") == h.get("dv"))
 
 
-def _item(survey, code):
+def element_of(survey, code):
     """The element or the randomization of that variable name, None if there is none."""
     if not code:
         return None
@@ -855,7 +855,7 @@ def group_options(survey, h):
 
     if not h or h.get("kind") not in GROUP_KINDS or same(h):
         return []
-    iv = _item(survey, h.get("iv"))
+    iv = element_of(survey, h.get("iv"))
     if iv is None or isinstance(iv, dict) or _level(iv) not in ("nominal", "ordinal"):
         return []
     options = [o for o in (iv.config or {}).get("options") or [] if not o.get("missing") and o.get("code") not in (None, "")]
@@ -897,7 +897,7 @@ def suggest(survey, h):
         return "sem"
     if h.get("kind") == "lagged":  # only the cross-lagged panel model over the waves (app/panel/models.py)
         return "panel"
-    iv, dv = _item(survey, h.get("iv")), _item(survey, h.get("dv"))
+    iv, dv = element_of(survey, h.get("iv")), element_of(survey, h.get("dv"))
     a, b = _level(iv), _level(dv)
     if untested(h):  # no test: an open question or a descriptive assumption
         return "describe"
@@ -941,7 +941,7 @@ def group_mismatch(survey, h):
     condition (X3): a scale forms no groups, and the suggestion would silently be a correlation. "" otherwise."""
     if not h or h.get("kind") not in GROUP_KINDS or same(h):
         return ""
-    iv = _item(survey, h.get("iv"))
+    iv = element_of(survey, h.get("iv"))
     if iv is None or isinstance(iv, dict) or (_level(iv) != "metric" and not _scale_size(iv)):
         return ""
     what = de_en("eine Skala", "a scale") if _scale_size(iv) else de_en("eine Zahl", "a number")
@@ -957,8 +957,8 @@ def nominal_mismatch(survey, h):
     the groups it is a t-test or an analysis of variance. "" otherwise (and where group_mismatch() already warns)."""
     if not h or h.get("kind") in (*UNTESTED, "mediation", "effect", "moderation", "lagged") or same(h) or group_mismatch(survey, h):
         return ""
-    iv = _item(survey, h.get("iv"))
-    if (_level(iv) != "metric" and not _scale_size(iv)) or _level(_item(survey, h.get("dv"))) != "nominal":
+    iv = element_of(survey, h.get("iv"))
+    if (_level(iv) != "metric" and not _scale_size(iv)) or _level(element_of(survey, h.get("dv"))) != "nominal":
         return ""
     if _level(iv) == "ordinal":  # an ordinal scale score (M2): compared by ranks
         return de_en("„{dv}“ ist nominal (Antworten ohne Reihenfolge), „{iv}“ ein ordinaler Skalenwert: Dafür gibt es "
@@ -983,7 +983,7 @@ def multiple_note(survey, h):
     if not h or untested(h):
         return ""
     for key in ("iv", "dv"):
-        thing = _item(survey, h.get(key))
+        thing = element_of(survey, h.get(key))
         if thing is not None and not isinstance(thing, dict) and thing.type == "multiple_choice":
             return de_en("„{code}“ ist eine Mehrfachauswahl: Jede Option ist eine eigene Variable (angekreuzt oder "
                          "nicht), daher prüft der Studienplan sie nicht. Je Option testet der Gruppenvergleich auf der "
@@ -1003,7 +1003,7 @@ def reasons(survey, h):
         out.append(mismatch)
     named = roles(h.get("kind"))
     for key, role in (("iv", named["iv"]), ("dv", named["dv"])):
-        thing = _item(survey, h.get(key))
+        thing = element_of(survey, h.get(key))
         n = _scale_size(thing)
         if n and _level(thing) == "metric":
             out.append(de_en("{role}: Skalenwert aus {n} Aussagen, als metrisch behandelt",
@@ -1030,7 +1030,7 @@ def test_reason(survey, h):
         return ""
     suggested = suggest(survey, h)
     analysis = h.get("analysis") or suggested
-    k = _groups(_item(survey, h.get("iv")), _keep(h))
+    k = _groups(element_of(survey, h.get("iv")), _keep(h))
     many = de_en("{k} Gruppen", "{k} groups", k=k) if k > 2 else de_en("mehrere Gruppen", "several groups")
     # neutral for every kind of hypothesis, whose variables have names of their own (UI/UX audit 2026-10-09, X4)
     dv = de_en("die verglichene Größe", "the compared variable")
@@ -1051,7 +1051,7 @@ def test_reason(survey, h):
                     "{many}, {dv} only ordered: Kruskal-Wallis compares the location without means.", many=many, dv=dv),
         "chi2": de_en("beide Variablen nominal: Der χ²-Test prüft, ob die Verteilung der einen von der anderen "
                       "abhängt.", "both variables nominal: the χ² test checks whether the distribution of the one "
-                      "depends on the other.") if _level(_item(survey, h.get("iv"))) == "nominal" else
+                      "depends on the other.") if _level(element_of(survey, h.get("iv"))) == "nominal" else
         de_en("{dv} nominal (ohne Reihenfolge): Der χ²-Test prüft, ob ihre Verteilung von den Gruppen abhängt.",
               "{dv} nominal (without an order): the χ² test checks whether its distribution depends on the groups.",
               dv=dv),
@@ -1081,7 +1081,7 @@ ALPHA = 0.05  # as the results per hypothesis (app/hypotheses.py): two-sided at 
 
 
 def _chi2_df(survey, h):
-    a, b = _groups(_item(survey, h.get("iv")), _keep(h)), _groups(_item(survey, h.get("dv")))
+    a, b = _groups(element_of(survey, h.get("iv")), _keep(h)), _groups(element_of(survey, h.get("dv")))
     return max(1, (a - 1) * (b - 1)) if a >= 2 and b >= 2 else 1
 
 
@@ -1093,7 +1093,7 @@ def power_of(survey, h):
 
     analysis = (h.get("analysis") or suggest(survey, h)) if h and not untested(h) and not same(h) else ""
     m = power.measure(analysis)
-    iv = _item(survey, h.get("iv")) if h else None
+    iv = element_of(survey, h.get("iv")) if h else None
     groups = max(2, _groups(iv, _keep(h))) if analysis in ("anova", "kw") else 2
     df = _chi2_df(survey, h) if analysis == "chi2" else 1
     level = h.get("power") if h and h.get("power") in POWERS else 0.8
@@ -1243,7 +1243,7 @@ def direction_hint(survey, h):
     analysis = h.get("analysis") or suggest(survey, h)
     if analysis not in ("t", "u", "anova", "kw"):
         return ""
-    iv = _item(survey, h.get("iv"))
+    iv = element_of(survey, h.get("iv"))
     if analysis in ("anova", "kw") or _groups(iv, _keep(h)) > 2:
         return de_en("mehr als zwei Gruppen: ohne Richtung geprüft", "more than two groups: tested without direction")
     if isinstance(iv, dict):  # the first condition in the flow (S-4: before, the name of a node, which blocks lack)
@@ -1270,8 +1270,8 @@ def status(survey):
     plan = plan_of(survey)
     hs = plan["hypotheses"]
     measured = [h for h in hs if h.get("kind") == "open"
-                or (h.get("kind") in ONE_VARIABLE and _item(survey, h.get("dv")))
-                or (_item(survey, h.get("iv")) and _item(survey, h.get("dv")) and not same(h))]
+                or (h.get("kind") in ONE_VARIABLE and element_of(survey, h.get("dv")))
+                or (element_of(survey, h.get("iv")) and element_of(survey, h.get("dv")) and not same(h))]
     return {"begun": bool(survey.study_plan) or bool(survey.research_question), "hypotheses": len(hs),
             "measured": len(measured), "target": plan["sample"]["target"], "plan": plan}
 
@@ -1286,7 +1286,7 @@ def findings(survey):
         if h.get("kind") == "open":
             continue
         if h.get("kind") in ONE_VARIABLE:  # one measured variable, no test (pre-test 2026-10-20, 6)
-            if h.get("dv") and _item(survey, h["dv"]) is None:
+            if h.get("dv") and element_of(survey, h["dv"]) is None:
                 out.append(Finding(WARNING, de_en("Studienplan H{n}: Das Element „{codes}“ gibt es nicht mehr; "
                                                   "bitte im Reiter „Studienplan“ neu zuordnen.",
                                                   "Research plan H{n}: the element “{codes}” no longer exists; "
@@ -1300,7 +1300,7 @@ def findings(survey):
                                    link="study_plan.page", anchor=f"h{n}"))
             continue
         if same(h):
-            item = _item(survey, h["iv"])
+            item = element_of(survey, h["iv"])
             # the fix is on the tab "Studienplan", not in the element (UI/UX audit 2026-10-07, W17)
             named = roles(h.get("kind"))
             out.append(Finding(ERROR, de_en("Studienplan H{n}: {iv} und {dv} sind dieselbe Frage („{code}“); "
@@ -1311,7 +1311,7 @@ def findings(survey):
                                item_id=None if item is None or isinstance(item, dict) else item.id,
                                link="study_plan.page", anchor=f"h{n}"))
             continue
-        gone = [h.get(k) for k in ("iv", "dv", "mv", "wv") if h.get(k) and _item(survey, h.get(k)) is None]
+        gone = [h.get(k) for k in ("iv", "dv", "mv", "wv") if h.get(k) and element_of(survey, h.get(k)) is None]
         if gone:
             out.append(Finding(WARNING, de_en("Studienplan H{n}: Das Element „{codes}“ gibt es nicht mehr; "
                                               "bitte im Reiter „Studienplan“ neu zuordnen.",

@@ -291,9 +291,6 @@
   "SIM105": 2,
   "SLF001": 2
  },
- "app/diary/model.py": {
-  "SLF001": 1
- },
  "app/diary/pages.py": {
   "SLF001": 5
  },
@@ -419,7 +416,7 @@
   "SLF001": 1
  },
  "app/hypotheses.py": {
-  "SLF001": 16
+  "SLF001": 7
  },
  "app/image_rights.py": {
   "SIM105": 1
@@ -801,7 +798,7 @@
  },
  "app/plan_model.py": {
   "BLE001": 1,
-  "SLF001": 6
+  "SLF001": 5
  },
  "app/plugins.py": {
   "BLE001": 1
@@ -812,7 +809,7 @@
  "app/power_pilot.py": {
   "B905": 2,
   "SIM300": 1,
-  "SLF001": 11
+  "SLF001": 9
  },
  "app/prereg.py": {
   "BLE001": 1
@@ -914,7 +911,7 @@
  "app/sem/model.py": {
   "BLE001": 8,
   "SIM105": 1,
-  "SLF001": 7
+  "SLF001": 6
  },
  "app/sem/ordinal.py": {
   "B007": 4,
@@ -988,7 +985,7 @@
  },
  "app/study_plan_page.py": {
   "B905": 1,
-  "SLF001": 9
+  "SLF001": 8
  },
  "app/study_plan_web.py": {
   "SLF001": 2

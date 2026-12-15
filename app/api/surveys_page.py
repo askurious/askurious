@@ -1,8 +1,8 @@
 """/api/v1/surveys: the surveys the token reaches, one survey, its questionnaire as survey file, codebook, metadata
 (DDI, CDIF), the state of fieldwork and the participation link (scope "surveys:read"; api-konzept.md E6)."""
-from flask import Response, g, jsonify, request
+from flask import Response, g, jsonify, request, send_file
 
-from app import api_queries, edit_guard
+from app import api_queries, edit_guard, export, prereg
 from app.api import base as api
 from app.api.base import bp
 from app.api.registry import PAGING, SURVEY_ID, Mcp, Param, doc
@@ -153,3 +153,20 @@ def cdif(survey_id):
 
     found = api.survey(survey_id)
     return _send_back(api.file(cdif_mod.build(found), "application/ld+json", export.filename(found, "cdif")[:-4] + ".jsonld"))
+
+
+@bp.get("/surveys/<sid:survey_id>/preregistrations/<snapshot>")
+@doc("surveys", "surveys:read", "Eine Präregistrierung als ZIP, wie beim Start der Feldphase eingefroren (Namen aus "
+     "„list_preregistrations“); keine Antworten darin, für jede Rolle", "A pre-registration as ZIP, as frozen at the start "
+     "of the fieldwork (names from “list_preregistrations”); no answers in it, for every role",
+     (SURVEY_ID, Param("snapshot", "path", "string", "Name der Präregistrierung („name“ der Liste, etwa "
+                       "v1_20261215-101500.zip)", "name of the pre-registration (“name” of the list, e.g. "
+                       "v1_20261215-101500.zip)", required=True)),
+     media=("application/zip",))
+def preregistration_file(survey_id, snapshot):
+    found = api.survey(survey_id)
+    path = prereg.path(found, snapshot)
+    if not path:
+        raise api.Problem(404, de_en("Keine Präregistrierung mit diesem Namen.", "No pre-registration with this name."))
+    return _send_back(send_file(path, as_attachment=True, mimetype="application/zip",
+                                download_name=f"{export.slug(found.title)}-preregistration-{snapshot}"))
