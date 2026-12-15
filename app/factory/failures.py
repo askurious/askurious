@@ -5,6 +5,7 @@ One step of create_app (app/__init__.py), which calls the steps in their order."
 from flask import request
 
 from app import offline_answers  # noqa: F401  removes the page receipts of a deleted diary person (its listener)
+from app import prereg  # noqa: F401  its listeners publish or drop the snapshot frozen at a start (both sides)
 from app.extensions import db
 from app.factory.routing import PARTICIPANT_BLUEPRINTS
 
