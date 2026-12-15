@@ -47,3 +47,56 @@ def test_designer_warns_of_equal_headings_and_preview_says_preview(app, client, 
     page = client.get(f"{D}/1").data.decode()
     assert "dieselbe Überschrift" in page
     assert "Vorschau" in frame or "Preview" in frame
+
+
+def test_timeline_bar_parts_tell_running_from_broken_off_and_ended_by_the_flow(app, survey):
+    """A day's bar in four parts (Ralf 2026-12-15: a dashed bar of a participation still running read as broken off):
+    completed, still running (a page in the last 24 hours), broken off (24 hours or more without a new page, exactly
+    24 included), ended by the flow; the tooltip names each number, the ended ones by kind."""
+    import re
+    from datetime import datetime, timedelta
+
+    from app.models import Response
+
+    now = datetime(2026, 12, 15, 12, 0)
+    day = datetime(2026, 12, 14, 11, 0)                     # all begun or completed on one local day
+    with app.app_context():
+        s = db.session.get(Survey, 1)
+        s.created_at = datetime(2026, 12, 13, 9, 0)
+        rows = [(Response.COMPLETED, day, day + timedelta(minutes=10)),
+                (Response.ACTIVE, day, now - timedelta(hours=23, minutes=59)),   # last page under 24 hours ago: runs
+                (Response.ACTIVE, day, now - timedelta(hours=24)),               # exactly 24 hours: broken off
+                (Response.ACTIVE, day, None),                                    # no page since its start, 25 hours
+                (Response.SCREENOUT, day, None), (Response.QUOTAFULL, day, None),
+                (Response.EXCLUDED, day, None), (Response.DECLINED, day, None)]
+        for status, started, last in rows:
+            done = status == Response.COMPLETED
+            db.session.add(Response(survey_id=1, source="real", status=status, started_at=started,
+                                    completed_at=last if done else None, last_active_at=None if done else last))
+        # a test run and a dummy do not count
+        db.session.add(Response(survey_id=1, source="dummy", status=Response.ACTIVE, started_at=day))
+        db.session.add(Response(survey_id=1, source="real", is_preview=True, status=Response.ACTIVE, started_at=day))
+        db.session.commit()
+        svg = str(timeline.build(s, now=now)["svg"])
+    assert "14.12.2026: 1 abgeschlossen, 1 läuft noch, 2 abgebrochen, 1 Screen-out, 1 Quote voll, 1 Ausschluss, " \
+           "1 Einwilligung abgelehnt" in svg
+    heights = {css: float(h) for css, h in re.findall(r'<rect class="(tl-bar[\w-]*)" x="[\d.]+" y="[\d.]+" '
+                                                        r'width="[\d.]+" height="([\d.]+)"', svg)}
+    assert set(heights) == {"tl-bar", "tl-bar-running", "tl-bar-other", "tl-bar-ended"}
+    assert heights["tl-bar-other"] == 2 * heights["tl-bar"] and heights["tl-bar-ended"] == 4 * heights["tl-bar"]
+
+
+def test_one_rule_for_abandoned():
+    """The timeline and Administration > Befragungen share Response.abandoned: active with no page for 24 hours."""
+    from datetime import datetime, timedelta
+
+    from app.admin import stats
+    from app.models import Response
+
+    now = datetime(2026, 12, 15, 12, 0)
+    assert stats.ABANDON_HOURS == Response.ABANDON_HOURS == 24
+    assert Response.abandoned(Response.ACTIVE, now - timedelta(days=3), now - timedelta(hours=24), now)
+    assert not Response.abandoned(Response.ACTIVE, now - timedelta(days=3), now - timedelta(hours=23), now)
+    assert Response.abandoned(Response.ACTIVE, now - timedelta(hours=30), None, now)
+    assert not Response.abandoned(Response.SCREENOUT, now - timedelta(days=3), None, now)
+    assert timeline.kind_of(Response.DECLINED, now, None, now) == "ended"
