@@ -61,3 +61,20 @@ def test_an_editor_makes_no_webhook_through_the_interface(app, client, survey):
     assert got["isError"] and "admin" in got["content"][0]["text"].lower()
     with app.app_context():
         assert db.session.scalar(db.select(Webhook)) is None
+
+
+def test_licensed_wording_is_not_told_for_a_survey_out_of_reach(app, client, survey, monkeypatch):
+    """A token that does not reach a survey hears the same as for a survey that is not there, also when the survey
+    has licensed instruments (security review 2026-12-15)."""
+    from tests.accounts.test_roles import _login_other
+
+    _login_other(app, client)
+    experiments_on(client, "coding", "agent")
+    api = app.test_client()
+    token = _token(client, ["data:read", "texts:ai"])
+    plain = _result(_tool(api, token, "get_results_report", survey_id=1))
+    monkeypatch.setattr(export, "withheld", lambda survey: {2})
+    licensed = _result(_tool(api, token, "get_results_report", survey_id=1))
+    assert plain["isError"] and licensed["isError"]
+    assert "lizenzierte" not in licensed["content"][0]["text"]
+    assert licensed["content"][0]["text"] == plain["content"][0]["text"]

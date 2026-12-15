@@ -442,12 +442,16 @@ WORDING = frozenset({"data_access.api_codebook", "api.ddi_lifecycle", "api.ddi_c
                      "data_access.api_rds", "api.data_sav", "data_access.api_report", "api.preregistration_file"})
 
 
-def _wording_free(entry, args):
-    """Refuse a request of WORDING about a survey with licensed instruments (export.withheld)."""
+def _wording_free(entry, args, row, user):
+    """Refuse a request of WORDING about a survey with licensed instruments (export.withheld). Only for a survey the
+    token reaches: for any other the view answers as for a survey that is not there, so the refusal tells nothing
+    about a survey out of reach."""
     if entry.endpoint not in WORDING:
         return
     survey = db.session.get(Survey, args.get("survey_id"))
-    if survey is not None and export.withheld(survey):
+    if survey is None or api_tokens.reaches(row, user, survey, entry.scope) is not None:
+        return
+    if export.withheld(survey):
         _refuse("Diese Befragung enthält lizenzierte Instrumente, deren Wortlaut nicht an KI-Modelle geht; diese Datei "
                 "gibt es hier nicht. Die Ergebnisse je Frage liest get_results.", "This survey has licensed instruments "
                 "whose wording does not go to AI models; this file is not given here. get_results reads the results "
@@ -458,8 +462,8 @@ def _request_tool(entry, deliver=True):
     """The function of the tool of the request `entry`: its view, run for the agent's token. deliver=False leaves a
     file as it is (`_raw`), for the tools about persons to mask it first."""
     def run(agent, args):
-        _wording_free(entry, args)
         row = _token_of(agent)
+        _wording_free(entry, args, row, agent.user)
         address, method, data, kind = _inner_request(entry, args)
         kept = {k: g.get(k) for k in ("api_token", "api_scope", "coding_user", "tool_token")}
         with current_app.test_request_context(address, method=method, data=data, content_type=kind,

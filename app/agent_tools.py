@@ -53,6 +53,7 @@ from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
 from app import (
+    access,
     api_queries,
     api_tokens,
     audit,
@@ -534,8 +535,7 @@ def mark_present(agent, survey_id):
 def _survey(agent, survey_id, need):
     """The survey if the token may reach it and its person has at least the role `need`, else ToolError. Example
     surveys seen only as such and surveys outside the token's list count as not there."""
-    from app import access
-    from app.models import Survey, SurveyMember
+    from app.models import Survey
 
     survey = db.session.get(Survey, survey_id) if isinstance(survey_id, int) else None
     role = survey.role_of(agent.user) if survey is not None else None
@@ -1669,7 +1669,7 @@ CONSENT_TEXT_MAX = 20_000  # characters of a consent text (items/base.py TEXT_MA
 
 @tool("update_consent", "Change the consent of a draft (concept \"Einwilligung über MCP\", Ralf 2026-12-14): the "
       "duration participants are told (`duration`, whole minutes), the contact e-mail (`contact_email`: only an "
-      "address a member of the survey already uses, their sign-in address or the contact of another of their surveys) and the consent text in one language (`text`, or `standard_text` true for "
+      "address already in use: the sign-in address of a member of the survey or the contact of a survey the token's person can open) and the consent text in one language (`text`, or `standard_text` true for "
       "the standard text built from the settings). An untouched standard text follows a new duration or contact by "
       "itself. In `text`, [[CONTACT_EMAIL]], [[NAME_1]] and [[AFFILIATION_1]] (2, 3, ... in the order the standard "
       "text names the people) stand for the contact address and the people responsible and are filled in here. A text "
@@ -1695,7 +1695,7 @@ def update_consent(agent, args):
     if text is not None and standard:
         raise ToolError(de_en("Bitte entweder „text“ oder „standard_text“ angeben.",
                               "Please give either “text” or “standard_text”."))
-    duration, email = args.get("duration"), _consent_contact(survey, args.get("contact_email"))
+    duration, email = args.get("duration"), _consent_contact(survey, args.get("contact_email"), agent.user)
     if duration is not None and not (isinstance(duration, int) and 1 <= duration <= 10000):
         raise ToolError(de_en("„duration“: ganze Minuten von 1 bis 10000.", "“duration”: whole minutes from 1 to 10000."))
     if text is not None:
@@ -1718,33 +1718,33 @@ def update_consent(agent, args):
             "contact_email_set": bool(item.config.get("contact_email")), "unchecked_texts": kind.unreviewed(item)}
 
 
-def _known_contacts(survey):
-    """The contact addresses an AI agent may set (MCP update_consent, concept "Einwilligung über MCP", E2): the
-    sign-in addresses of the survey's members and the contact addresses of the consents of their other surveys, in
-    lower case. An address nobody of the study has used before cannot reach the consent through an agent."""
-    users = {m.user_id for m in survey.members if m.user_id}
-    if not users:
-        return set()
+def _known_contacts(survey, user):
+    """The contact addresses an AI agent may set (MCP update_consent, concept "Einwilligung über MCP", E2), in lower
+    case: the sign-in address of the token's person (`user`), the sign-in addresses of this survey's members, the
+    contact address this survey has already, and the contact addresses of the consents of the surveys `user` can open
+    (access.survey_ids). An address nobody of the study has used before cannot reach the consent through an agent, and
+    an agent learns nothing of surveys its person cannot open (security review 2026-12-15)."""
+    users = {m.user_id for m in survey.members if m.user_id} | {user.id}
     found = set(db.session.scalars(db.select(UserLogin.email).where(UserLogin.user_id.in_(users))))
-    others = db.select(SurveyMember.survey_id).where(SurveyMember.user_id.in_(users))
+    mine = db.or_(Block.survey_id == survey.id, Block.survey_id.in_(access.survey_ids(user)))
     for config in db.session.scalars(db.select(Item.config).join(Block, Block.id == Item.block_id)
-                                     .where(Item.type == "consent", Block.survey_id.in_(others))):
+                                     .where(Item.type == "consent", mine)):
         found.add((config or {}).get("contact_email") or "")
     return {a.strip().casefold() for a in found if a and a.strip()}
 
 
-def _consent_contact(survey, email):
+def _consent_contact(survey, email, user):
     """The contact e-mail an agent may set (E2): an address of the study's people (_known_contacts), or
     None for none given. The answer says no more than yes or no, never whose address it is or which there are."""
     if email is None:
         return None
     email = email.strip()
-    if not email or email.casefold() not in _known_contacts(survey):
-        raise ToolError(de_en("„contact_email“: Hier geht nur eine Adresse, die ein Mitglied der Befragung schon nutzt: "
-                              "seine Anmeldeadresse oder die Kontakt-E-Mail einer seiner anderen Befragungen. Eine neue "
-                              "Adresse trägt ein Mensch unter Einstellungen › Einwilligung ein.",
-                              "“contact_email”: only an address a member of the survey already uses can be set here: "
-                              "their sign-in address or the contact e-mail of another of their surveys. A new address "
+    if not email or email.casefold() not in _known_contacts(survey, user):
+        raise ToolError(de_en("„contact_email“: Hier geht nur eine Adresse, die schon genutzt wird: die Anmeldeadresse "
+                              "eines Mitglieds der Befragung oder die Kontakt-E-Mail einer Befragung, die Sie öffnen "
+                              "können. Eine neue Adresse trägt ein Mensch unter Einstellungen › Einwilligung ein.",
+                              "“contact_email”: only an address already in use can be set here: the sign-in address of "
+                              "a member of the survey or the contact e-mail of a survey you can open. A new address "
                               "is entered by a person under Settings › Consent."))
     return email
 
