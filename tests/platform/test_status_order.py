@@ -104,4 +104,19 @@ def test_one_row_per_service_with_one_axis_and_one_time(tmp_path, monkeypatch):
     assert page.count("vor 24 Std.") == 1 and page.count("jetzt") == 1
     assert "zuletzt " in page and "Letzte Prüfung" not in page
     assert "letzte vor 1 Stunde<" in page and "1 Stunden" not in page
-    assert page.count('class="status-tick-tick"') >= 2 and page.count('<ol class="status-bars"') == 2
+    assert page.count('class="status-tick-tick"') >= 1 and page.count('<ol class="status-bars"') == 2
+
+
+def test_axis_leaves_out_a_clock_near_either_end():
+    """A clock just after "vor 24 Std." or just before "jetzt" lay over it (Ralf, 2026-12-15): it is left out, the
+    others stay, and at least one clock is always shown."""
+    def labels(first):
+        start = 4 * 17 + first  # 17:00 plus `first` quarter hours
+        bars = [{"at": f"{(start + i) // 4 % 24:02d}:{(start + i) % 4 * 15:02d}"} for i in range(96)]
+        return [c["label"] for c in status_node.axis([{"bars": bars}]) if c["kind"] == "tick"]
+    assert labels(2) == ["06:00", "12:00"]  # from 17:30: 18:00 after two bars is left out
+    assert labels(20) == ["06:00", "12:00"]  # from 22:00: 18:00 under four hours before "jetzt" is left out
+    assert labels(-28) == ["18:00"]  # from 10:00: 12:00 after two hours and 06:00 just before the end are left out
+    assert labels(-20) == ["18:00", "06:00"]  # from 12:00: 12:00 itself is the start, 06:00 six hours before the end
+    for first in range(96):
+        assert labels(first), first
