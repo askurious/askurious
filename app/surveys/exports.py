@@ -152,6 +152,25 @@ def export_rds(survey_id):
     })
 
 
+@bp.route("/<sid:survey_id>/export/data.dta")
+@login_required
+@report_jobs_web.background
+@heavy.limited
+def export_dta(survey_id):
+    """The data as a Stata file (.dta, Stata 14 and later) with variable labels, value labels and missing values."""
+    from flask import Response as FlaskResponse
+
+    survey = get_survey(survey_id)
+    pool = data_pool(survey)
+    body = spss_files.stata_dta(survey, include_incomplete=pool["all"], sources=pool["sources"],
+                                speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
+                                standard=with_standard())
+    return FlaskResponse(body, mimetype="application/x-stata-dta", headers={
+        "Content-Disposition": f'attachment; filename="{export.filename(survey, "stata")[:-4]}.dta"',
+        "Cache-Control": "no-store",
+    })
+
+
 @bp.route("/<sid:survey_id>/export/model.R")
 @login_required
 def export_sem_r(survey_id):

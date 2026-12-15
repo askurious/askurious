@@ -123,6 +123,9 @@ def test_reading_surveys_and_the_data(app, client, survey):
     assert any(c["name"] == "gender" and c["label"] for c in first["columns"])
     sav = _get(api, "/surveys/1/data.sav", token)
     assert sav.status_code == 200 and sav.headers["Content-Disposition"].endswith('.sav"')
+    stata = _get(api, "/surveys/1/data.dta", token)
+    assert stata.status_code == 200 and stata.headers["Content-Disposition"].endswith('.dta"')
+    assert stata.mimetype == "application/x-stata-dta" and stata.data.startswith(b"<stata_dta>")
     # the read token addresses of before take it too
     assert _get(api, "/surveys/1/data.csv", token).data == client.get("/surveys/1/export/data.csv").data
     r = _get(api, "/surveys/1/data", token)

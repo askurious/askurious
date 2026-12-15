@@ -198,7 +198,7 @@ GROUPS = {
     "data": (("Daten (Kodierhilfe)", "Data (coding help)"), "daten",
              ("list_coding_columns", "get_coding_scheme", "get_open_answers", "suggest_codings", "list_transcripts",
               "get_transcript_section", "suggest_passages", "get_data_rows", "get_data_csv", "get_data_rds",
-              "get_data_spss", "get_results_tables", "get_results_report")),
+              "get_data_spss", "get_data_stata", "get_results_tables", "get_results_report")),
     "interviews": (("Interviews", "Interviews"), "gespraeche",
                    ("list_interviews", "list_audio_parts", "list_codings", "upload_transcript",
                     "upload_audio_piece", "get_transcript", "get_transcript_text", "get_transcript_docx",

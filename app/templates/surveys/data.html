@@ -124,6 +124,7 @@
       {{ xp.fmt(".sav", url_for('surveys.export_sav', survey_id=survey.id), de_en("SPSS und JASP (.sav) herunterladen", "Download SPSS and JASP (.sav)")) }}
       {{ xp.fmt(".omv", url_for('surveys.export_omv', survey_id=survey.id), de_en("jamovi (.omv) herunterladen", "Download jamovi (.omv)")) }}
       {{ xp.fmt(".rds", url_for('surveys.export_rds', survey_id=survey.id), de_en("R (.rds) herunterladen", "Download R (.rds)")) }}
+      {{ xp.fmt(".dta", url_for('surveys.export_dta', survey_id=survey.id), de_en("Stata (.dta) herunterladen", "Download Stata (.dta)")) }}
       {{ xp.fmt(de_en("SPSS-Syntax", "SPSS syntax"), url_for('surveys.export_spss', survey_id=survey.id), de_en("SPSS-Syntax mit Datendatei (.zip) herunterladen", "Download SPSS syntax with data file (.zip)")) }}
       {% endif %}
     {% endcall %}

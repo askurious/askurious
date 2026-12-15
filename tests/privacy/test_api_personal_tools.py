@@ -68,6 +68,9 @@ def test_the_data_set_only_with_the_tick_and_the_confirmation(app, client, surve
     spss = _result(_tool(api, token, "get_data_spss", survey_id=1))
     blob = base64.b64decode(next(c["resource"] for c in spss["content"] if c["type"] == "resource")["blob"])
     assert b"anna@example.org" not in blob and b"P1" in blob
+    stata = _result(_tool(api, token, "get_data_stata", survey_id=1))
+    blob = base64.b64decode(next(c["resource"] for c in stata["content"] if c["type"] == "resource")["blob"])
+    assert blob.startswith(b"<stata_dta>") and b"anna@example.org" not in blob and b"P1" in blob
 
 
 def test_rest_keeps_its_rules(app, client, survey):

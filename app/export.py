@@ -11,7 +11,7 @@ import re
 from contextvars import ContextVar
 from datetime import datetime, timezone
 
-from app import constructs, item_condition, item_jump, storage, theme, units
+from app import constructs, dta, item_condition, item_jump, storage, theme, units
 from app import rows as row_logic
 from app.extensions import db
 from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS
@@ -2431,14 +2431,15 @@ CSV_GUARD_NOTE_EN = ("in the CSV a text that starts (also after spaces) with = +
 
 def spss_notes(book, lang=None):
     """The codebook rows with a note where SPSS (.sav, .sps) names a variable differently (sav.spss_names):
-    reserved words such as TO or BY, names over 64 characters, names SPSS takes for the same. lang: the reader's
-    language of the note (None: the page's; app.items.base.reader)."""
+    reserved words such as TO or BY, names over 64 characters, names SPSS takes for the same; and where Stata (.dta)
+    does (dta.stata_names). lang: the reader's language of the note (None: the page's; app.items.base.reader)."""
     from app import sav
     from app.items.base import reader
 
     en = reader(lang) == "en"
     book = list(book)
     names = sav.spss_names([row[0] for row in book])
+    stata_names = dta.stata_names([row[0] for row in book])
     out = []
     for row in book:
         name = names.get(row[0], row[0])
@@ -2451,6 +2452,11 @@ def spss_notes(book, lang=None):
                 why = ("SPSS-Schlüsselwort" if row[0].upper() in sav.RESERVED else "SPSS erlaubt höchstens 64 Zeichen"
                        if len(row[0].encode("utf-8")) > 64 else "SPSS unterscheidet nicht nach Groß- und Kleinschreibung")
                 note = f"in SPSS (.sav, .sps) als „{name}“ ({why})"
+            row = (*row[:4], f"{row[4]}; {note}" if row[4] else note)
+        stata = stata_names.get(row[0], row[0])
+        if stata != row[0]:  # Stata (.dta): at most 32 characters of letters, digits and "_" (app/dta.py)
+            note = (f"in Stata (.dta) as “{stata}” (at most 32 letters, digits or _)" if en
+                    else f"in Stata (.dta) als „{stata}“ (höchstens 32 Buchstaben, Ziffern oder _)")
             row = (*row[:4], f"{row[4]}; {note}" if row[4] else note)
         out.append(row)
     return out

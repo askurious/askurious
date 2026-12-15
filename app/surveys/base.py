@@ -283,6 +283,7 @@ VIEW_POST_ENDPOINTS = {"editor.preview_survey", "editor.preview_comment", "edito
 ADMIN_GET_ENDPOINTS = {"surveys.export_contacts"}        # personal contact data
 DATA_GET_ENDPOINTS = {"surveys.export_voice", "surveys.export_participant_files", "surveys.participant_files",
                       "surveys.participant_file", "surveys.export_conjoint", "surveys.export_spss", "surveys.export_sav", "surveys.export_omv", "surveys.export_rds",
+                      "surveys.export_dta",
                       "surveys.export_vignettes", "surveys.export_loop_long", "surveys.seal_chain", "surveys.export_sem_scores",
                       "surveys.dataset", "surveys.dataset_rows"}  # response data: not for viewers (tests/audits/test_audit_2026_10_06_a.py)
 
