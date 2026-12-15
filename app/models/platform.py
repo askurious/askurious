@@ -154,7 +154,7 @@ class PreviewComment(db.Model):
     # the account that wrote it in the editor preview, and the one that handled it: account deletion blanks the
     # names by these (app/accounts.py), whatever the name is by then; None on the phone link and in older rows
     author_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"), index=True)
-    via: Mapped[str] = mapped_column(String(10), default="editor")  # editor | phone
+    via: Mapped[str] = mapped_column(String(10), default="editor")  # editor | phone | import (app/transfer.py, read in from another program)
     status: Mapped[str] = mapped_column(String(10), default=OPEN, index=True)
     handled_by: Mapped[str] = mapped_column(String(120), default="")
     handled_by_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"), index=True)

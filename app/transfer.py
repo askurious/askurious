@@ -34,14 +34,25 @@ import secrets
 
 from flask import current_app
 
-from app import item_condition, item_jump, item_texts, storage
+from app import comments, item_condition, item_jump, item_texts, storage
 from app.digits import is_whole
 from app.extensions import db
 from app.interview import gate as interview_gate
 from app.items.base import TEXT_MAX, too_long_text
 from app.lang import de_en
 from app.media import upload_folder
-from app.models import Asset, Block, Item, Quota, QuotaCell, Survey, SurveyMember, TranslationMark, utcnow
+from app.models import (
+    Asset,
+    Block,
+    Item,
+    PreviewComment,
+    Quota,
+    QuotaCell,
+    Survey,
+    SurveyMember,
+    TranslationMark,
+    utcnow,
+)
 
 # version 5: an element's texts hold only what was written or changed; the standard wordings of its type (buttons of
 # the consent, federal states, "Keine davon", ...) come from the reading installation in each language (app/item_texts.py,
@@ -1768,10 +1779,29 @@ def forget(user, token):
             pass
 
 
-def create(data, user, title="", fetch=None, budget=None):
+def _import_comments(new, origin, blocks, pairs, user, notes):
+    """The notes of a questionnaire read in from another program (origin; None: a file of Askurious): first in
+    `notes`, and as comments in the editor on the element or page they are about, written by whoever reads it in
+    ("Beim Einlesen", via "import"); account deletion blanks the name by author_id, as for comments of the editor."""
+    if origin is None:
+        return
+    notes[:0] = origin.adapted
+    for block_id, item_id, text in origin.comments[:MAX_ITEMS]:
+        item = pairs.get(item_id) if item_id is not None else None
+        block = item.block if item is not None else blocks.get(block_id)
+        if block is None:
+            continue
+        db.session.add(PreviewComment(survey_id=new.id, block_id=block.id, item_id=item.id if item is not None else None,
+                                      target=comments.target_label(block, item), qversion=new.qversion or 1,
+                                      text=text[:TEXT_MAX], author=(user.name or "")[:120], author_id=user.id, via="import"))
+
+
+def create(data, user, title="", fetch=None, budget=None, origin=None):
     """A new draft from the dict of a file (loads), committed. title: another title than the file's. fetch: the
     images of a file in a ZIP (_Files); budget: what the images may take, shared by the surveys of one upload
-    (Budget; default: one of this file's own). Returns
+    (Budget; default: one of this file's own). origin: the questionnaire of another program it was translated from
+    (app/survey_import, a Translated): what had to be adapted comes first in the notes and stands as a comment on
+    its element or page in the editor (_import_comments). Returns
     (survey, notes for the researcher). Raises Refused if the file cannot be read in; then nothing stays,
     neither rows nor files. Needs a request (the questions are shown once, as on their pages).
 
@@ -1883,6 +1913,7 @@ def create(data, user, title="", fetch=None, budget=None):
         _marks(data, new, block_ids, item_ids, nodes, bool(_str(title, 300, line=True)))
         db.session.flush()
         _proof_survey(new)
+        _import_comments(new, origin, blocks, pairs, user, notes)
         hosts = panel.link_hosts(new)
         if hosts:
             notes.append(de_en("Die Datei enthält Abschlusslinks, die Teilnehmende am Ende weiterleiten, zu: {hosts}. Bitte "

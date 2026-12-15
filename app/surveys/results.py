@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, heavy, report_jobs_web, undo
+from app import autosave, column_letters, heavy, report_jobs_web, results_tables, undo
 from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
@@ -133,7 +133,7 @@ def results(survey_id):
     if by_key and survey.sampling is not None:  # a diary study: by person, not kept before (code review 2026-10-15, C4)
         by_key += ":persons"
     # in the file of the pool (weighted, with the marked ones), so the views do not push each other out (R5)
-    cmp_kept = results_store.load(survey, by_key, f, name="compare") if by_key else None
+    cmp_kept = compare.current(results_store.load(survey, by_key, f, name="compare")) if by_key else None
     if (kept is None or (by is not None and cmp_kept is None)) and not run and only is None and not request.args.get("go")             and current_app.config.get("RESULTS_WAIT_PAGE", True):
         # there is something to compute: the page opens at once, with the progress bar, and asks for the results
         # by itself (go=1), instead of the browser waiting on the old page until they are computed
@@ -199,7 +199,7 @@ def _computed(survey, f, run, keep, key, kept, only, only_codes, token):
 
 def _comparison(survey, f, by, by_key, cmp_kept, key, data, table):
     """ "Nach Gruppen aufteilen" (app/compare.py): the kept comparison or a new one, and the rows read."""
-    from app import compare, results_store, weights
+    from app import compare, results_store
 
     cmp = None
     if by is not None:
@@ -212,25 +212,8 @@ def _comparison(survey, f, by, by_key, cmp_kept, key, data, table):
         else:
             if table is None:
                 table = compare.table_of(survey, {**f, "drop": False})
-            rows, cmp_weights = table, None
-            if f["weighted"]:
-                # the weights of the results above (results.compute): only the weighted participations, so the
-                # marked ones stay out here too, also with "Markierte einbeziehen" (audit 2026-10-05, I-1)
-                found = weights.compute(survey, table)
-                if found is not None:
-                    rows = table.keep(lambda r: r.get("resp_id") in found["weights"])
-                    cmp_weights = [found["weights"][r["resp_id"]] for r in rows]
-            if f["drop"] and cmp_weights is None:  # the weighted rows are without the marked already
-                rows = rows.keep(lambda r: r.get("qc_marked") != 1)
-            diary_study = survey.sampling is not None
-            if diary_study and cmp_weights is None:
-                # a diary study: every person counts once in every part, as the results above (results.compute);
-                # with weights there are shares and means but no test, which would take entries as independent
-                # cases (code review 2026-10-15, C4)
-                from app.diary import base as diary
-
-                person = diary.person_weights(rows, getattr(rows, "numbered", {}) or {})
-                cmp_weights = [person.get(r.get("resp_id"), 1.0) for r in rows]
+            # the rows as the page counts them: weighted, without the marked, a diary study by person (results_tables.comparison_rows)
+            rows, cmp_weights, diary_study = results_tables.comparison_rows(survey, f, table)
             cmp = compare.compute(survey, by, data, rows, cmp_weights, sources=f["sources"], diary=diary_study)
             if by_key:
                 results_store.save(survey, by_key, cmp, f, name="compare", basis=key)
@@ -390,7 +373,10 @@ def _results_page(survey, f, first, run, keep, key, kept, by, by_key, cmp_kept, 
         # the scenarios the page opens with are kept under the fingerprint of the results (simulator.page)
         # since the analyses have pages of their own (surveys/analysis.py) the simulator is computed and kept there
         sims = {}
-        shown_cmp = panel_mod.named_compare(survey, cmp)  # names instead of codes for links per person, at display (X56)
+        # names instead of codes for links per person, at display (X56); the significance letters of the columns at
+        # the level of the address (column_letters, E4.5)
+        level = column_letters.level(request.args.get("niveau"))
+        shown_cmp = compare.with_letters(panel_mod.named_compare(survey, cmp), level)
         # a diary study (app/diary/base.py): its modules over the days and hours, and ICC(1)
         diary_time = _diary_time(survey, f, key if keep else None, table) \
             if survey.sampling is not None and only is None and not run else None
@@ -406,6 +392,7 @@ def _results_page(survey, f, first, run, keep, key, kept, by, by_key, cmp_kept, 
                                cited=cited, notes=res.footnotes(cited),
                                sims=sims, weighting_on=weights.active(survey),
                                cmp=shown_cmp, cmp_min=compare.MIN_GROUP, group_choices=compare.choices(survey), hyps=hyps,
+                               levels=column_letters.LEVELS, level=level,
                                cmp_overview=compare.overview(shown_cmp, data.get("items")),
                                sem=sem_result, sem_boot=sem_boot, sem_job=g.get("sem_job"),
                                longitudinal=longitudinal,

@@ -1,0 +1,24 @@
+{# "Kreuztabellen mit Signifikanz" (app/crosstabs.py, decision E4.1): the download of the cross tables as one Excel
+   file, at "Nach Gruppen aufteilen" on the results page (_compare_pick.html) and in the dialog of the export page
+   (data.html). Up to three group variables side by side (the first preset with the page's), the level of the letters,
+   weighted when ticked (offered with a weighting set). Needs group_choices; optional first (key of the first group
+   variable), level, weighting (a weighting is set), weighted (preset). #}
+{% from "_icons.html" import icon %}
+{% macro crosstabs_form(survey, group_choices, first="", level=95, weighting=false, weighted=false, levels=(90, 95, 99), id="crosstabs") %}
+<form method="get" action="{{ url_for('surveys.export_crosstabs', survey_id=survey.id) }}" class="crosstabs-form" id="{{ id }}-form">
+  {% for n in range(3) %}
+  <label class="res-view-row" for="{{ id }}-g{{ n }}"><span class="label-title">{{ de_en("Gruppenvariable {n}", "Group variable {n}", n=n + 1) }}</span>
+    <select name="gruppen" id="{{ id }}-g{{ n }}">
+      <option value="">{{ de_en("(keine)", "(none)") }}</option>
+      {% for section, options in group_choices %}<optgroup label="{{ section }}">
+      {% for key, label in options %}<option value="{{ key }}" {% if n == 0 and first and first|string == key|string %}selected{% endif %}>{{ label|striptags|truncate(80) }}</option>{% endfor %}
+      </optgroup>{% endfor %}
+    </select></label>
+  {% endfor %}
+  <label class="res-view-row" for="{{ id }}-level"><span class="label-title">{{ de_en("Niveau", "Level") }}</span>
+    <select name="niveau" id="{{ id }}-level">{% for p in levels %}<option value="{{ p }}" {% if p == level %}selected{% endif %}>{{ p }} %</option>{% endfor %}</select></label>
+  {% if weighting %}<label class="check" for="{{ id }}-weighted"><input type="checkbox" name="gewichtet" value="1" id="{{ id }}-weighted" {% if weighted %}checked{% endif %}> {{ de_en("gewichtet", "weighted") }} <span class="hint">{{ de_en("dann ohne Buchstaben: Die Tests brauchen ungewichtete Daten", "then without letters: the tests need unweighted data") }}</span></label>{% endif %}
+  <p class="hint">{{ de_en("Eine Excel-Datei: je Frage Basis, Anzahl und Spaltenprozent je Antwort, bei Zahlen und Skalen n, M und SD, mit einer Spalte „Gesamt“ und den Gruppen nebeneinander; Buchstaben nennen die Gruppen, über denen ein Wert signifikant liegt. Aus dem gespeicherten Datenpool ohne markierte Teilnahmen.", "One Excel file: per question base, count and column percentage per answer, for numbers and scales n, M and SD, with a column “Total” and the groups side by side; letters name the groups a value lies significantly above. From the saved data pool without marked participations.") }}</p>
+  <button class="button button-secondary">{{ icon("download", 16) }} {{ de_en("Herunterladen (Excel)", "Download (Excel)") }}</button>
+</form>
+{% endmacro %}

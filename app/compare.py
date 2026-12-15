@@ -16,8 +16,10 @@ with a test and an effect size by its measurement level:
                                           squared
   scale scores                            as metric, also in the table of all scales
 A group with fewer than MIN_GROUP answers is not shown on its own and takes no part in the test (as the dashboards
-keep small cells apart). The p values are exploratory: no correction for multiple tests (K9), no post hoc tests.
-Dashboards stay descriptive (K8). What quality assurance marks is left out, as everywhere on the results page.
+keep small cells apart). The p values are exploratory: no correction for multiple tests (K9). Beside the overall test
+the groups are compared in pairs within every row ("Kreuztabellen mit Signifikanz", E4.3 to E4.7; app/column_letters.py):
+z test of two proportions, Welch's t, Mann-Whitney U, Holm within the row, unweighted only; kept as pairs with
+adjusted p, shown as significance letters at the level of the page (with_letters). Dashboards stay descriptive (K8). What quality assurance marks is left out, as everywhere on the results page.
 
 The figures are computed from the same table as the results (export.rows of the data pool) and kept next to
 them (results_store, a key of their own). In the weighted view the shares of the cross tables and M, SD and
@@ -25,10 +27,12 @@ interval of numbers and scales, the distributions and medians of ordered answers
 are weighted (the weights of the results page, without the marked participations, as there); the counts stay the
 numbers of answers, and the tests, which need unweighted data, are left out (audit 2026-10-05, I-1). Where Cochran's rule warns, the exact p takes the lead: Fisher's exact test for 2 x 2, a
 Monte Carlo permutation test for larger tables (I-3)."""
+import copy
 import math
 from collections.abc import Callable, Container, Iterable, Mapping, Sequence, Sized
 from typing import Any
 
+from app import column_letters as cl
 from app import export, scales
 from app import group_tests as gt
 from app import results as res
@@ -42,6 +46,7 @@ Member = Sequence[str | None]  # the group code of every row of the table, None:
 Weights = Sequence[float] | None  # one weight per row of the table
 
 MIN_GROUP = 5  # as boards.MIN_CELL: a group with fewer answers is not shown on its own
+PAIRWISE = 1  # the version of the pairs of columns kept with a comparison (column_letters); older ones are made anew
 
 PEARSON = ("Pearson, K. (1900). On the criterion that a given system of deviations from the probable in the case of a "
            "correlated system of variables is such that it can be reasonably supposed to have arisen from random "
@@ -146,18 +151,19 @@ def _split(values: Sequence[Any], member: Member, codes: Iterable[str], weights:
     return (out, wts) if weights is not None else out
 
 
-def _kept(by_group: Mapping[str, Sized], groups: Iterable[Group]) -> list[Group]:
-    """The groups with enough answers to be shown on their own: [(code, label)]."""
-    return [(c, label) for c, label in groups if len(by_group[c]) >= MIN_GROUP]
+def _kept(by_group: Mapping[str, Sized], groups: Iterable[Group], least: int = MIN_GROUP) -> list[Group]:
+    """The groups with enough answers to be shown on their own: [(code, label)]. least: MIN_GROUP, or 1 for the
+    counts of the small groups in the file of cross tables (app/results_tables.py), which shows no shares for them."""
+    return [(c, label) for c, label in groups if len(by_group[c]) >= least]
 
 
 def nominal(values: Sequence[Any], member: Member, groups: Sequence[Group], rows: Iterable[Mapping[str, Any]],
-            weights: Weights = None) -> Block:
+            weights: Weights = None, least: int = MIN_GROUP) -> Block:
     """Cross table of answers (rows: the frequency rows of the column, with label and "rest") by group. With weights
     the column percentages are weighted, the counts (cells, n) stay the numbers of answers, as on the page."""
     split = _split(values, member, [c for c, _ in groups], weights)
     by_group, wts = split if weights is not None else (split, None)
-    kept = _kept(by_group, groups)
+    kept = _kept(by_group, groups, least)
     counts = {c: gt.count(by_group[c]) for c, _ in kept}
     weighed = counts if wts is None else {c: gt.count(by_group[c], wts[c]) for c, _ in kept}
     wn = [sum(weighed[c].values()) for c, _ in kept]
@@ -175,6 +181,8 @@ def nominal(values: Sequence[Any], member: Member, groups: Sequence[Group], rows
             else:
                 # the 95 % interval of each share (Wilson, from 10 answers in the group), drawn as an error bar
                 line["ci"] = [wilson(k, m) for k, m in zip(cells, n, strict=True)]
+                if len(kept) >= 2:  # the columns compared in pairs (z test, Holm within the row; E4.3, E4.4)
+                    line["pairs"] = gt.pairs_of_shares([c for c, _ in kept], cells, n)
             lines.append(line)
     lines = res.by_count(lines)
     return {"kind": "nominal", "groups": kept, "n": n, "rows": lines, "weighted": wts is not None,
@@ -182,35 +190,45 @@ def nominal(values: Sequence[Any], member: Member, groups: Sequence[Group], rows
 
 
 def ordinal(values: Sequence[Any], member: Member, groups: Sequence[Group], rows: Sequence[Mapping[str, Any]],
-            weights: Weights = None) -> Block:
+            weights: Weights = None, least: int = MIN_GROUP) -> Block:
     """Distribution and median per group of ordered answers (rows in scale order), tested on the ranks; with
-    weights the distribution and median weighted and no test."""
+    weights the distribution and median weighted and no test. Unweighted also the pairs of columns: Mann-Whitney on
+    the ranks ("pairs") and the z test of the shares of every level ("level_pairs", for the file of cross tables)."""
     order = {r["value"]: i for i, r in enumerate(rows)}
     split = _split(values, member, [c for c, _ in groups], weights)
     by_group, wts = split if weights is not None else (split, None)
-    kept = _kept(by_group, groups)
+    kept = _kept(by_group, groups, least)
     labels = {r["value"]: r.get("label") or "" for r in rows}
     per: list[Block] = []
     for c, _ in kept:
         stats = res.ordinal_stats(by_group[c], labels, numeric_order=False, weights=None if wts is None else wts[c])
         per.append({"n": stats["n"], "median": stats["median"]["value"] if stats.get("median") else None,
                     "median_hi": stats["median_hi"]["value"] if stats.get("median_hi") else None,
-                    "shares": {r["value"]: r["share"] for r in stats["rows"]}})
+                    "shares": {r["value"]: r["share"] for r in stats["rows"]},
+                    "counts": {v: k for v, k in gt.count(by_group[c]).items() if v in order}})
     ranks = [[order[v] for v in by_group[c] if v in order] for c, _ in kept]
     test = None
     if len(kept) == 2:
         test = gt.mann_whitney(*ranks, weights=weights)  # type: ignore[misc]  # ranks holds the two groups here
     elif len(kept) > 2:
         test = gt.kruskal_wallis(ranks, weights)
-    return {"kind": "ordinal", "groups": kept, "per": per, "weighted": weights is not None,
-            "levels": [{"value": r["value"], "label": r.get("label") or ""} for r in rows], "test": test}
+    block: Block = {"kind": "ordinal", "groups": kept, "per": per, "weighted": weights is not None,
+                    "levels": [{"value": r["value"], "label": r.get("label") or ""} for r in rows], "test": test}
+    if weights is None and len(kept) >= 2:
+        codes, bases = [c for c, _ in kept], [len(r) for r in ranks]
+        block["pairs"] = gt.pairs_of_ranks(codes, ranks)
+        block["level_pairs"] = {r["value"]: gt.pairs_of_shares(codes, [p["counts"].get(r["value"], 0) for p in per], bases)
+                                for r in rows}
+    return block
 
 
-def metric(values: Sequence[Any], member: Member, groups: Sequence[Group], weights: Weights = None) -> Block:
-    """n, M, SD and interval per group, Welch's t (two groups) or Welch's ANOVA (more)."""
+def metric(values: Sequence[Any], member: Member, groups: Sequence[Group], weights: Weights = None,
+           least: int = MIN_GROUP) -> Block:
+    """n, M, SD and interval per group, Welch's t (two groups) or Welch's ANOVA (more); unweighted also the pairs of
+    columns (Welch's t, Holm)."""
     split = _split(values, member, [c for c, _ in groups], weights)
     by_group, wts = split if weights is not None else (split, None)
-    kept = _kept(by_group, groups)
+    kept = _kept(by_group, groups, least)
     per = [gt.describe(by_group[c], None if wts is None else wts[c]) for c, _ in kept]
     test = None
     if len(kept) == 2:
@@ -221,11 +239,15 @@ def metric(values: Sequence[Any], member: Member, groups: Sequence[Group], weigh
     # ANOVA gives way to Brown-Forsythe then, and without any variance there is no test (audit 2026-10-05)
     flat = [label for (c, label), p in zip(kept, per, strict=True)
             if p["n"] > 1 and not p["sd"]] if weights is None else []
-    return {"kind": "metric", "groups": kept, "per": per, "test": test, "flat": flat, "weighted": weights is not None}
+    block: Block = {"kind": "metric", "groups": kept, "per": per, "test": test, "flat": flat,
+                    "weighted": weights is not None}
+    if weights is None and len(kept) >= 2:
+        block["pairs"] = gt.pairs_of_means([c for c, _ in kept], [by_group[c] for c, _ in kept])
+    return block
 
 
 def _ticks(table: Any, member: Member, groups: Sequence[Group], options: Iterable[tuple[str, bool, str, Any]],
-           weights: Weights = None) -> tuple[list[Group], list[int], list[Block]]:
+           weights: Weights = None, least: int = MIN_GROUP) -> tuple[list[Group], list[int], list[Block]]:
     """Answers several of which can be given (options [(label, rest, column, value)], 0/1 per column; anything else: not
     asked or not answered): the groups with at least MIN_GROUP persons who answered, their n and per option the
     share ticked per group with its interval and a chi-square test (ticked or not by group). With weights the shares
@@ -233,7 +255,7 @@ def _ticks(table: Any, member: Member, groups: Sequence[Group], options: Iterabl
     cols = [col for _, _, col, _ in options]
     answered = [any(res._num(r.get(c)) in (0, 1) for c in cols) for r in table]
     persons = _split([1 if a else None for a in answered], member, [c for c, _ in groups])
-    kept = [(c, label) for c, label in groups if len(persons[c]) >= MIN_GROUP]
+    kept = _kept(persons, groups, least)
     lines: list[Block] = []
     for label, rest, col, value in options:
         split = _split([x if x in (0, 1) else None for x in (res._num(r.get(col)) for r in table)], member,
@@ -254,12 +276,14 @@ def _ticks(table: Any, member: Member, groups: Sequence[Group], options: Iterabl
                       # single choice (UI/UX audit 2026-10-07, W63)
                       **({"ci": [wilson(t, b) for t, b in zip(ticked, base, strict=True)]} if wts is None else {}),
                       "test": gt.chi2_test([ticked, [b - t for b, t in zip(base, ticked, strict=True)]], weights)
-                      if len(kept) >= 2 else None})
+                      if len(kept) >= 2 else None,
+                      **({"pairs": gt.pairs_of_shares([c for c, _ in kept], ticked, base)}
+                         if wts is None and len(kept) >= 2 else {})})
     return kept, [len(persons[c]) for c, _ in kept], lines
 
 
 def multi(item: Any, table: Any, member: Member, groups: Sequence[Group], passes: Sequence[int | None] | None,
-          weights: Weights = None) -> list[Block]:
+          weights: Weights = None, least: int = MIN_GROUP) -> list[Block]:
     """Multiple choice: per option the share of those who saw it and answered the question who ticked it, per group;
     a chi-square test per option (ticked or not by group). With weights the shares weighted, the counts as they are,
     no test."""
@@ -270,7 +294,7 @@ def multi(item: Any, table: Any, member: Member, groups: Sequence[Group], passes
         suffix = f"_{n}" if n else ""
         options = [(plain(o["label"]), str(o["code"]) in others, f"{item.code}_{o['code']}{suffix}", str(o["code"]))
                    for o in item.kind.options(item, lang)]
-        kept, sizes, lines = _ticks(table, member, groups, options, weights)
+        kept, sizes, lines = _ticks(table, member, groups, options, weights, least)
         out.append({"kind": "multi", "pass": n, "groups": kept, "n": sizes, "weighted": weights is not None,
                     "rows": res.by_count(lines)})
     return out
@@ -284,23 +308,23 @@ def _coding_order(rows: Iterable[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
 
 
 def categories(codings: Iterable[Mapping[str, Any]] | None, table: Any, member: Member, groups: Sequence[Group],
-               weights: Weights = None) -> list[Block]:
+               weights: Weights = None, least: int = MIN_GROUP) -> list[Block]:
     """The categories of open answers (app/coding.py; codings: the lists of coding.results for one element) per
     group. The base is the persons with a categorised answer in that column. One category per answer: a cross table
     as for single choice; several: per category the share of the persons who got it, as for multiple choice."""
     out: list[Block] = []
-    for cl in codings or []:
-        col = cl["code"]
-        if cl["single"]:
+    for cod in codings or []:
+        col = cod["code"]
+        if cod["single"]:
             values = [None if v in (None, "") else res._key(v) for v in (r.get(f"{col}_kat") for r in table)]
-            block = nominal(values, member, groups, cl["rows"], weights)
+            block = nominal(values, member, groups, cod["rows"], weights, least)
         else:
-            options = [(row["label"], row["rest"], f"{col}_k{row['value']}", row["value"]) for row in cl["rows"]]
-            kept, sizes, lines = _ticks(table, member, groups, options, weights)
+            options = [(row["label"], row["rest"], f"{col}_k{row['value']}", row["value"]) for row in cod["rows"]]
+            kept, sizes, lines = _ticks(table, member, groups, options, weights, least)
             block = {"kind": "multi", "pass": None, "groups": kept, "n": sizes, "weighted": weights is not None,
                      "rows": lines}
         block["rows"] = _coding_order(block["rows"])
-        block.update(code=col, label=cl.get("label") or "", coding=True, single=cl["single"])
+        block.update(code=col, label=cod.get("label") or "", coding=True, single=cod["single"])
         out.append(block)
     return out
 
@@ -359,49 +383,115 @@ def compute(survey: Any, by: Any, data: Mapping[str, Any], table: Any, weights: 
     if len(shown) < 2:
         out["too_few"] = True
         return out
+    out["pairwise"] = PAIRWISE
     for entry in data.get("items") or []:
         item = entry["item"]
         if by.item is not None and item.id == by.item.id:
             continue
-        blocks: list[Block] = []
-        loop_rows = export._loop_rows(item) or []
-        passes = [n for n, _ in loop_rows]
-        if entry.get("multi"):
-            blocks += multi(item, table, member, shown, passes, weights)
-        bases: dict[str, tuple[str, int | None]] = {}
-        for c, _ in item.kind.export_columns(item):
-            for col, n in ([(f"{c}_{n}", n) for n in passes] or [(c, None)]):
-                bases[col] = (c, n)
-        for column in entry.get("columns") or []:
-            kind = column.get("type")
-            if kind not in ("freq", "ord", "num") or column["code"] not in bases:
-                continue
-            base, n = bases[column["code"]]
-            gone = {str(m) for m in item.kind.missing_codes(item, base)}
-            values = _column_values(item, table, column["code"], base, n, gone, kind)
-            if kind == "freq":
-                block = nominal(values, member, shown, column["rows"], weights)
-            elif kind == "ord":
-                block = ordinal(values, member, shown, column["rows"], weights)
-            else:
-                block = metric(values, member, shown, weights)
-                block["unit"] = column.get("unit")
-            block.update(code=column["code"], label=column.get("label") or "", **({"pass": n} if n is not None else {}))
-            blocks.append(block)
-        if not passes:
-            found = scales.groups(item) if entry.get("scale") or entry.get("subscales") else []
-            for name, codes_ in found:
-                block = metric(_scale_scores(item, codes_, table), member, shown, weights)
-                block.update(kind="scale", code=item.code, label=(de_en("Subskala „{name}“", "Subscale “{name}”", name=name) if name
-                                                       else de_en("Skalenwert", "Scale score")), sub=name)
-                blocks.append(block)
-                out["scales"].append(block)
-        if entry.get("codings"):  # categories of open answers (app/coding.py), after the columns of the element
-            blocks += categories(entry["codings"], table, member, shown, weights)
+        blocks = item_blocks(entry, table, member, shown, weights)
+        out["scales"] += [b for b in blocks if b["kind"] == "scale"]
         if blocks:
             for b in blocks if diary else ():
                 b["diary"] = True
             out["items"][item.id] = blocks
+    return out
+
+
+def item_blocks(entry: Mapping[str, Any], table: Any, member: Member, shown: Sequence[Group], weights: Weights = None,
+                least: int = MIN_GROUP) -> list[Block]:
+    """The comparisons of one question of the results (an entry of results.compute) by the groups `shown`: its
+    multiple choice, its columns, its scale scores and its categories of open answers, in this order."""
+    item = entry["item"]
+    blocks: list[Block] = []
+    loop_rows = export._loop_rows(item) or []
+    passes = [n for n, _ in loop_rows]
+    if entry.get("multi"):
+        blocks += multi(item, table, member, shown, passes, weights, least)
+    bases: dict[str, tuple[str, int | None]] = {}
+    for c, _ in item.kind.export_columns(item):
+        for col, n in ([(f"{c}_{n}", n) for n in passes] or [(c, None)]):
+            bases[col] = (c, n)
+    for column in entry.get("columns") or []:
+        kind = column.get("type")
+        if kind not in ("freq", "ord", "num") or column["code"] not in bases:
+            continue
+        base, n = bases[column["code"]]
+        gone = {str(m) for m in item.kind.missing_codes(item, base)}
+        values = _column_values(item, table, column["code"], base, n, gone, kind)
+        if kind == "freq":
+            block = nominal(values, member, shown, column["rows"], weights, least)
+        elif kind == "ord":
+            block = ordinal(values, member, shown, column["rows"], weights, least)
+        else:
+            block = metric(values, member, shown, weights, least)
+            block["unit"] = column.get("unit")
+        block.update(code=column["code"], label=column.get("label") or "", **({"pass": n} if n is not None else {}))
+        blocks.append(block)
+    if not passes:
+        found = scales.groups(item) if entry.get("scale") or entry.get("subscales") else []
+        for name, codes_ in found:
+            block = metric(_scale_scores(item, codes_, table), member, shown, weights, least)
+            block.update(kind="scale", code=item.code, label=(de_en("Subskala „{name}“", "Subscale “{name}”", name=name) if name
+                                                   else de_en("Skalenwert", "Scale score")), sub=name)
+            blocks.append(block)
+    if entry.get("codings"):  # categories of open answers (app/coding.py), after the columns of the element
+        blocks += categories(entry["codings"], table, member, shown, weights, least)
+    return blocks
+
+
+def current(kept: Any) -> Any:
+    """A kept comparison, or None when it was kept before the pairs of columns (PAIRWISE) and has to be made anew."""
+    if kept is None:
+        return None
+    cmp = kept[0]
+    return kept if cmp.get("too_few") or cmp.get("pairwise") == PAIRWISE else None
+
+
+def letter_names(cmp: Mapping[str, Any], start: int = 0) -> dict[str, str]:
+    """{group code: letter} of all groups of a comparison in their order (also the small ones, so that a group keeps
+    its letter in every table of the page and the file)."""
+    return cl.names_of([g["code"] for g in cmp.get("groups") or []], start)
+
+
+def _block_letters(b: Block, names: Mapping[str, str], percent: int) -> None:
+    """The letters of one block at the level, written into it: "letters" of the block (means, ranks), of its rows
+    (shares) and "level_letters" of the levels of ordered answers."""
+    b["names"] = dict(names)
+    if "pairs" in b:
+        b["letters"] = cl.letters(b["pairs"], names, percent)
+    if "level_pairs" in b:
+        b["level_letters"] = {v: cl.letters(p, names, percent) for v, p in b["level_pairs"].items()}
+    for row in b.get("rows") or []:
+        if "pairs" in row:
+            row["letters"] = cl.letters(row["pairs"], names, percent)
+
+
+def with_letters(cmp: Mapping[str, Any] | None, percent: int, start: int = 0) -> Any:
+    """A copy of the comparison with the significance letters at the level (in per cent; column_letters): "letter_of"
+    {group code: letter}, "level" and the letters in every block and row that has pairs (none in the weighted view)."""
+    if not cmp:
+        return cmp
+    out = copy.deepcopy(dict(cmp))
+    names = letter_names(out, start)
+    out["letter_of"], out["level"] = names, percent
+    out["lettered"] = False
+    for blocks in (out.get("items") or {}).values():
+        for b in blocks:
+            _block_letters(b, names, percent)
+            out["lettered"] = out["lettered"] or "pairs" in b or any("pairs" in r for r in b.get("rows") or [])
+    return out
+
+
+def totals(data: Mapping[str, Any], table: Any, weights: Weights = None, least: int = MIN_GROUP) -> dict[int, list[Block]]:
+    """{item id: blocks} of every question over all rows as one group (the column "Gesamt" of the file of cross
+    tables), weighted as the comparisons."""
+    member = ["all" for _ in table]
+    whole = [("all", de_en("Gesamt", "Total"))]
+    out: dict[int, list[Block]] = {}
+    for entry in data.get("items") or []:
+        blocks = item_blocks(entry, table, member, whole, weights, least)
+        if blocks:
+            out[entry["item"].id] = blocks
     return out
 
 
@@ -576,6 +666,13 @@ def sources(cmp: Mapping[str, Any] | None) -> list[tuple[str, list[str]]]:
                              "gedeutet, Cramérs V um seine Verzerrung bereinigt",
                              "Differences at a glance: effects of different tests ordered and read on one scale (r), "
                              "Cramér's V corrected for its bias"), [COHEN, BERGSMA]))
+    if any("pairs" in b or any("pairs" in r for r in b.get("rows") or []) for b in blocks):
+        groups.append((de_en("Spaltenvergleiche mit Signifikanzbuchstaben: Anteile mit dem z-Test für zwei Anteile, "
+                             "Mittelwerte mit dem Welch-t-Test, geordnete Antworten mit Mann-Whitney-U; die p-Werte "
+                             "einer Zeile nach Holm korrigiert",
+                             "Column comparisons with significance letters: shares with the z test of two proportions, "
+                             "means with Welch's t-test, ordered answers with Mann-Whitney U; the p values of a row "
+                             "adjusted after Holm"), [cl.FLEISS, WELCH, MANN_WHITNEY, cl.HOLM]))
     if any((b.get("test") or {}).get("method") == "brown_forsythe" for b in more):
         groups.append((de_en("Mittelwertvergleich, wenn eine Gruppe nicht streut: Brown-Forsythe-F*",
                              "Comparison of means when one group does not vary: Brown-Forsythe F*"), [BROWN_FORSYTHE]))

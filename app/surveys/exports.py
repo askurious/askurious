@@ -2,11 +2,11 @@
 from flask import abort, current_app, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
+from app import column_letters, heavy, report_jobs_web, results_tables, weights
 from app import export_spss as spss_files  # the module (export_spss is the route below)
-from app import heavy, report_jobs_web
 from app.extensions import db
 from app.lang import de_en
-from app.surveys.base import bp, data_pool, get_survey
+from app.surveys.base import bp, data_pool, get_survey, stored_pool
 from app.surveys.data import rds_body, with_scales, with_standard
 
 
@@ -304,8 +304,6 @@ def export_results_tables(survey_id):
     that gets the report; aggregates only, no free texts, the separator as chosen on the export page."""
     from flask import Response as FlaskResponse
 
-    from app import results_tables
-
     survey = get_survey(survey_id)
     sep = "semicolon" if request.args.get("sep") == "semicolon" else "comma"
     body = results_tables.build(survey, separator=sep)
@@ -324,12 +322,32 @@ def export_results_xlsx(survey_id):
     content as the ZIP."""
     from flask import Response as FlaskResponse
 
-    from app import results_tables
-
     survey = get_survey(survey_id)
     return FlaskResponse(results_tables.build_xlsx(survey), headers={
         "Content-Type": results_tables.XLSX_MIME,
         "Content-Disposition": f'attachment; filename="{results_tables.filename_xlsx(survey)}"',
+        "Cache-Control": "no-store",
+    })
+
+
+@bp.route("/<sid:survey_id>/export/kreuztabellen.xlsx")
+@login_required
+@report_jobs_web.background
+@heavy.limited
+def export_crosstabs(survey_id):
+    """Cross tables with significance letters as one Excel file (app/results_tables.py, decision E4.1): up to three group
+    variables (gruppen, repeated) side by side with "Gesamt", the level of the letters (niveau: 90, 95, 99), weighted
+    with gewichtet=1 when a weighting is set; from the saved data pool without the marked ones."""
+    from flask import Response as FlaskResponse
+
+    survey = get_survey(survey_id)
+    f = {**stored_pool(survey, drop=True), "speed_real": True,
+         "weighted": request.args.get("gewichtet") == "1" and weights.active(survey)}
+    keys = [k for k in request.args.getlist("gruppen") if k][:results_tables.CROSSTAB_VARS]
+    body = results_tables.crosstabs_xlsx(survey, f, keys, column_letters.level(request.args.get("niveau")))
+    return FlaskResponse(body, headers={
+        "Content-Type": results_tables.XLSX_MIME,
+        "Content-Disposition": f'attachment; filename="{results_tables.filename_crosstabs(survey)}"',
         "Cache-Control": "no-store",
     })
 

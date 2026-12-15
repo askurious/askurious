@@ -134,6 +134,9 @@ VERSIONS = {
     (1, 16): {  # the consent of a draft: duration, contact and text (concept "Einwilligung über MCP", Ralf 2026-12-14)
         ("patch", "/surveys/{survey_id}/consent"): ("update_consent", ("survey_id",)),
     },
+    (1, 17): {  # cross tables with significance letters, also an MCP tool (decision E4.11, 2026-12-15)
+        ("get", "/surveys/{survey_id}/results/crosstabs"): ("results_crosstabs", ("survey_id", "groups", "level")),
+    },
 }
 
 

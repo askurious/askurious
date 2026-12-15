@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document>
+ <LimeSurveyDocType>Survey</LimeSurveyDocType>
+ <DBVersion>366</DBVersion>
+ <languages>
+  <language>de</language>
+  <language>en</language>
+ </languages>
+ <answers>
+  <fields><fieldname>qid</fieldname><fieldname>code</fieldname><fieldname>answer</fieldname><fieldname>sortorder</fieldname><fieldname>language</fieldname><fieldname>scale_id</fieldname></fields>
+  <rows>
+   <row><qid>11</qid><code>A1</code><answer><![CDATA[Ja]]></answer><sortorder>1</sortorder><language>de</language><scale_id>0</scale_id></row>
+   <row><qid>11</qid><code>A2</code><answer><![CDATA[Nein]]></answer><sortorder>2</sortorder><language>de</language><scale_id>0</scale_id></row>
+   <row><qid>11</qid><code>A1</code><answer><![CDATA[Yes]]></answer><sortorder>1</sortorder><language>en</language><scale_id>0</scale_id></row>
+   <row><qid>11</qid><code>A2</code><answer><![CDATA[No]]></answer><sortorder>2</sortorder><language>en</language><scale_id>0</scale_id></row>
+   <row><qid>13</qid><code>1</code><answer><![CDATA[gar nicht]]></answer><sortorder>1</sortorder><language>de</language><scale_id>0</scale_id></row>
+   <row><qid>13</qid><code>2</code><answer><![CDATA[etwas]]></answer><sortorder>2</sortorder><language>de</language><scale_id>0</scale_id></row>
+   <row><qid>13</qid><code>3</code><answer><![CDATA[sehr]]></answer><sortorder>3</sortorder><language>de</language><scale_id>0</scale_id></row>
+   <row><qid>13</qid><code>1</code><answer><![CDATA[not at all]]></answer><sortorder>1</sortorder><language>en</language><scale_id>0</scale_id></row>
+   <row><qid>13</qid><code>2</code><answer><![CDATA[somewhat]]></answer><sortorder>2</sortorder><language>en</language><scale_id>0</scale_id></row>
+   <row><qid>13</qid><code>3</code><answer><![CDATA[very]]></answer><sortorder>3</sortorder><language>en</language><scale_id>0</scale_id></row>
+  </rows>
+ </answers>
+ <groups>
+  <fields><fieldname>gid</fieldname><fieldname>group_name</fieldname><fieldname>group_order</fieldname><fieldname>description</fieldname><fieldname>language</fieldname><fieldname>randomization_group</fieldname><fieldname>grelevance</fieldname></fields>
+  <rows>
+   <row><gid>1</gid><group_name><![CDATA[Allgemeines]]></group_name><group_order>0</group_order><description><![CDATA[]]></description><language>de</language><randomization_group></randomization_group><grelevance>1</grelevance></row>
+   <row><gid>1</gid><group_name><![CDATA[General]]></group_name><group_order>0</group_order><description><![CDATA[]]></description><language>en</language><randomization_group></randomization_group><grelevance>1</grelevance></row>
+   <row><gid>2</gid><group_name><![CDATA[Vertiefung]]></group_name><group_order>1</group_order><description><![CDATA[<p>Einige <b>weitere</b> Fragen.</p>]]></description><language>de</language><randomization_group></randomization_group><grelevance><![CDATA[Q1 == "A1"]]></grelevance></row>
+   <row><gid>2</gid><group_name><![CDATA[Details]]></group_name><group_order>1</group_order><description><![CDATA[<p>Some <b>more</b> questions.</p>]]></description><language>en</language><randomization_group></randomization_group><grelevance><![CDATA[Q1 == "A1"]]></grelevance></row>
+  </rows>
+ </groups>
+ <questions>
+  <fields><fieldname>qid</fieldname><fieldname>parent_qid</fieldname><fieldname>gid</fieldname><fieldname>type</fieldname><fieldname>title</fieldname><fieldname>question</fieldname><fieldname>help</fieldname><fieldname>other</fieldname><fieldname>mandatory</fieldname><fieldname>question_order</fieldname><fieldname>language</fieldname><fieldname>relevance</fieldname></fields>
+  <rows>
+   <row><qid>11</qid><parent_qid>0</parent_qid><gid>1</gid><type>L</type><title>Q1</title><question><![CDATA[Nutzen Sie <i>regelmäßig</i> Bus und Bahn?]]></question><help></help><other>N</other><mandatory>Y</mandatory><question_order>1</question_order><language>de</language><relevance>1</relevance></row>
+   <row><qid>11</qid><parent_qid>0</parent_qid><gid>1</gid><type>L</type><title>Q1</title><question><![CDATA[Do you use buses and trains <i>regularly</i>?]]></question><help></help><other>N</other><mandatory>Y</mandatory><question_order>1</question_order><language>en</language><relevance>1</relevance></row>
+   <row><qid>12</qid><parent_qid>0</parent_qid><gid>1</gid><type>N</type><title>Alter</title><question><![CDATA[Wie alt sind Sie?]]></question><help></help><other>N</other><mandatory>N</mandatory><question_order>2</question_order><language>de</language><relevance>1</relevance></row>
+   <row><qid>12</qid><parent_qid>0</parent_qid><gid>1</gid><type>N</type><title>Alter</title><question><![CDATA[How old are you?]]></question><help></help><other>N</other><mandatory>N</mandatory><question_order>2</question_order><language>en</language><relevance>1</relevance></row>
+   <row><qid>13</qid><parent_qid>0</parent_qid><gid>2</gid><type>F</type><title>Zufr</title><question><![CDATA[Wie zufrieden sind Sie?]]></question><help></help><other>N</other><mandatory>S</mandatory><question_order>1</question_order><language>de</language><relevance>1</relevance></row>
+   <row><qid>13</qid><parent_qid>0</parent_qid><gid>2</gid><type>F</type><title>Zufr</title><question><![CDATA[How satisfied are you?]]></question><help></help><other>N</other><mandatory>S</mandatory><question_order>1</question_order><language>en</language><relevance>1</relevance></row>
+   <row><qid>14</qid><parent_qid>0</parent_qid><gid>2</gid><type>M</type><title>Wege</title><question><![CDATA[Welche Verkehrsmittel nutzen Sie?]]></question><help></help><other>Y</other><mandatory>N</mandatory><question_order>2</question_order><language>de</language><relevance><![CDATA[Alter.NAOK >= 18]]></relevance></row>
+   <row><qid>14</qid><parent_qid>0</parent_qid><gid>2</gid><type>M</type><title>Wege</title><question><![CDATA[Which means of transport do you use?]]></question><help></help><other>Y</other><mandatory>N</mandatory><question_order>2</question_order><language>en</language><relevance><![CDATA[Alter.NAOK >= 18]]></relevance></row>
+   <row><qid>15</qid><parent_qid>0</parent_qid><gid>2</gid><type>T</type><title>Warum</title><question><![CDATA[Warum fahren Sie Rad?]]></question><help></help><other>N</other><mandatory>N</mandatory><question_order>3</question_order><language>de</language><relevance><![CDATA[Wege_SQ002 == "Y" and Alter > 30]]></relevance></row>
+   <row><qid>15</qid><parent_qid>0</parent_qid><gid>2</gid><type>T</type><title>Warum</title><question><![CDATA[Why do you cycle?]]></question><help></help><other>N</other><mandatory>N</mandatory><question_order>3</question_order><language>en</language><relevance><![CDATA[Wege_SQ002 == "Y" and Alter > 30]]></relevance></row>
+   <row><qid>16</qid><parent_qid>0</parent_qid><gid>2</gid><type>|</type><title>Foto</title><question><![CDATA[Laden Sie ein Foto hoch.]]></question><help></help><other>N</other><mandatory>N</mandatory><question_order>4</question_order><language>de</language><relevance>1</relevance></row>
+   <row><qid>16</qid><parent_qid>0</parent_qid><gid>2</gid><type>|</type><title>Foto</title><question><![CDATA[Upload a photo.]]></question><help></help><other>N</other><mandatory>N</mandatory><question_order>4</question_order><language>en</language><relevance>1</relevance></row>
+  </rows>
+ </questions>
+ <subquestions>
+  <fields><fieldname>qid</fieldname><fieldname>parent_qid</fieldname><fieldname>gid</fieldname><fieldname>type</fieldname><fieldname>title</fieldname><fieldname>question</fieldname><fieldname>question_order</fieldname><fieldname>language</fieldname><fieldname>scale_id</fieldname></fields>
+  <rows>
+   <row><qid>21</qid><parent_qid>13</parent_qid><gid>2</gid><type>T</type><title>SQ001</title><question><![CDATA[mit dem Takt]]></question><question_order>1</question_order><language>de</language><scale_id>0</scale_id></row>
+   <row><qid>21</qid><parent_qid>13</parent_qid><gid>2</gid><type>T</type><title>SQ001</title><question><![CDATA[with the timetable]]></question><question_order>1</question_order><language>en</language><scale_id>0</scale_id></row>
+   <row><qid>22</qid><parent_qid>13</parent_qid><gid>2</gid><type>T</type><title>SQ002</title><question><![CDATA[mit den Preisen]]></question><question_order>2</question_order><language>de</language><scale_id>0</scale_id></row>
+   <row><qid>22</qid><parent_qid>13</parent_qid><gid>2</gid><type>T</type><title>SQ002</title><question><![CDATA[with the prices]]></question><question_order>2</question_order><language>en</language><scale_id>0</scale_id></row>
+   <row><qid>23</qid><parent_qid>14</parent_qid><gid>2</gid><type>T</type><title>SQ001</title><question><![CDATA[Auto]]></question><question_order>1</question_order><language>de</language><scale_id>0</scale_id></row>
+   <row><qid>23</qid><parent_qid>14</parent_qid><gid>2</gid><type>T</type><title>SQ001</title><question><![CDATA[Car]]></question><question_order>1</question_order><language>en</language><scale_id>0</scale_id></row>
+   <row><qid>24</qid><parent_qid>14</parent_qid><gid>2</gid><type>T</type><title>SQ002</title><question><![CDATA[Fahrrad]]></question><question_order>2</question_order><language>de</language><scale_id>0</scale_id></row>
+   <row><qid>24</qid><parent_qid>14</parent_qid><gid>2</gid><type>T</type><title>SQ002</title><question><![CDATA[Bicycle]]></question><question_order>2</question_order><language>en</language><scale_id>0</scale_id></row>
+  </rows>
+ </subquestions>
+ <question_attributes>
+  <fields><fieldname>qid</fieldname><fieldname>attribute</fieldname><fieldname>value</fieldname></fields>
+  <rows>
+   <row><qid>14</qid><attribute>random_order</attribute><value>1</value></row>
+   <row><qid>12</qid><attribute>num_value_int_only</attribute><value>1</value></row>
+  </rows>
+ </question_attributes>
+ <surveys>
+  <fields><fieldname>sid</fieldname><fieldname>language</fieldname><fieldname>additional_languages</fieldname><fieldname>format</fieldname></fields>
+  <rows>
+   <row><sid>123456</sid><language>de</language><additional_languages>en</additional_languages><format>G</format><allowprev>Y</allowprev><showprogress>Y</showprogress></row>
+  </rows>
+ </surveys>
+ <surveys_languagesettings>
+  <fields><fieldname>surveyls_language</fieldname><fieldname>surveyls_title</fieldname></fields>
+  <rows>
+   <row><surveyls_survey_id>123456</surveyls_survey_id><surveyls_language>de</surveyls_language><surveyls_title><![CDATA[Mobilität im Alltag]]></surveyls_title><surveyls_description><![CDATA[]]></surveyls_description><surveyls_welcometext><![CDATA[<p>Willkommen zur Befragung.</p>]]></surveyls_welcometext><surveyls_endtext><![CDATA[<p>Vielen Dank!</p>]]></surveyls_endtext></row>
+   <row><surveyls_survey_id>123456</surveyls_survey_id><surveyls_language>en</surveyls_language><surveyls_title><![CDATA[Everyday mobility]]></surveyls_title><surveyls_description><![CDATA[]]></surveyls_description><surveyls_welcometext><![CDATA[<p>Welcome to the survey.</p>]]></surveyls_welcometext><surveyls_endtext><![CDATA[<p>Thank you!</p>]]></surveyls_endtext></row>
+  </rows>
+ </surveys_languagesettings>
+</document>

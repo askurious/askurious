@@ -14,7 +14,19 @@ from datetime import date, datetime, timedelta
 from flask import current_app
 from markupsafe import Markup
 
-from app import background_jobs, conjoint_hb, edit_guard, export, maxdiff_hb, quality, results_store
+from app import (
+    background_jobs,
+    column_letters,
+    compare,
+    conjoint_hb,
+    crosstab_book,
+    edit_guard,
+    export,
+    maxdiff_hb,
+    quality,
+    results_store,
+    results_tables,
+)
 from app import results as res
 from app.extensions import db
 from app.models import BackgroundJob, Response, Survey, utcnow
@@ -356,6 +368,67 @@ def results_summary(survey, for_ai=False):
                       "level": entry.get("level"),
                       "columns": [_result_column(c, withheld) for c in entry.get("columns", [])]})
     return {"computed": True, "computed_at": when(computed_at), "items": items}
+
+
+# --- cross tables with significance letters (decision E4.11) -----------------------------------------------------
+# The cross tables of the file "Kreuztabellen" (app/results_tables.py) for programs and AI agents: the kept results of the
+# saved data pool (kept_summary, as get_results; computed=false while a large survey is computed in the background),
+# unweighted, by up to three group variables side by side with "Gesamt". The same rule of small numbers as get_results:
+# a count under MIN_CELL comes as "< 5", and then without its percentage; M, SD and median only from MIN_CELL answers.
+
+SHARE_ROWS = ("share",)
+FIGURE_ROWS = ("mean", "sd", "median")
+
+
+def _masked_rows(rows):
+    """The rows of one block with the rule of small numbers: counts as small_cell, a percentage without its count and
+    a figure without its base left empty."""
+    out, last_count, last_base = [], None, None
+    for row in rows:
+        cells = list(row["cells"])
+        if row["kind"] in ("count", "asked"):
+            last_count = cells if row["kind"] == "count" else last_count
+        if row["kind"] in ("base", "n"):
+            last_base = cells
+        if row["kind"] in SHARE_ROWS and last_count is not None:
+            cells = [None if isinstance(k, (int, float)) and 0 < k < MIN_CELL else v for v, k in zip(cells, last_count, strict=True)]
+        if row["kind"] in FIGURE_ROWS and last_base is not None:
+            cells = [None if isinstance(k, (int, float)) and k < MIN_CELL else v for v, k in zip(cells, last_base, strict=True)]
+        if row["kind"] in crosstab_book.COUNTED:
+            cells = [small_cell(v) if isinstance(v, int) else v for v in cells]
+        out.append({**row, "cells": cells})
+    return out
+
+
+def _table_for(table, withheld):
+    blocks = [{**b, "rows": [({**r, "label": str(r["value"])} if withheld and r.get("value") is not None
+                              and r["kind"] == "count" else r) for r in _masked_rows(b["rows"])]} for b in table["blocks"]]
+    return {**table, "question": table["code"] if withheld else table["question"], "blocks": blocks}
+
+
+def crosstabs_of(survey, keys, level=None, for_ai=False):
+    """The cross tables of the saved data pool by the group variables `keys` (at most results_tables.CROSSTAB_VARS, the keys of
+    "group_variables") with the significance letters at `level` (90, 95, 99; default 95): {"computed", "computed_at",
+    "level", "group_variables", "columns", "variables", "tables"}. Without keys only the group variables to choose
+    from. For an AI agent the wording of instruments without a general publication permission is left out."""
+    percent = column_letters.level(level)
+    choices = [{"key": str(key), "label": str(label), "section": str(section)}
+               for section, options in compare.choices(survey) for key, label in options]
+    empty = {"level": percent, "group_variables": choices, "columns": [], "variables": [], "tables": []}
+    kept, state = kept_summary(survey)
+    if kept is None:
+        return {"computed": False, "computed_at": None, **empty, "job": state,
+                "retry_after": SUMMARY_POLL_SECONDS if state != "failed" else None}
+    data, computed_at = kept
+    keys = [k for k in keys or [] if k][:results_tables.CROSSTAB_VARS]
+    if not keys:
+        return {"computed": True, "computed_at": when(computed_at), **empty}
+    pool = _summary_pool(survey)[0]
+    model = results_tables.crosstabs(survey, pool, keys, percent, data=data)["model"]
+    withheld = {e["item"].id for e in data.get("items") or [] if for_ai and withheld_key(e["item"])}
+    return {"computed": True, "computed_at": when(computed_at), "level": percent, "group_variables": choices,
+            "columns": model["columns"], "variables": model["variables"],
+            "tables": [_table_for(t, t["item_id"] in withheld) for t in model["tables"]]}
 
 
 # --- model results in numbers (MCP round 2, E7) --------------------------------------------------------------------

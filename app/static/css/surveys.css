@@ -284,3 +284,8 @@ p.start-check { margin: 0 0 12px; }
 .ds-col-group legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 .ds-col-group .check { display: flex; }
 .ds-cols-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+/* significance letters of the group tables (column_letters, "Kreuztabellen mit Signifikanz"): the letter of a group
+   beside its name, the letters of the groups a value lies significantly above beside the value */
+.sig-letter { color: var(--muted); font-weight: 400; }
+.sig-letters { font-size: 0.75em; font-weight: 600; letter-spacing: 0.02em; }
+.crosstabs-form { display: grid; gap: 0.5rem; margin-top: 0.5rem; }

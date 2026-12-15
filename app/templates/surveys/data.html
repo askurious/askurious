@@ -134,6 +134,12 @@
       {{ xp.fmt(de_en("Tabellen (Excel)", "Tables (Excel)"), url_for('surveys.export_results_xlsx', survey_id=survey.id), de_en("Ergebnistabellen (Excel-Datei, ein Blatt je Tabelle) herunterladen", "Download results tables (Excel file, a sheet per table)"), pooled=false) }}
     {% endcall %}
     {% endif %}
+    {% if not live and group_choices %}
+    {# cross tables with significance letters as one Excel file (app/crosstabs.py, decision E4.1) #}
+    {% call xp.row(de_en("Kreuztabellen", "Cross tables"), de_en("Mit Signifikanzbuchstaben, Excel", "With significance letters, Excel"), de_en("Je Frage Basis, Anzahl und Spaltenprozent je Antwort, bei Zahlen und Skalen n, M und SD, in einer Spalte „Gesamt“ und den Gruppen von bis zu drei Gruppenvariablen nebeneinander; jede Gruppe hat einen Buchstaben, und Buchstaben an einem Wert nennen die Gruppen, über denen er signifikant liegt (z-Test für zwei Anteile, Welch-t-Test, Mann-Whitney-U; je Zeile nach Holm korrigiert). Aus dem gespeicherten Datenpool ohne markierte Teilnahmen; ein Blatt je Gruppenvariable und ein Inhaltsblatt.", "Per question base, count and column percentage per answer, for numbers and scales n, M and SD, in a column “Total” and the groups of up to three group variables side by side; every group has a letter, and letters at a value name the groups it lies significantly above (z test of two proportions, Welch's t-test, Mann-Whitney U; adjusted after Holm per row). From the saved data pool without marked participations; a sheet per group variable and a sheet of contents.")) %}
+      {{ xp.opens(de_en("Gruppen wählen", "Choose groups"), "dlg-crosstabs") }}
+    {% endcall %}
+    {% endif %}
     {% if not live and sem_model.build(survey) %}
     {% call xp.row(de_en("Strukturgleichungsmodell", "Structural equation model"), de_en("Das Modell aus dem Studienplan für R, experimentell", "The model of the research plan for R, experimental"), de_en("lavaan-Skript (bei PLS auch seminr) zum R-Export: das Modell aus dem Studienplan zum Nachrechnen; experimentell", "lavaan script (for PLS also seminr) for the R export: the model of the research plan to recompute; experimental")) %}
       {{ xp.fmt(".R", url_for('surveys.export_sem_r', survey_id=survey.id), de_en("Strukturgleichungsmodell für R (.R) herunterladen", "Download structural equation model for R (.R)")) }}
@@ -459,6 +465,12 @@
 
 {# ================= dialogs ================= #}
 
+{% if not live and group_choices %}
+{% from "surveys/_crosstabs_form.html" import crosstabs_form %}
+{% call xp.dialog("dlg-crosstabs", de_en("Kreuztabellen", "Cross tables")) %}
+  {{ crosstabs_form(survey, group_choices, weighting=weighting_on, id="xp-crosstabs") }}
+{% endcall %}
+{% endif %}
 {% if waves_view and can_data and not live %}
 {# each wave with its own saved data pool, not the one chosen above #}
 {% call xp.dialog("dlg-waves", de_en("Wellen zusammenführen", "Merge waves"), open=waves_report is not none, wide=waves_report is not none) %}

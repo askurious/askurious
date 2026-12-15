@@ -8,7 +8,8 @@ from app.lang import de_en
 
 
 def read_in(raw, user, title=""):
-    """New drafts from a survey file (JSON) or a ZIP of survey files, as "Befragung aus Datei" does: [(survey, notes)].
+    """New drafts from a survey file (JSON), a ZIP of survey files or a questionnaire of another program (.lss, .qsf,
+    .xml), as "Befragung aus Datei" does: [(survey, notes)].
     `title`: another title, for a file with one survey. Raises transfer.Refused (nothing stays of a refused survey;
     the surveys of a ZIP before it stay, as on the page)."""
     from app import survey_files, transfer
@@ -33,7 +34,7 @@ def read_in(raw, user, title=""):
             raise transfer.Refused(de_en("Eine Ihrer Befragungen heißt schon „{t}“; bitte mit ?title= einen anderen Titel "
                                          "angeben.", "One of your surveys is already called “{t}”; please give another "
                                          "title with ?title=.", t=wanted))
-        made.append(transfer.create(data, user, title, fetch=part.fetch, budget=budget))
+        made.append(transfer.create(data, user, title, fetch=part.fetch, budget=budget, origin=part.origin))
         limits.allow_agent_cost("survey", user.id)  # counted once it exists
     return made
 
