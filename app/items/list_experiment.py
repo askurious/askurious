@@ -109,9 +109,10 @@ class ListExperiment(ItemType):
 
     def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         lines = innocuous_lines(form.get("innocuous", ""))
-        if structural and "le_shown" in form and not listexp.MIN_ITEMS <= len(lines) <= listexp.MAX_ITEMS:
-            raise FormRefused(de_en("Bitte 3 bis 6 harmlose Aussagen angeben, eine je Zeile.",
-                                    "Please give 3 to 6 innocuous statements, one per line."))
+        # fewer than 3 is a draft while typing (the page saves by itself); the check before the start names it
+        if structural and "le_shown" in form and len(lines) > listexp.MAX_ITEMS:
+            raise FormRefused(de_en("Bitte höchstens 6 harmlose Aussagen angeben, eine je Zeile.",
+                                    "Please give at most 6 innocuous statements, one per line."))
         texts = dict(item.texts or {})
         texts[lang] = {**texts.get(lang, {}), "question": form.get("question", "").strip(),
                        "sensitive": form.get("sensitive", "").strip(), "innocuous": "\n".join(lines)}

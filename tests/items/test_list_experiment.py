@@ -42,9 +42,10 @@ def test_editor_takes_three_to_six_statements(app, client, survey):
     with app.app_context():
         item = db.session.get(Item, 2)
         assert item.kind.size(item) == 4 and item.kind.validate(item) == []
-        with pytest.raises(FormRefused, match="3 bis 6"):
-            item.kind.update_from_form(item, MultiDict([("le_shown", "1"), ("innocuous", "a\nb")]), "de", True)
-        with pytest.raises(FormRefused, match="3 bis 6"):
+        # two lines are a draft while typing: saved, and the check before the start names it
+        item.kind.update_from_form(item, MultiDict([("le_shown", "1"), ("innocuous", "a\nb")]), "de", True)
+        assert "es braucht 3 bis 6 harmlose Aussagen" in item.kind.validate(item)
+        with pytest.raises(FormRefused, match="höchstens 6"):
             item.kind.update_from_form(item, MultiDict([("le_shown", "1"), ("innocuous", "\n".join("abcdefg"))]), "de",
                                        True)
     editor = client.get("/surveys/1/editor/items/2").data.decode()
