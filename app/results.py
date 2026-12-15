@@ -2129,7 +2129,7 @@ def brand_price_sources(entries):
                    "zwischen den Marken; Verzerrungen des Verfahrens (nur steigende Preise, Lerneffekt); "
                    "95-%-Intervalle der Anteile (Wilson)",
                    "Brand and price trade-off: choice per price step, price threshold as a weighted median, "
-                   "switching between brands; biases of the method (rising prices only, learning); 95 % intervals "
+                   "switching between brands; biases of the method (rising prices only, learning); 95% intervals "
                    "of the shares (Wilson)"), [*found[0]["sources"], intervals.WILSON])] if found else []
 
 

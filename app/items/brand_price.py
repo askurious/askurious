@@ -22,7 +22,7 @@ per round and offer shown (long_rows). Analysis at the question: results.brand_p
 from typing import Any
 
 from app import brand_price_analysis as bpa
-from app import units
+from app import digits, units
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
     MAX_NUMBER,
@@ -79,7 +79,7 @@ class BrandPrice(ItemType):
                                      prices=lambda v: None if v is None else _LADDER(v))}
     ratio_scale = False
     label = Both("Marke und Preis im Wechsel", "Brand and price trade-off")
-    short = Both("Wahl zwischen Marken mit steigenden Preisen", "Choice between brands with rising prices")
+    short = Both("Markenwahl bei steigenden Preisen", "Brand choice at rising prices")
     description = Both("Alle Marken starten beim niedrigsten Preis; die gewählte Marke wird eine Stufe teurer, bis nur "
                        "noch eine übrig ist. Ergebnis: erste Wahl, Wahl je Preisstufe, Preisschwellen und Wechsel.",
                        "All brands start at their lowest price; the chosen brand gets one step dearer until only one "
@@ -268,12 +268,12 @@ class BrandPrice(ItemType):
     def _sequence(self, item: Any, form: Any) -> list[int]:
         seq = bpa.parse_sequence(form.get(f"i{item.id}_seq", ""))
         pick_ = (form.get(f"i{item.id}_pick") or "").strip()
-        if pick_.isdigit():
-            seq.append(int(pick_))
+        if (code := digits.whole(pick_, most=3)) is not None:
+            seq.append(code)
         return seq
 
     def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> dict[str, Any] | None:
-        picked = (form.get(f"i{item.id}_pick") or "").strip().isdigit()
+        picked = (form.get(f"i{item.id}_pick") or "").strip().isdigit()  # only whether something was picked
         g = bpa.play(self.ladders(item), self._sequence(item, form), self.limit(item), self.none_allowed(item))
         if g["end"] is None and (picked or item.required):
             # without JavaScript one round per sending: the page comes back with the next round

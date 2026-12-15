@@ -33,6 +33,7 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from app import digits
 from app import gabor_granger_analysis as gga
 
 NONE = 0  # code of "keine davon"
@@ -99,9 +100,10 @@ def parse_sequence(raw: Any) -> list[int]:
         return []
     out = []
     for p in parts:
-        if not p.isdigit():
+        code = digits.whole(p, most=3)
+        if code is None:
             break
-        out.append(int(p))
+        out.append(code)
     return out
 
 
