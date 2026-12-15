@@ -292,6 +292,12 @@ Every release is archived on Zenodo. [10.5281/zenodo.23612928](https://doi.org/1
 
 Releases are named by year and month (`2026.12.0`, see [docs/releases.md](docs/releases.md)); each one lists its changes on the [releases page](https://github.com/askurious/askurious/releases).
 
+## Warranty and liability
+
+Askurious is provided "as is", without warranty of any kind, under Articles 7 and 8 of the EUPL-1.2 (disclaimer of warranty and of liability); the Licensor is RWTH Aachen University. The authors and contributors take on no duties of an operator for any installation but their own.
+Every installation is run by its own operator, who alone is responsible for it towards its users and participants: the legal notice and the privacy texts, its own terms of use ([licence.md](licence.md) is the template of askurious.de and has to be checked and adapted by each operator), the processing of personal data and its roles as controller or processor, security, backups and updates. What an installation has to provide is listed in [instance_overlay/README.md](instance_overlay/README.md).
+Researchers who use an installation are responsible for their surveys, as sections 2 and 7 of [licence.md](licence.md) say for askurious.de.
+
 ## Licence
 
 Copyright (c) 2026 RWTH Aachen University. Authors: Philipp Brauner, Ralf Philipsen.

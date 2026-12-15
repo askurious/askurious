@@ -1,7 +1,21 @@
 # Files of one installation
 
 The public code of Askurious carries no operator of its own. An installation puts its own files here, over the code,
-without changing it:
+without changing it. The authors of the code are not operators of other installations; whoever runs an installation
+is its operator.
+
+Duties of an operator:
+
+* Fill the overlay templates with the operator's own details: legal notice (`public/_operator_imprint.html` and
+  `_en`), controller and data protection officer (`public/_owner.html`), legal basis, authority, accessibility and
+  enforcement (`public/_operator_*.html`, `participant/_operator*.html`), the defaults for the privacy page of every
+  survey (`participant/_controller.html`, `_dpo.html`, `_authority.html`) and section 1 of the terms
+  (`terms/_operator.md`, `terms/_operator_en.html`); the list below names them all.
+* Check and adapt the terms of use (`licence.md`, the template of askurious.de) and the privacy page to its own
+  installation, and add its own entries to the privacy concept (`privacy_concept.json`).
+* Keep an operations manual of its own (servers, backups, updates, security, contacts); the code carries none.
+
+The files:
 
 - `templates/`: a template here takes the place of the template of the same name in `app/templates/`. Meant for the
   operator's paragraphs, which the code keeps neutral: `public/_operator_imprint.html` (and `_en`), `public/_owner.html`
