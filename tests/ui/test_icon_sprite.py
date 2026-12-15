@@ -71,4 +71,5 @@ def test_editor_overview_of_66_elements_stays_small(app, client):
     # 532 KB before (66 plain text questions in six blocks), 386 KB after; the panel template of the audit went from
     # 577 KB to 424 KB
     # +2 KB on 2026-12-15 for the element "Heikle Frage (Kreuzmodell)" in the list of elements (its symbol and card)
-    assert len(page.encode()) < 412_000, len(page.encode())
+    # +2 KB on 2026-12-15 for the element "Kano-Modell" in the list of elements (its symbol and card)
+    assert len(page.encode()) < 414_000, len(page.encode())
