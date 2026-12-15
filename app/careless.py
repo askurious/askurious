@@ -18,8 +18,6 @@ import math
 import numpy as np
 import numpy.typing as npt
 
-from app.group_tests import chi2_sf
-
 MEADE_CRAIG = ("Meade, A. W., & Craig, S. B. (2012). Identifying careless responses in survey data. Psychological "
                "Methods, 17(3), 437–455. https://doi.org/10.1037/a0028085")
 MAHAL_P = 0.001     # conspicuous below this p of the χ² distribution (Meade & Craig, 2012)
@@ -39,7 +37,7 @@ def mahalanobis(rows: list[list[float | None]]) -> tuple[list[tuple[float, float
     complete = [i for i, row in enumerate(rows) if all(v is not None for v in row)]
     if k < 2 or len(complete) < k + MIN_EXTRA:
         return None
-    data = np.array([[float(v) for v in rows[i]] for i in complete], dtype=float)  # type: ignore[arg-type]
+    data: Matrix = np.array([[float(v) for v in rows[i] if v is not None] for i in complete], dtype=np.float64)
     centred = data - data.mean(axis=0)
     cov = np.cov(data, rowvar=False)
     inverse = np.linalg.pinv(cov, hermitian=True)
@@ -96,6 +94,22 @@ def synonyms(rows: list[list[float | None]]) -> tuple[list[float | None], int] |
         r = _r(x, y)
         out.append(None if r is None else round(r, 3))
     return out, len(pairs)
+
+
+def chi2_sf(x: float, df: int) -> float:
+    """P(χ² > x) for whole degrees of freedom in closed form (Abramowitz & Stegun, 1964, 26.4.4 and 26.4.5), the
+    terms in logarithms so that many statements and large distances do not overflow. Own code: app.group_tests sits
+    in a large import cycle that this module must not join."""
+    if x <= 0:
+        return 1.0
+    half = x / 2
+    log_half = math.log(half)
+    if df % 2 == 0:
+        total = sum(math.exp(i * log_half - math.lgamma(i + 1) - half) for i in range(df // 2))
+    else:
+        total = math.erfc(math.sqrt(half)) + sum(math.exp((i - 0.5) * log_half - math.lgamma(i + 0.5) - half)
+                                                 for i in range(1, (df + 1) // 2))
+    return min(1.0, total)
 
 
 def chi2_critical(df: int, p: float) -> float:

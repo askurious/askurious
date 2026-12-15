@@ -86,9 +86,10 @@ import math
 import statistics
 import threading
 
-from app import careless
+from app import careless, units
 from app.cva_design import GREEN_SRINIVASAN  # the fit per person of a ratings-based conjoint
 from app.digits import is_whole
+from app.lang import de_en, english
 from app.paired_analysis import KENDALL  # circular triads of a paired comparison
 from app.tempo import CONRAD as TEMPO_SOURCE  # the pages sent too fast are counted by the tempo hint
 
@@ -1444,6 +1445,15 @@ def codebook_notes(items, survey=None, lang=None):
                           f"leer = kein solcher Paarvergleich beantwortet. {KENDALL}")
     notes["qc_cva"] = ("1 = in einer Bewertungs-Conjoint überall dieselbe Antwort oder ein R² der Regression je Person unter "
                        f"0,3; leer = keine mit genug Aufgaben für eine Regression beantwortet. {GREEN_SRINIVASAN} {OWN_LIMIT}")
+    notes["qc_mahal"] = ("Mahalanobis-Distanz D² der Antworten auf alle Skalenaussagen (Likert-Fragen mit metrischem "
+                         "Messniveau, umgepolte rekodiert) vom Mittel der Stichprobe; leer = nicht alle Aussagen beantwortet "
+                         f"oder weniger vollständige Teilnahmen als Aussagen + {careless.MIN_EXTRA}. Auffällig (in qc_flags, "
+                         "wo angekreuzt) bei p < ,001 der χ²-Verteilung mit df = Zahl der Aussagen. "
+                         f"{careless.MEADE_CRAIG}")
+    notes["qc_synonym"] = ("Korrelation der Person über die psychometrischen Synonyme: Aussagepaare, die in der Stichprobe mit "
+                           f"r > ,60 zusammenhängen (mindestens {careless.MIN_PAIRS} Paare); leer = zu wenige Paare oder "
+                           "keine Streuung. Auffällig (in qc_flags, wo angekreuzt) unter 0; dieser Grenzwert ist eine "
+                           f"Festlegung von Askurious. {careless.MEADE_CRAIG}")
     return notes
 
 
@@ -1518,6 +1528,15 @@ def _codebook_notes_en(items, survey=None):
                           f"such paired comparison answered. {KENDALL}")
     notes["qc_cva"] = ("1 = in a ratings-based conjoint the same answer everywhere or an R² of the regression per person under "
                        f"0.3; empty = none answered with enough tasks for a regression. {GREEN_SRINIVASAN} {OWN_LIMIT_EN}")
+    notes["qc_mahal"] = ("Mahalanobis distance D² of the answers to all statements of the scales (Likert questions with "
+                         "metric level of measurement, reversed ones recoded) from the mean of the sample; empty = not every "
+                         f"statement answered or fewer complete participations than statements + {careless.MIN_EXTRA}. "
+                         "Conspicuous (in qc_flags, where ticked) at p < .001 of the χ² distribution with df = number of "
+                         f"statements. {careless.MEADE_CRAIG}")
+    notes["qc_synonym"] = ("correlation of the person over the psychometric synonyms: pairs of statements related at r > .60 in "
+                           f"the sample (at least {careless.MIN_PAIRS} pairs); empty = too few pairs or no spread. "
+                           "Conspicuous (in qc_flags, where ticked) below 0; this limit is a choice of Askurious. "
+                           f"{careless.MEADE_CRAIG}")
     return notes
 
 
@@ -1606,9 +1625,6 @@ CARELESS_RULES = ("qc_mahal", "qc_synonym")
 
 def careless_row(column, given, ctx, per_person):
     """The row of the Mahalanobis distance or the synonyms on the page: its limit, or why it was not computed."""
-    from app import units
-    from app.lang import de_en, english
-
     pool = ctx.get("careless") or {}
     lang = "en" if english() else "de"
     row = {"column": column, "label": _say(SHORT, SHORT_EN, column), "n": len(given),
