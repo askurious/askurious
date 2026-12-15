@@ -23,7 +23,7 @@
       {% endif %}
     </div>
   </fieldset>
-  <p class="p-hint" data-bp-nojs>{{ ui("Nach jeder Wahl kommt die nächste Runde mit „Weiter“.", "After each choice, “Next” brings the next round.") }}</p>
+  <p class="p-hint p-bp-hint" data-bp-nojs>{{ ui("Nach jeder Wahl bringt die Schaltfläche unten die nächste Runde.", "After each choice, the button below brings the next round.") }}</p>
   <p class="p-bp-done" data-bp-done aria-live="polite" {% if not view.done %}hidden{% endif %}>{{ ui("Fertig: Alle Runden sind beantwortet.", "Done: all rounds are answered.") }}</p>
   <button type="button" class="p-button p-button-secondary p-bp-undo" data-bp-undo hidden>{{ ui("Letzte Wahl zurücknehmen", "Undo the last choice") }}</button>
 </div>

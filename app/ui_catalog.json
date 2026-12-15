@@ -19838,18 +19838,19 @@
   "pt": "Ronda {n}",
   "ar": "الجولة {n}"
  },
- "After each choice, “Next” brings the next round.": {
-  "es": "Después de cada elección, «Siguiente» muestra la ronda siguiente.",
-  "fr": "Après chaque choix, « Suivant » affiche le tour suivant.",
-  "it": "Dopo ogni scelta, «Avanti» mostra il turno successivo.",
-  "pl": "Po każdym wyborze przycisk „Dalej” pokazuje następną rundę.",
-  "ru": "После каждого выбора кнопка «Далее» открывает следующий раунд.",
-  "tr": "Her seçimden sonra “İleri” bir sonraki turu getirir.",
-  "zh-Hans": "每次选择后，点击“下一步”进入下一轮。",
-  "nl": "Na elke keuze brengt „Volgende” de volgende ronde.",
-  "pt": "Depois de cada escolha, «Seguinte» mostra a ronda seguinte.",
-  "ar": "بعد كل اختيار، يعرض زر «التالي» الجولة التالية."
+ "After each choice, the button below brings the next round.": {
+  "es": "Después de cada elección, el botón de abajo muestra la ronda siguiente.",
+  "fr": "Après chaque choix, le bouton ci-dessous affiche le tour suivant.",
+  "it": "Dopo ogni scelta, il pulsante qui sotto mostra il turno successivo.",
+  "pl": "Po każdym wyborze przycisk poniżej pokazuje następną rundę.",
+  "ru": "После каждого выбора кнопка ниже открывает следующий раунд.",
+  "tr": "Her seçimden sonra aşağıdaki düğme bir sonraki turu getirir.",
+  "zh-Hans": "每次选择后，点击下方按钮进入下一轮。",
+  "nl": "Na elke keuze brengt de knop hieronder de volgende ronde.",
+  "pt": "Depois de cada escolha, o botão abaixo mostra a ronda seguinte.",
+  "ar": "بعد كل اختيار، يعرض الزر أدناه الجولة التالية."
  },
+
  "Done: all rounds are answered.": {
   "es": "Listo: todas las rondas están respondidas.",
   "fr": "Terminé : tous les tours ont une réponse.",
