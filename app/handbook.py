@@ -44,7 +44,8 @@ TAB_ANCHORS = {
                "conjoint_analysis": ("conjoint-auswertung", "conjoint-analysis"),
                "sem_analysis": ("modelle-auf-eigenen-seiten", "models-on-pages-of-their-own"),
                "panel_analysis": ("modelle-auf-eigenen-seiten", "models-on-pages-of-their-own"),
-               "vignette_analysis": ("modelle-auf-eigenen-seiten", "models-on-pages-of-their-own")},
+               "vignette_analysis": ("modelle-auf-eigenen-seiten", "models-on-pages-of-their-own"),
+               "prca_analysis": ("penalty-reward-kontrastanalyse", "penalty-reward-contrast-analysis")},
     # one section per tab for the live poll and the interview guide too (concept "Befragungstypen im Vergleich"
     # 2026-10-17, T15)
     "live": {"settings": ("einstellungen-einer-live-abstimmung", "settings-of-a-live-poll"),

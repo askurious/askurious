@@ -109,7 +109,7 @@ SMITH = ("Smith, J. E., & Winkler, R. L. (2006). The optimizer's curse: Skeptici
 # saved scenarios, the shown segments (app/segments.py), the prior of the HB estimation (maxdiff_hb.PRIOR_KEY), the
 # display of the HB part-worths (conjoint_hb.SCALE_KEY) and the saved scenarios of the reach (app/turf_view.py):
 # settings of the results page
-RESULT_KEYS = (KEY, "lc", "hb_prior", "hb_scale", "turf")
+RESULT_KEYS = (KEY, "lc", "hb_prior", "hb_scale", "turf", "prca")  # "prca": app/prca_view.py
 
 
 def without_sim(config: dict[str, Any] | None) -> dict[str, Any]:

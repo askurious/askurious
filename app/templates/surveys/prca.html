@@ -1,0 +1,162 @@
+{# The penalty-reward contrast analysis below "Ergebnisse" (surveys/prca.py, app/prca_view.py). Without p: the saved
+   analyses and the choice of a target for a new one (cols, saved). With p (prca_view.view): the settings, the
+   coefficients with their intervals, the figure, the groups. Needs: survey, title, f, back_args, editor, cited. #}
+{% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
+{% from "_icons.html" import icon %}
+{% from "_learn.html" import term, how %}
+{% block title %}{{ title }} · {{ survey.title }}{% endblock %}
+{% block container_class %}tabpage tabpage-single{% endblock %}
+{% macro dec(v, places=2) %}{% if v is none %}–{% else %}{{ v|dec(places)|replace("-", "−") }}{% endif %}{% endmacro %}
+{% macro coef(c) %}{% if c %}{{ dec(c.b) }} <span class="hint">[{{ dec(c.ci[0]) }}; {{ dec(c.ci[1]) }}]</span>{% else %}<span class="hint">{{ de_en("zu wenige", "too few") }}</span>{% endif %}{% endmacro %}
+{% macro category(key) %}<span class="prca-cat prca-cat-{{ key }}">{% if key == "basic" %}{{ de_en("Basisfaktor", "Basic factor") }}{% elif key == "performance" %}{{ de_en("Leistungsfaktor", "Performance factor") }}{% elif key == "excitement" %}{{ de_en("Begeisterungsfaktor", "Excitement factor") }}{% else %}{{ de_en("unklar", "unclear") }}{% endif %}</span>{% endmacro %}
+{% macro keep_fields() %}{% for k in ("source", "all", "drop", "markierte", "gewichtet", "gruppen") %}{% for v in request.args.getlist(k) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endfor %}{% endmacro %}
+{% macro problem(r) %}
+  {% if r.error == "too_few" %}{{ de_en("Zu wenige vollständige Antworten für dieses Modell (nötig: mindestens 10 Personen mehr als Koeffizienten, und je Dummy mindestens 5 Personen mit und ohne).", "Too few complete answers for this model (needed: at least 10 people more than coefficients, and per dummy at least 5 people with and without).") }}
+  {% elif r.error == "singular" %}{{ de_en("Das Modell lässt sich nicht schätzen: Einige Dummys sind gleich oder ergeben einander. Bitte weniger Merkmale oder andere Schwellen wählen.", "The model cannot be estimated: some dummies are equal or add up to one another. Please choose fewer attributes or other thresholds.") }}
+  {% else %}{{ de_en("Keine Merkmale gewählt.", "No attributes chosen.") }}{% endif %}
+{% endmacro %}
+{% macro result_table(r) %}
+  <div class="res-scroll"><table class="res-table">
+    <thead><tr><th>{{ de_en("Merkmal", "Attribute") }}</th><th class="num">{{ de_en("n niedrig / hoch", "n low / high") }}</th>
+      <th class="num">Penalty <span class="hint">[95-%-KI]</span></th><th class="num">{{ term("p") }}</th>
+      <th class="num">Reward <span class="hint">[95-%-KI]</span></th><th class="num">{{ term("p") }}</th>
+      <th>{{ term("prca_factor", de_en("Einordnung", "Classification")) }}</th><th class="num">{{ term("prca_limits", "VIF") }}</th></tr></thead>
+    <tbody>
+    {% for a in r.attributes %}
+      <tr><td>{{ a.label }} <span class="hint">{{ a.code }} · {{ de_en("unterste {l} / oberste {h} von {k}", "lowest {l} / highest {h} of {k}", l=a.low, h=a.high, k=a.k) }}</span></td>
+        <td class="num">{{ a.n_low }} / {{ a.n_high }}</td>
+        <td class="num">{{ coef(a.penalty) }}</td><td class="num">{% if a.penalty %}{{ p_bare(a.penalty.p) }}{% endif %}</td>
+        <td class="num">{{ coef(a.reward) }}</td><td class="num">{% if a.reward %}{{ p_bare(a.reward.p) }}{% endif %}</td>
+        <td>{{ category(a.category) }}</td>
+        <td class="num">{{ dec((a.penalty or {}).vif, 1) }} / {{ dec((a.reward or {}).vif, 1) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+{% endmacro %}
+{% block content %}
+<div class="tabpage-head">{% set active_tab = "results" %}{% set sub_page = true %}{% set help_key = "prca_analysis" %}{% include "surveys/_tabs.html" %}</div><!--flashes-->
+<a class="back-link" href="{{ url_for('surveys.results', survey_id=survey.id, **back_args) }}#analyses">{{ icon("back", 16) }} {{ de_en("Ergebnisse", "Results") }}</a>
+<h1>{{ title }}</h1>
+<div class="tabpage-grid results-page analysis-page">
+{% if p is none %}
+  <section class="panel">
+    <h2>{{ de_en("Gespeicherte Analysen", "Saved analyses") }}</h2>
+    {% if saved %}
+    <ul class="plain analysis-list">
+      {% for a in saved %}
+      <li><span class="analysis-name"><strong>{{ a.question }}</strong></span>
+        <span class="analysis-badges">{% for text, cls in a.badges %}<span class="badge">{{ text }}</span>{% endfor %}</span>
+        <a class="button button-secondary button-small" href="{{ url_for('surveys.results_prca', survey_id=survey.id, item_id=a.item_id, **back_args) }}">{{ de_en("Öffnen", "Open") }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">{{ de_en("Noch keine Analyse gespeichert.", "No analysis saved yet.") }}</p>{% endif %}
+  </section>
+  {% if editor %}
+  <section class="panel">
+    <h2>{{ de_en("Neue Analyse", "New analysis") }}</h2>
+    {% if cols %}
+    <form method="get" action="{{ url_for('surveys.results_prca_list', survey_id=survey.id) }}" class="stack">
+      {{ keep_fields() }}
+      <label>{{ de_en("Zielgröße (Gesamtzufriedenheit)", "Target (overall satisfaction)") }}
+        <select name="ziel" required>{% for c in cols %}<option value="{{ c.code }}">{{ c.label }}</option>{% endfor %}</select></label>
+      <p><button class="button" type="submit">{{ de_en("Weiter", "Continue") }}</button></p>
+    </form>
+    {% else %}<p class="muted">{{ de_en("Die Befragung hat keine Bewertungsskalen (Likert, Rating, Schieberegler, Zahl) außerhalb von Schleifen.", "The survey has no rating scales (Likert, rating, slider, number) outside loops.") }}</p>{% endif %}
+  </section>
+  {% endif %}
+{% else %}
+  {% set r = p.result %}
+  <div class="analysis-state">
+    <p class="res-state">{{ de_en("Grundlage", "Basis") }}: {% if r %}<strong>{{ r.n|thousands }}</strong> {{ de_en("Personen mit allen Antworten", "people with every answer") }} · {% endif %}{{ de_en("ohne Markierte", "without marked participations") if f.drop else de_en("mit Markierten", "with marked participations") }}
+      · {{ de_en("gewichtet", "weighted") if p.weighted else de_en("ungewichtet", "unweighted") }}
+      · <a href="{{ url_for('surveys.results', survey_id=survey.id, **back_args) }}#pool">{{ de_en("Datenpool und Ansicht ändern", "Change data pool and view") }}</a></p>
+  </div>
+  <section class="panel" id="prca-settings">
+    <h2>{{ de_en("Einstellungen", "Settings") }}</h2>
+    {% call how(term("prca", de_en("Penalty-Reward-Kontrastanalyse", "Penalty-reward contrast analysis")), not p.analysis) %}
+      <p>{{ de_en("Jede Merkmalsbewertung wird in zwei Dummys zerlegt: niedrig bewertet (Penalty) und hoch bewertet (Reward); die mittleren Stufen sind die Referenz. Eine Regression der Zielgröße auf alle Dummys zeigt, wie viel eine schlechte Bewertung die Zufriedenheit drückt und wie viel eine gute sie hebt.", "Every attribute rating is split into two dummies: rated low (penalty) and rated high (reward); the middle steps are the reference. A regression of the target on all dummies shows how much a poor rating lowers satisfaction and how much a good one raises it.") }}</p>
+      <p>{{ de_en("Ehrlich gesagt: Die Schwellen bestimmen das Ergebnis mit, die Merkmale hängen oft zusammen (Multikollinearität), und eine Befragung zu einem Zeitpunkt zeigt Zusammenhänge, keine Wirkungen. Reviews bezweifeln, dass die Einordnung die Kano-Kategorien verlässlich trifft (Mikulić & Prebežac, 2011); für diese gibt es das Element „Kano-Modell“.", "To be honest: the thresholds shape the result, attributes are often related (multicollinearity), and a survey at one point in time shows associations, not effects. Reviews doubt that the classification matches the Kano categories reliably (Mikulić & Prebežac, 2011); for those there is the element “Kano model”.") }}</p>
+    {% endcall %}
+    {% if p.editor %}
+    <form method="post" action="{{ url_for('surveys.results_prca_save', survey_id=survey.id, item_id=p.item.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% for k in ("source", "all", "drop", "markierte", "gewichtet", "gruppen") %}{% for v in request.args.getlist(k) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endfor %}
+      <label>{{ de_en("Zielgröße (Gesamtzufriedenheit)", "Target (overall satisfaction)") }}
+        <select name="prca_target">{% for c in p.targets %}<option value="{{ c.code }}"{% if c.code == p.target %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></label>
+      <fieldset class="prca-drivers"><legend>{{ de_en("Merkmale (Bewertungen mit 3 bis 11 Stufen)", "Attributes (ratings with 3 to 11 steps)") }}</legend>
+        {% for c in p.drivers if c.code != p.target %}
+        <label class="check"><input type="checkbox" name="prca_driver" value="{{ c.code }}"{% if c.code in p.chosen %} checked{% endif %}> {{ c.label }} <span class="hint">{{ de_en("{k} Stufen", "{k} steps", k=c.k) }}</span></label>
+        {% else %}<p class="muted">{{ de_en("Keine passenden Bewertungen.", "No suitable ratings.") }}</p>{% endfor %}
+      </fieldset>
+      <div class="prca-steps">
+        <label>{{ de_en("Niedrig (Penalty): unterste Stufen", "Low (penalty): lowest steps") }}
+          <select name="prca_low"><option value="">{{ de_en("Standard", "Default") }}</option>{% for n in range(1, 6) %}<option value="{{ n }}"{% if p.low == n %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+        <label>{{ de_en("Hoch (Reward): oberste Stufen", "High (reward): highest steps") }}
+          <select name="prca_high"><option value="">{{ de_en("Standard", "Default") }}</option>{% for n in range(1, 6) %}<option value="{{ n }}"{% if p.high == n %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+      </div>
+      <p class="muted small">{{ defaults_text }} {{ de_en("Lässt eine Zahl auf einer Skala keine mittlere Stufe übrig, gilt dort der Standard.", "Where a number leaves no middle step on a scale, the default applies there.") }}</p>
+      <p class="button-row"><button class="button" type="submit">{{ de_en("Speichern und rechnen", "Save and compute") }}</button></p>
+    </form>
+    <p class="button-row">
+      {% if p.analysis %}<form method="post" action="{{ url_for('surveys.results_prca_delete', survey_id=survey.id, item_id=p.item.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{{ keep_fields() }}
+        <button class="button button-secondary button-small" data-confirm="{{ de_en('Analyse löschen?', 'Delete the analysis?') }}" data-confirm-ok="{{ de_en('Löschen', 'Delete') }}" data-confirm-danger>{{ icon("trash", 14) }} {{ de_en("Löschen", "Delete") }}</button></form>{% endif %}
+      {% if p.can_undo %}<form method="post" action="{{ url_for('surveys.results_prca_undo', survey_id=survey.id, item_id=p.item.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{{ keep_fields() }}
+        <button class="button button-secondary button-small">{{ icon("undo", 14) }} {{ de_en("Rückgängig", "Undo") }}</button></form>{% endif %}
+    </p>
+    {% elif p.analysis %}
+    <p>{{ de_en("Zielgröße", "Target") }}: <strong>{{ p.target }}</strong> · {{ de_en("Merkmale", "Attributes") }}: {{ p.analysis.drivers|join(", ") }}</p>
+    {% else %}<p class="muted">{{ de_en("Für diese Frage ist noch keine Analyse gespeichert.", "No analysis is saved for this question yet.") }}</p>{% endif %}
+  </section>
+  {% if r %}
+  <section class="panel res-item" id="prca-result">
+    <h2>{{ de_en("Ergebnis", "Result") }} <span class="hint">{{ p.target }}</span></h2>
+    {% if r.gone %}<p class="muted small">{{ de_en("Nicht mehr vorhanden oder keine Skala mehr, daher weggelassen:", "No longer there or no longer a scale, so left out:") }} {{ r.gone|join(", ") }}</p>{% endif %}
+    {% if r.error %}<p class="muted">{{ problem(r) }}</p>{% else %}
+    {% set c = r.chart %}
+    {% if c %}
+    <figure class="prca-chart">
+      <svg viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ de_en('Penalty (links, negativ) und Reward (rechts, positiv) je Merkmal mit 95-%-Intervallen', 'Penalty (left, negative) and reward (right, positive) per attribute with 95% intervals') }}">
+        {% for x, t in c.ticks %}<line x1="{{ x }}" x2="{{ x }}" y1="18" y2="{{ c.axis_y }}" class="prca-grid"/><text x="{{ x }}" y="{{ c.axis_y + 16 }}" text-anchor="middle" class="prca-tick">{{ dec(t, 1) }}</text>{% endfor %}
+        <line x1="{{ c.zero }}" x2="{{ c.zero }}" y1="14" y2="{{ c.axis_y }}" class="prca-zero"/>
+        <text x="{{ c.x0 }}" y="12" class="prca-tick">Penalty</text><text x="{{ c.x1 }}" y="12" text-anchor="end" class="prca-tick">Reward</text>
+        {% for row in c.rows %}
+        <text x="{{ c.label_x }}" y="{{ row.y + 4 }}" text-anchor="end" class="prca-label">{{ row.label|truncate(32) }}</text>
+        {% for b in row.bars %}
+        <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="9" class="prca-bar prca-{{ b.key }}{% if not b.sig %} prca-ns{% endif %}"><title>{{ row.label }}</title></rect>
+        <line x1="{{ b.ci0 }}" x2="{{ b.ci1 }}" y1="{{ b.y + 4.5 }}" y2="{{ b.y + 4.5 }}" class="prca-ci"/>
+        {% endfor %}{% endfor %}
+      </svg>
+      <figcaption class="muted small">{{ de_en("Balken: Koeffizienten auf der Skala der Zielgröße, Linien: 95-%-Intervalle; blass: nicht signifikant (p ≥ ,05).", "Bars: coefficients on the scale of the target, lines: 95% intervals; pale: not significant (p ≥ .05).") }}</figcaption>
+    </figure>
+    {% endif %}
+    {{ result_table(r) }}
+    <p class="muted small">R² = {{ dec(r.r2) }} · {{ de_en("korrigiert", "adjusted") }} {{ dec(r.adj_r2) }} · {{ de_en("Konstante (alle Merkmale in der Mitte)", "constant (every attribute in the middle)") }} {{ dec(r.intercept) }}.
+      {{ de_en("Kleinste-Quadrate-Regression", "Least squares regression") }}{% if r.weighted %} {{ de_en("mit den Gewichten der Seite", "with the weights of the page") }}{% endif %}, {{ de_en("robuste Standardfehler (HC1, White, 1980), t-Verteilung mit {df} Freiheitsgraden. Einordnung bei p < ,05 (zweiseitig; Festlegung von Askurious): Basisfaktor nur Penalty, Leistungsfaktor beide, Begeisterungsfaktor nur Reward; ein Koeffizient mit dem falschen Vorzeichen macht das Merkmal unklar.", "robust standard errors (HC1, White, 1980), t distribution with {df} degrees of freedom. Classification at p < .05 (two-sided; set by Askurious): basic factor only the penalty, performance factor both, excitement factor only the reward; a coefficient with the wrong sign makes the attribute unclear.", df=r.df) }}
+      {% if r.incomplete %}{{ de_en("{n} Personen ohne alle Antworten blieben außen vor.", "{n} people without every answer were left out.", n=r.incomplete) }}{% endif %}</p>
+    {% if r.vif_high %}<p class="flash flash-warning small">{{ de_en("Mindestens ein Varianzinflationsfaktor liegt über 5: Die Merkmale hängen eng zusammen, einzelne Koeffizienten sind unsicher.", "At least one variance inflation factor is above 5: the attributes are closely related, single coefficients are uncertain.") }}</p>{% endif %}
+    <p class="button-row"><a class="button button-secondary button-small" href="{{ url_for('surveys.results_prca_csv', survey_id=survey.id, item_id=p.item.id, **back_args) }}">{{ icon("download", 16) }} {{ de_en("Koeffizienten (CSV)", "Coefficients (CSV)") }}</a></p>
+    {% endif %}
+  </section>
+  <section class="panel" id="prca-groups">
+    <h2>{{ de_en("Nach Gruppen aufteilen", "Split by groups") }}</h2>
+    <form method="get" action="{{ url_for('surveys.results_prca', survey_id=survey.id, item_id=p.item.id) }}" class="stack">
+      {% for k in ("source", "all", "drop", "markierte", "gewichtet") %}{% for v in request.args.getlist(k) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endfor %}
+      <label>{{ de_en("Gruppen", "Groups") }}
+        <select name="gruppen"><option value="">{{ de_en("keine Aufteilung", "no split") }}</option>
+          {% for section, options in choices %}<optgroup label="{{ section }}">{% for key, label in options %}<option value="{{ key }}"{% if p.by and p.by.id == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+      <p><button class="button button-secondary button-small" type="submit">{{ de_en("Aufteilen", "Split") }}</button></p>
+    </form>
+    {% for g in p.groups %}
+    <h3>{{ g.label }} <span class="hint">n = {{ g.n }}</span></h3>
+    {% if g.few %}<p class="muted small">{{ de_en("Zu wenige Personen für ein eigenes Modell (ab 30).", "Too few people for a model of their own (from 30).") }}</p>
+    {% elif g.result.error %}<p class="muted small">{{ problem(g.result) }}</p>
+    {% else %}{{ result_table(g.result) }}<p class="muted small">R² = {{ dec(g.result.r2) }}</p>{% endif %}
+    {% endfor %}
+  </section>
+  {% endif %}
+{% endif %}
+{% if cited %}
+{% from "_sources.html" import grouped %}{{ grouped(cited, de_en("Literatur zu dieser Seite", "References for this page")) }}
+{% endif %}
+</div>
+{% endblock %}

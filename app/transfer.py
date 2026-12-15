@@ -203,6 +203,7 @@ def dump(survey, with_files=True, raw=None, public=False, media=False):
         rows = []
         for item in block.items:
             config = copy.deepcopy(item.config or {})
+            config.pop("prca", None)  # a setting of an analysis (app/prca_view.py), no part of the questionnaire
             row = {"id": item.id, "type": item.type, "code": item.code, "answer_mode": item.answer_mode,
                    "config": config, "texts": _own_texts(item, survey)}
             if item.type == "consent":

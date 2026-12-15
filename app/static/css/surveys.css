@@ -311,3 +311,18 @@ p.start-check { margin: 0 0 12px; }
 .bp-line-6 { stroke: var(--chart-6); }
 .bp-dashed { stroke-dasharray: 6 4; }
 .bp-label { text-anchor: start; }
+/* penalty-reward contrast analysis (surveys/prca.html): penalty amber to the left, reward blue to the right */
+.prca-chart { margin: 8px auto 12px; max-width: 680px; }
+.prca-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.prca-bar.prca-penalty { fill: var(--div-1); }
+.prca-bar.prca-reward { fill: var(--div-7); }
+.prca-bar.prca-ns { opacity: .35; }
+.prca-ci { stroke: currentColor; stroke-width: 1.2; }
+.prca-zero { stroke: currentColor; stroke-width: 1; }
+.prca-grid { stroke: var(--div-4); stroke-width: 1; }
+.prca-tick { font-size: 11px; fill: currentColor; }
+.prca-label { font-size: 12px; fill: currentColor; }
+.prca-drivers { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px 16px; border: 0; padding: 0; }
+.prca-steps { display: flex; flex-wrap: wrap; gap: 16px; }
+.prca-cat { white-space: nowrap; }
+.prca-cat-basic, .prca-cat-performance, .prca-cat-excitement { font-weight: 600; }

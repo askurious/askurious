@@ -16,7 +16,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
-from app import intervals, simulator, turf_view
+from app import intervals, prca_view, simulator, turf_view
 
 TEXT: dict[str, dict[str, str]] = {
     "de": {"table": "Tabelle 1", "title": "Deskriptive Statistiken, Reliabilität und Interkorrelationen der Skalen",
@@ -126,9 +126,10 @@ def _write(cell: Any, text: str, italic: bool = False, right: bool = False) -> N
             run.add_break()
 
 
-def build(survey: Any, data: dict[str, Any], lang: str | None = None) -> bytes:
+def build(survey: Any, data: dict[str, Any], lang: str | None = None, prca: Any = None) -> bytes:
     """The tables as .docx bytes. data: what results.compute returned (its "overview" and items); lang "de" or "en"
-    (None: the language of the person who downloads, app.lang.current(); German outside a request)."""
+    (None: the language of the person who downloads, app.lang.current(); German outside a request); prca: the saved
+    penalty-reward contrast analyses [(question, settings, result)] (compare.prca_results), one table each."""
     if lang is None:
         from app import lang as ui_lang
 
@@ -167,7 +168,8 @@ def build(survey: Any, data: dict[str, Any], lang: str | None = None) -> bytes:
 
     following = simulator.add_to_docx(doc, data, lang, following)
     # the saved scenarios of the reach (app/turf_view.py), one table each
-    _turf_tables(doc, data, lang, following)
+    following = _turf_tables(doc, data, lang, following)
+    _prca_tables(doc, prca or [], lang, following)
     out = io.BytesIO()
     doc.save(out)
     return out.getvalue()
@@ -200,6 +202,39 @@ def _turf_tables(doc: Any, data: dict[str, Any], lang: str, number_from: int) ->
         p.paragraph_format.space_before = Pt(6)
         p.add_run(t["note"]).italic = True
         p.add_run(" " + turf_view.word_note(result, st, lang))
+        n += 1
+    return n
+
+
+def _prca_tables(doc: Any, found: Any, lang: str, number_from: int) -> int:
+    """One APA table per saved penalty-reward contrast analysis (app/prca_view.py)."""
+    t = prca_view.DOCX.get(lang, prca_view.DOCX["de"])
+    n = number_from
+    for _item, analysis, result in found:
+        rows = prca_view.word_rows(result, lang)
+        if not rows:
+            continue
+        doc.add_paragraph().paragraph_format.space_after = Pt(0)
+        p = doc.add_paragraph()
+        p.add_run(t["table"].format(n=n)).bold = True
+        p.paragraph_format.space_after = Pt(0)
+        p = doc.add_paragraph()
+        p.add_run(t["title"].format(target=str(analysis.get("target") or "")[:80])).italic = True
+        head = [t["attribute"], t["penalty"], t["reward"], t["category"]]
+        table = doc.add_table(rows=1 + len(rows), cols=len(head))
+        for j, text in enumerate(head):
+            _write(table.rows[0].cells[j], text, right=j in (1, 2))
+            _border(table.rows[0].cells[j], ("top", "bottom"))
+        for i, row in enumerate(rows):
+            for j, text in enumerate(row):
+                cell = table.rows[i + 1].cells[j]
+                _write(cell, text, right=j in (1, 2))
+                if i == len(rows) - 1:
+                    _border(cell, ("bottom",))
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(6)
+        p.add_run(t["note"]).italic = True
+        p.add_run(" " + prca_view.word_note(result, lang) + (" * p < ,05." if lang == "de" else " * p < .05."))
         n += 1
     return n
 

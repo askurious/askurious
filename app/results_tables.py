@@ -26,7 +26,7 @@ import zipfile
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from app import compare, crosstab_book, export, results_store, simulator, text_tools, turf_view, weights
+from app import compare, crosstab_book, export, prca_view, results_store, simulator, text_tools, turf_view, weights
 from app import results as results_mod
 from app.diary import base as diary
 from app.items.base import plain
@@ -162,6 +162,14 @@ FILES = {
         "half asked directly) or kontrolle (share of false hits); shares 0 to 1, p = known share of the innocuous "
         "statement, lambda = share of “both or neither”, roh = estimate before the limit to 0 to 1; no row under 5 "
         "answers."),
+    "prca.csv": (
+        prca_view.CSV_HEAD,
+        "Gespeicherte Penalty-Reward-Kontrastanalysen: je Merkmal die Koeffizienten der Dummys für niedrige (penalty) "
+        "und hohe Bewertung (reward) auf der Skala der Zielgröße, mit Standardfehler (HC1), 95-%-Intervall und p; "
+        "kategorie = basic, performance, excitement oder unclear; VIF der beiden Dummys.",
+        "Saved penalty-reward contrast analyses: per attribute the coefficients of the dummies for a low (penalty) and "
+        "a high rating (reward) on the scale of the target, with standard error (HC1), 95% interval and p; kategorie = "
+        "basic, performance, excitement or unclear; VIF of both dummies."),
 }
 
 
@@ -633,6 +641,7 @@ def _gather(survey: Any, ui: str | None, data: Any, pool: Any, computed_at: Any,
     if data is None:
         data, pool, computed_at = results_pdf.collect(survey)
     tables = core(data)
+    tables.rows["prca.csv"] = prca_view.table_rows(compare.prca_results(survey, pool))
     files = [(name, len(rows)) for name, rows in tables.rows.items() if rows]
     found = []
     root = results_pdf.page_tree(survey) if page else None
