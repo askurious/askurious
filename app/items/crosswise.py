@@ -21,6 +21,7 @@ import hashlib
 from typing import Any
 
 from app import rrt
+from app.digits import whole
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
     AnswerError,
@@ -232,7 +233,8 @@ class Crosswise(ItemType):
 
     def _pick(self, form: Any, name: str, allowed: tuple[int, ...]) -> int | None:
         raw = (form.get(name) or "").strip()
-        return int(raw) if raw.isdigit() and int(raw) in allowed else None
+        value = whole(raw)  # ASCII digits only: "²".isdigit() is true, int("²") fails (app/digits.py)
+        return value if value in allowed else None
 
     def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> dict[str, Any] | None:
         c = read_cfg(item)
