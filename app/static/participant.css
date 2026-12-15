@@ -1837,3 +1837,11 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 .p-aichat-send:disabled { opacity: 0.6; cursor: default; }
 .p-aichat-crisis { border: 2px solid var(--error-line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
 @media (max-width: 560px) { .p-aichat-msg { max-width: 100%; } .p-aichat-form { flex-direction: column; align-items: stretch; } }
+
+/* file upload (items/file_upload.py, participant-files.js): one row per file */
+.p-files-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
+.p-files-slot { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+.p-files-slot[hidden] { display: none; }
+.p-files-stored { margin: 0; font-weight: 600; }
+.p-files-pick { display: grid; gap: 4px; }
+.p-files-pick input[type=file] { font: inherit; max-width: 100%; min-height: 44px; }

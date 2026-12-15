@@ -10,6 +10,7 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Fragebogen**, **Tagebuchstudie**, **Interviewleitfaden**, **Live-Abstimmung** | die vier Arten einer Befragung, überall mit diesem Namen (Knopf „+ Fragebogen“, Etikett, Filter „Fragebögen“) | Neue Befragung (als Knopf), Interview (als Art), Live (als Etikett) |
 | **Element** | eine Einheit im Fragebogen: Frage, Text, Bild, Seitenumbruch, Rechenwert; seine Art heißt **Elementtyp** | Item (außer bei Skalen: „Items“ einer Skala), Fragetyp |
 | **Sprachnachricht** | der Elementtyp, mit dem Teilnehmende eine Frage im Browser einsprechen; auf Wunsch auch tippen | Audioantwort, Voice-Frage |
+| **Datei hochladen**, **Dateien der Teilnehmenden** | der Elementtyp, mit dem Teilnehmende Fotos oder PDF-Dateien hochladen, und die Seite unter „Export“, die sie je Teilnahme zeigt | Upload-Frage |
 | **Abspielprotokoll** | was ein Video- oder Audio-Element über das Abspielen festhält: wie lange, bis wohin, wie oft angehalten | Tracking (für das Abspielprotokoll), Videoanalyse |
 | **Option** | eine Antwortmöglichkeit oder ein Begriff innerhalb eines Elements (Auswahl, Rangfolge, Konstantsumme); in Zuordnung und 2D-Positionierung „Begriff“ | Element (für eine Antwortmöglichkeit) |
 | **Aussage** | eine Zeile einer Likert-Matrix, eines Schiebereglers oder von MaxDiff | Item (für eine Zeile) |
@@ -184,6 +185,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | Bewertungs-Conjoint (CVA), Angebot, R² je Person | ratings-based conjoint (CVA), offer, R² per person | rating conjoint |
 | Siegelkette, Fall, Fallnummer, Löschvermerk, Zeitstempel | seal chain, case, case number, deletion record, timestamp | blockchain, tombstone |
 | Stempelrunde | timestamp round | batch seal |
+| Datei hochladen, Dateien der Teilnehmenden | file upload, participants’ files | upload question |
 | Sprachnachricht, Abspielprotokoll | voice message, playback log | audio answer, tracking (für das Abspielprotokoll) |
 | Ton der Videokonferenz, Aufnahme beenden | sound of the video conference, stop recording | screen recording |
 | Einlesen, angepasst, Beim Einlesen | read in, adapted, when read in | |

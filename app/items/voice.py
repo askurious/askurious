@@ -23,6 +23,7 @@ import os
 import re
 import secrets
 import time
+from types import SimpleNamespace
 
 from flask import current_app, g, has_request_context, request
 from sqlalchemy import event
@@ -450,6 +451,10 @@ def export_name(pid, item, answer):
 @register
 class Voice(ItemType):
     key = "voice"
+    # the recordings that go with a page, for app/page_files.py through the registry (as the file upload)
+    # (looked up at each call, so a test that replaces voice.run replaces it here too)
+    page = SimpleNamespace(commit=lambda: commit(), discard=lambda response: discard(response),
+                           records=lambda uid: records(uid), run=lambda now=None: run(now))
     read_keys = ("text_fallback",)  # switched off the typed answers leave the export (audit 2026-10-12, M-3)
     label = Both("Sprachnachricht", "Voice message")
     short = Both("Antwort einsprechen", "Speak the answer")

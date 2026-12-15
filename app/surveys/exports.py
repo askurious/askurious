@@ -1,10 +1,15 @@
-"""Data exports: SPSS, jamovi, R, voice messages, comments, Word questionnaire, conjoint, loops."""
-from flask import abort, current_app, flash, redirect, request, url_for
+"""Data exports: SPSS, jamovi, R, voice messages, comments, Word questionnaire, conjoint, loops; the files of
+participants (element "Datei hochladen": a page with the files of the data pool per participation, images as small
+pictures, PDF files to download; one file; all of them as a ZIP; editors and admins only, DATA_GET_ENDPOINTS)."""
+from urllib.parse import urlencode
+
+from flask import abort, current_app, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
-from app import column_letters, heavy, report_jobs_web, results_tables, weights
+from app import column_letters, export, heavy, report_jobs_web, results_tables, weights
 from app import export_spss as spss_files  # the module (export_spss is the route below)
 from app.extensions import db
+from app.items import get as item_kind
 from app.lang import de_en
 from app.surveys.base import bp, data_pool, get_survey, stored_pool
 from app.surveys.data import rds_body, with_scales, with_standard
@@ -521,3 +526,66 @@ def export_loop_table(survey_id, nid):
     return FlaskResponse(body, mimetype="text/csv; charset=utf-8", headers={
         "Content-Disposition": f'attachment; filename="{name}"',
         "Cache-Control": "no-store"})
+
+
+# --- the files of participants (element "Datei hochladen") -------------------------------------------------------
+
+PER_PAGE = 25  # participations per page of the list
+
+
+def _files():
+    """The files of participants (app/items/file_upload.py), reached through the registry."""
+    return item_kind("file_upload").files
+
+
+def _pool_responses(survey):
+    pool = data_pool(survey)
+    return export.participations(survey, pool["all"], pool["sources"])
+
+
+@bp.route("/<sid:survey_id>/participant-files")
+@login_required
+def participant_files(survey_id):
+    survey = get_survey(survey_id)
+    if not _files().used(survey):
+        abort(404)
+    found = _files().listing(survey, _pool_responses(survey))
+    page = max(1, request.args.get("page", 1, type=int) or 1)
+    pages = max(1, -(-len(found) // PER_PAGE))
+    page = min(page, pages)
+    keep = urlencode([(k, v) for k, v in request.args.items(multi=True) if k != "page"])
+    return render_template("surveys/participant_files.html", survey=survey, page=page, pages=pages, keep=keep,
+                           total=len(found), rows=found[(page - 1) * PER_PAGE:page * PER_PAGE])
+
+
+@bp.route("/<sid:survey_id>/participant-files/<pid>/<name>")
+@login_required
+def participant_file(survey_id, pid, name):
+    """One file: an image shown in the page, a PDF only downloaded (never shown embedded)."""
+    survey = get_survey(survey_id)
+    found = _files().find(survey, pid, name)
+    full = _files().path(survey.uid, pid, name) if found else None
+    if not full:
+        abort(404)
+    pdf = name.endswith(".pdf")
+    mime = "application/pdf" if pdf else ("image/png" if name.endswith(".png") else "image/jpeg")
+    sent = send_file(full, mimetype=mime, as_attachment=pdf, download_name=_files().export_name(*found),
+                     conditional=False)
+    sent.headers["Cache-Control"] = "no-store"
+    sent.headers["Content-Security-Policy"] = "sandbox; default-src 'none'"
+    return sent
+
+
+@bp.route("/<sid:survey_id>/export/participant-files.zip")
+@login_required
+@heavy.limited
+def export_participant_files(survey_id):
+    """All files of the data pool, named as in the column <code>_dateien."""
+    survey = get_survey(survey_id)
+    if not _files().used(survey):
+        abort(404)
+    sent = send_file(_files().zip_file(survey, _pool_responses(survey)), mimetype="application/zip",
+                     as_attachment=True, conditional=False,
+                     download_name=f'{export.filename(survey, "dateien")[:-4]}.zip')
+    sent.headers["Cache-Control"] = "no-store"
+    return sent

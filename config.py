@@ -622,6 +622,11 @@ class Config:
     # within an hour: one script filled the whole survey's room (audit 2026-10-22, D-02); a lab of 75 behind one
     # address with a minute each stays below 20 %. 0 = no share per sender
     VOICE_SENDER_SHARE = int(os.environ.get("VOICE_SENDER_SHARE", "20"))
+    # files and photos of participants (element "Datei hochladen", app/items/file_upload.py): all files of a survey;
+    # above it the element takes no further file. And the share of it (percent) one sender may fill within an hour,
+    # as VOICE_SENDER_SHARE (0 = no share per sender)
+    FILES_MAX_MB = int(os.environ.get("FILES_MAX_MB", "500"))
+    FILES_SENDER_SHARE = int(os.environ.get("FILES_SENDER_SHARE", "20"))
     # Uploads of researchers (images, video and audio, paper scans, interview recordings; security audit 2026-10-13,
     # DA-5; app/media.py check_room): all files of a survey, and of all surveys a person runs as admin, in MB (0 = no
     # limit); and before every such file the disk must keep STORAGE_MIN_FREE_MB free

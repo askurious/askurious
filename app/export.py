@@ -940,6 +940,12 @@ def _responses(survey, include_incomplete, sources):
     return list(db.session.scalars(query))
 
 
+def participations(survey, include_incomplete, sources):
+    """The participations of a data pool as _responses reads them, for the modules beside the export (the files of
+    participants, app/items/file_upload.py)."""
+    return _responses(survey, include_incomplete, sources)
+
+
 # While an MCP tool gives the data set to an AI agent (app/api/tools_page.py), the rows of every export of this request
 # go through its function first: placeholders instead of the numbers of a participation, what points to a person left
 # out, texts masked (Ralf 2026-12-12). It runs in this process: a tool refuses a data set that would be a job.

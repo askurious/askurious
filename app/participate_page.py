@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app import feedback, participate, participate_web, runtime
 from app.extensions import csrf, db
+from app.items import get as item_kind
 from app.items.base import AnswerError
 from app.models import Response, Survey, new_pid, utcnow
 
@@ -343,6 +344,7 @@ def privacy(uid):
         link_cell=panel.passes_cell(survey), external_hosts=__import__("app.external", fromlist=["hosts"]).hosts(survey),
         webservice_hosts=__import__("app.webservice", fromlist=["privacy_hosts"]).privacy_hosts(survey),
         technical=bool(survey.paradata), voice=__import__("app.items.voice", fromlist=["used"]).used(survey),
+        participant_files=item_kind("file_upload").files.used(survey),
         ai_chat=bool(__import__("app.ai_chat", fromlist=["chat_items"]).chat_items(survey)),
         media=any(i.type == "media" for b in survey.blocks for i in b.items), page_times=bool(getattr(survey, "page_timing", False)),
         focus_paste=bool(getattr(survey, "focus_paste", False)),

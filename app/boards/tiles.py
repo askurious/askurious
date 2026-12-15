@@ -67,7 +67,7 @@ def candidates(survey):
     for number, block in enumerate(survey.blocks, start=survey.block_start):  # as the questionnaire counts (consent: 0)
         rows = []
         for item in block.items:
-            if item.id not in listed or item.kind.result_kind is None or item.type == "consent":
+            if item.id not in listed or item.kind.result_kind is None or item.type in ("consent", "file_upload"):
                 continue  # page breaks, texts, images, feedback, the consent (Ralf, 2026-10-03): nothing to show; the separated section never
             shape, reason = shape_of(item)
             views = [(v, view_name(v)) for v in SHAPE_VIEWS.get(shape, ()) if not (v == "means" and _ordinal_scale(item, shape))

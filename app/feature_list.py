@@ -130,6 +130,8 @@ def groups() -> list[Group]:
                    "Free associations, cloze text, text highlighting"), None),
             (de_en("Sprachnachricht: Teilnehmende sprechen ihre Antwort ein",
                    "Voice message: participants speak their answer"), None),
+            (de_en("Datei hochladen: Teilnehmende senden Fotos, Bilder oder PDF-Dateien",
+                   "File upload: participants send photos, images or PDF files"), "file_upload"),
         ]),
         ("rueckmeldung", de_en("Rückmeldung an Teilnehmende", "Feedback to participants"), [
             (de_en("Stichprobenvergleich, 2D-Streubild und Rückmeldung als Menschenmenge: wo eine Person im Vergleich zu allen Bisherigen "

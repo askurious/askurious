@@ -31,6 +31,7 @@ from app.lang import de_en
 # item types whose page logic needs the server page by page (see the module text), with why
 _TYPES = {
     "voice": ("Sprachnachricht (die Aufnahme geht mit der Seite)", "voice message (the recording goes with the page)"),
+    "file_upload": ("Datei hochladen (die Dateien gehen mit der Seite)", "file upload (the files go with the page)"),
     "media": ("Video / Audio mit Abspielprotokoll (gemessen ab dem Zeigen der Seite)",
               "video / audio with a playback log (timed from when the page shows)"),
 }

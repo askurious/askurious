@@ -280,6 +280,17 @@ def allow_voice_bytes(survey, size):
     return _counted_sender_limit("voice_kb", limit, HOUR, survey.id, amount=max(1, -(-int(size) // 1024)))
 
 
+def allow_files_bytes(survey, size):
+    """Count a file of a participant (element "Datei hochladen", app/items/file_upload.py) of `size` bytes against
+    this sender's share of the survey's room for files (FILES_SENDER_SHARE percent of FILES_MAX_MB within an hour),
+    as allow_voice_bytes; False once it would go beyond."""
+    share = int(current_app.config.get("FILES_SENDER_SHARE") or 0)
+    if share <= 0:
+        return True
+    limit = max(1, int(current_app.config["FILES_MAX_MB"]) * 1024 * share // 100)
+    return _counted_sender_limit("files_kb", limit, HOUR, survey.id, amount=max(1, -(-int(size) // 1024)))
+
+
 # the windows of the counted kinds, for sweep (complaints and their mails: a day)
 COUNTED_WINDOWS = ("START_WINDOW", "SURVEY_SENDER_WINDOW", "LIVE_WINDOW")
 

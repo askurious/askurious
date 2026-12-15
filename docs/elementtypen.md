@@ -395,6 +395,12 @@ Dieselben Texte zeigt die Seite „Elementtypen“ (`/itemtypes`), auf Deutsch u
   - Passt nicht für: Kurze Fakten (dann Freitext oder Auswahl).
   - Designs: Querschnittsbefragung, Qualitatives Interview.
   - Beispiele: Erzählen Sie von Ihrer letzten Begegnung mit einem Roboter.
+- **Datei hochladen** (`file_upload`, experimentell)
+  - Teilnehmende laden bis zu zehn Fotos, Bilder oder PDF-Dateien hoch, auf Wunsch je mit einer Beschreibung.
+  - Passt für: Fotos aus dem Alltag (Photovoice, Tagebuch); Belege oder Dokumente, die Teilnehmende ohnehin haben.
+  - Passt nicht für: Video, Ton oder Office-Dateien; Angaben, die sich als Frage erheben lassen.
+  - Designs: Querschnittsbefragung, Längsschnitt.
+  - Beispiele: Fotografieren Sie einen Ort, an dem Sie sich wohlfühlen.
 - **Text** (`info`)
   - Text ohne Antwort, zum Beispiel Instruktionen, mit Absätzen, Aufzählungen und Zwischenüberschriften.
   - Mit Platzhaltern aus Schleifen und früheren Antworten.

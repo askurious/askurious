@@ -804,13 +804,13 @@ class Step:
 
 
 def step(survey, response, form, lang, method, **options):
-    """See _step. A recording sent with the page (items/voice.py) is written only when the page goes on; whatever
-    else happened to the page (an error, a nudge, "Back", the language switch) drops it again."""
-    from app.items import voice
+    """See _step. A recording or a file sent with the page (app/page_files.py) is written only when the page goes on;
+    whatever else happened to the page (an error, a nudge, "Back", the language switch) drops it again."""
+    from app import page_files
 
     before = getattr(response, "position", None) if method == "POST" else None
     result = _step(survey, response, form, lang, method, **options)
-    voice.discard(response)
+    page_files.discard(response)
     if before is not None and response.position != before and isinstance(response.layout, dict):
         # the page was left: a form of it rendered before (another tab, the browser's history) no longer fits when
         # the person comes back to it, so it cannot overwrite the newer answers (audit 2026-10-17, D-01). Staying on
@@ -1005,11 +1005,11 @@ class _Turn:
     def go_forward(self, from_index):
         """From a page on: past web services, external sections already done, ends that do not hold for this person
         and quota calculations, to the next page; or the end, or an external section to visit."""
-        from app.items import voice
+        from app import page_files
         from app.models import Response
 
         survey, layout, answers = self.survey, self.layout, self.answers
-        voice.commit()  # the recordings of the page that is left forward (see step)
+        page_files.commit()  # the recordings and files of the page that is left forward (see step)
         for m in range(min(from_index, len(layout["pages"]) - 1) + 1):
             # web services passed before they could be called (see web_service)
             if "ws" in layout["pages"][m] and applicable(survey, layout, m, answers):

@@ -518,6 +518,10 @@ Sections, in this order; include a section only when its condition holds:
    If voice_recordings is given, say that participants may answer a question by speaking, that the recording of
    their voice is stored on the platform's own server (no other service) and deleted with their answers, and that
    voices can identify people. Then do not claim that no audio is recorded.
+   If participant_files is given, say in one sentence that participants may upload photos, images or PDF files, that
+   images are stored without metadata such as the place they were taken, that the files stay on the platform's own
+   server (no other service, no AI) and are deleted with their answers; photos can show people or places, so ask not
+   to upload pictures of other people without their consent.
    If media_playback is given, say that for the video or audio recording shown it is recorded how it was played
    (start, pause, jumps, which parts played, whether the sound was off, whether the window was in the background),
    for data quality and to know whether the stimulus was seen; no camera and no microphone. Then do not claim that

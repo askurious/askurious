@@ -1,0 +1,30 @@
+{# File upload (items/file_upload.py, participant-files.js). One row per possible file: a file field, a stored file
+   with "remove", and a description where the element asks for one. The script makes an image smaller before the page
+   goes and shows only the rows in use plus one empty; without it every row stays visible and works. #}
+{% set given = answers.get(item.id) if answers.get(item.id) is mapping else none %}
+<div class="p-files" data-files data-max="{{ kind.max_files(item) }}">
+  {% include "items/_question.html" %}
+  <p class="p-hint">{% if kind.images_only(item) %}{{ ui("Fotos oder Bilder (JPEG, PNG, WebP), höchstens 8 MB je Datei.", "Photos or images (JPEG, PNG, WebP), at most 8 MB per file.") }}{% else %}{{ ui("Fotos, Bilder (JPEG, PNG, WebP) oder PDF-Dateien, höchstens 8 MB je Datei.", "Photos, images (JPEG, PNG, WebP) or PDF files, at most 8 MB per file.") }}{% endif %}{% if kind.max_files(item) > 1 %} {{ ui("Bis zu {n} Dateien.", "Up to {n} files.", n=kind.max_files(item)) }}{% endif %}</p>
+  <ol class="p-files-list">
+  {% for n, stored in kind.slots(item, given) %}
+    <li class="p-files-slot" data-files-slot{% if stored %} data-files-stored{% endif %}>
+      {% if stored %}
+      <p class="p-files-stored">{{ ui("Gespeichert: Datei {n}", "Stored: file {n}", n=n) }} ({{ ui("Foto oder Bild", "photo or image") if stored.kind == "image" else "PDF" }}, {{ (stored.bytes / 1024)|round|int }} KB)</p>
+      <label class="p-check"><input type="checkbox" name="i{{ item.id }}_drop_{{ n }}" value="1"> {{ ui("Diese Datei entfernen", "Remove this file") }}</label>
+      {% endif %}
+      <label class="p-files-pick">
+        <span class="p-hint">{% if stored %}{{ ui("Durch eine andere Datei ersetzen:", "Replace with another file:") }}{% elif kind.capture(item) %}{{ ui("Foto aufnehmen:", "Take a photo:") }}{% else %}{{ ui("Datei {n} auswählen:", "Choose file {n}:", n=n) }}{% endif %}</span>
+        <input type="file" name="i{{ item.id }}_file_{{ n }}" accept="{{ kind.accept(item) }}"{% if kind.capture(item) %} capture="environment"{% endif %} data-files-input aria-describedby="q{{ item.id }}">
+      </label>
+      {% if kind.describe(item) %}
+      <label class="p-text p-files-text">
+        <span class="p-hint">{{ ui("Beschreibung (freiwillig):", "Description (optional):") }}</span>
+        <textarea name="i{{ item.id }}_text_{{ n }}" rows="2" dir="auto" maxlength="1000">{{ stored.text if stored and stored.text else "" }}</textarea>
+      </label>
+      {% endif %}
+      <p class="p-hint" role="alert" data-files-problem hidden></p>
+    </li>
+  {% endfor %}
+  </ol>
+  {% if item.id in g.get("files_dropped", ()) %}<p class="p-hint">{{ ui("Ihre neuen Dateien werden erst gespeichert, wenn Sie weitergehen. Bitte wählen Sie sie noch einmal.", "Your new files are stored only when you go on. Please choose them again.") }}</p>{% endif %}
+</div>

@@ -1206,6 +1206,7 @@ _TYPE_RESULTS = {
     "image_mark": _image_mark, "highlight": _without_passes("highlight"), "cloze": _without_passes("cloze"),
     "map_marker": _map(answered=True), "geolocation": _map(answered=False),
     "media": _persons_of("media"),  # how many started and saw it to the end, the curve "up to where"
+    "file_upload": _persons_of("files"),  # only how many files of which kind, never their content
     "iat": _one_line, "discounting": _one_line, "postal_code": _postal, "federal_state": _states, "date_time": _dates,
 }
 

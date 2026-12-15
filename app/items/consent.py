@@ -11,6 +11,7 @@ from app.digits import is_whole
 from app.emails import MAX_LENGTH as MAX_EMAIL
 from app.emails import is_email
 from app.extensions import db
+from app.items import get as item_kind
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
     _LEGAL,
@@ -1203,6 +1204,11 @@ class Consent(ItemType):
             "voice_recordings": ("participants may answer by speaking; the recording of their voice is stored on the "
                                  "platform's own server, no other service, and deleted with the answers")
             if __import__("app.items.voice", fromlist=["used"]).used(item.survey) else None,
+            # files and photos of participants (app/items/file_upload.py, experimental)
+            "participant_files": ("participants may upload photos, images or PDF files; images are stored without "
+                                  "metadata such as the place taken, the files on the platform's own server, no other "
+                                  "service, never passed to an AI, and deleted with the answers")
+            if item_kind("file_upload").files.used(item.survey) else None,
             # the element "KI-Chat" (app/ai_chat.py): every message goes to the model of the study's own access
             "ai_chat": _ai_chat_fact(item.survey),
             "ai_handwriting": ("handwritten answers on paper questionnaires may be sent as image sections to the AI "
@@ -1429,6 +1435,8 @@ class Consent(ItemType):
             rec["block_load"],
             tr(lang, "Bei einer Sprachnachricht wird Ihre Stimme aufgenommen und auf dem Server der Plattform gespeichert, nicht bei anderen Diensten; die Aufnahme wird mit Ihren Antworten gelöscht.",
                "For a voice message your voice is recorded and stored on the platform's server, not with any other service; the recording is deleted with your answers.") if f.get("voice_recordings") else "",
+            tr(lang, "Hochgeladene Fotos und Dateien werden auf dem Server der Plattform gespeichert, Bilder ohne Metadaten wie den Aufnahmeort, nicht bei anderen Diensten und nie bei einer KI; sie werden mit Ihren Antworten gelöscht.",
+               "Uploaded photos and files are stored on the platform's server, images without metadata such as the place taken, not with any other service and never with an AI; they are deleted with your answers.") if f.get("participant_files") else "",
             _ai_chat_sentence(survey, lang) if f.get("ai_chat") else "",
             rec["media_playback"],
             rec["focus_paste"],
