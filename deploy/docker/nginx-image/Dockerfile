@@ -6,7 +6,7 @@
 # ~/askurious-env/static, which nginx mounts at /srv/assets, and switches with a reload. A deploy that only changed CSS
 # or JavaScript therefore leaves this image as it was, and nginx is not created anew (a gap of a few seconds for
 # everyone, which the maintenance page cannot cover: it comes from nginx itself).
-FROM nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3
+FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 RUN apk add --no-cache openssl
 
 # the maintenance page (nginx/locations/wartung.conf)

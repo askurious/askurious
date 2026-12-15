@@ -9033,3 +9033,6 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Beim ersten „Weiter“ einer Seite echter Teilnahmen zählt app/duration_count.py die Klasse von Ist ÷ Schätzung (Faktor 1,25) je Befragung, Elementart mit dem größten Anteil und Gerät; keine Teilnahme, kein Zeitpunkt, Seiten über 10 Minuten zählen nicht. Die Einstellung „Seitenzeiten“ bleibt aus (Ralf).
 - Tabelle duration_count (Migration 0145, rollend), Rechte der Teilnahme-Rolle, Zeilen gehen mit der Befragung; ohne Tests, Dummy, Vorschau, Papier, Live, Interviews, Tagebuchstudien und Aufgabenseiten.
 - Administration › Datenbank: Median und Quartile gemessen ÷ geschätzt je Elementart und Gerät. Datenschutzerklärung und Datenschutzkonzept nennen die Zählung.
+
+## 2026-12-15: nginx 1.30.9 (Sicherheitsupdate)
+- nginx-Image von 1.30.7 auf 1.30.9-alpine angehoben (Digest gepinnt). 1.30.8 und 1.30.9 schließen u. a. CVE-2026-141128 (Absturz bei TLS-1.3-Keepalive) und CVE-2026-137663 (Use-after-free beim Verwerfen des Request-Bodys), die unsere Konfiguration (TLS 1.3, Keepalive, frühe 4xx-Antworten) treffen; die übrigen (HTTP/3, mp4, ssl_early_data, underscores_in_headers, $document_root) nutzen wir nicht.
