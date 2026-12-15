@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
+{% from "_icons.html" import icon %}
+{% import "surveys/_export_rows.html" as xp %}
+{% block title %}{{ de_en("Datensatz ansehen", "View data set") }} · {{ survey.title }}{% endblock %}
+{% block container_class %}tabpage tabpage-single{% endblock %}
+{% block content %}
+{#- The data set of a data pool as a table, below the tab Export (app/dataset_view.py, app/surveys/dataset.py;
+    concept "Einsehen des aktuellen Datensatzes", Ralf 2026-12-15). The rows come page by page from dataset_rows
+    (dataset.js); the data pool is the form of the tab Export, the same names, so what is shown is what is downloaded. -#}
+{% set live = survey.live is not none %}
+<div class="tabpage-head">{% set active_tab = "data" %}{% set sub_page = true %}{% include "surveys/_tabs.html" %}</div><!--flashes-->
+<a class="back-link" href="{{ url_for('surveys.data', survey_id=survey.id) }}">{{ icon("back", 16) }} Export</a>
+<div class="ds-head">
+  <h1>{{ de_en("Datensatz ansehen", "View data set") }}</h1>
+  <span class="muted small" data-ds-stand></span>
+  <button type="button" class="button button-secondary" data-ds-reload>{{ de_en("Neu laden", "Reload") }}</button>
+</div>
+
+<section class="panel ds-pool">
+  <form method="get" action="{{ url_for('surveys.dataset', survey_id=survey.id) }}" id="ds-pool" data-ds-pool>
+    {% if scales %}<input type="hidden" name="scales" value="1">{% endif %}
+    {% if standard %}<input type="hidden" name="standard" value="1">{% endif %}
+    {% if live %}
+    <p class="muted small">{{ de_en("Alle Durchgänge; die Spalte durchgang nennt den Durchgang.", "All runs; the column durchgang names the run.") }}</p>
+    {% else %}
+    {% set source_names = {"real": de_en("echte Teilnahmen", "real participations"), "test": de_en("Testdurchläufe", "test runs"), "dummy": de_en("Dummy-Daten", "dummy data")} %}
+    <div class="ds-pool-grid">
+      <fieldset class="xp-field"><legend>{{ de_en("Datenquellen", "Data sources") }}</legend>
+        {% for key in ("real", "test", "dummy") %}
+        <label class="check"><input type="checkbox" name="source" value="{{ key }}" {% if key in pool.sources %}checked{% endif %}> {{ source_names[key] }} ({{ by_source[key] }})</label>
+        {% endfor %}
+        <label class="check"><input type="checkbox" name="all" value="1" {% if pool.all %}checked{% endif %}> {{ de_en("auch nicht abgeschlossene", "also incomplete ones") }}</label>
+      </fieldset>
+      <fieldset class="xp-field"><legend>{{ de_en("Markierte Teilnahmen", "Marked participations") }}</legend>
+        <label class="check"><input type="radio" name="drop" value="0" {% if not pool.drop %}checked{% endif %}> {{ de_en("Einbeziehen, mit Qualitätskennzeichen", "Include, with quality flags") }}</label>
+        <label class="check"><input type="radio" name="drop" value="1" {% if pool.drop %}checked{% endif %}> {{ de_en("Weglassen", "Leave out") }}</label>
+      </fieldset>
+    </div>
+    <noscript><button class="button button-secondary">{{ de_en("Anwenden", "Apply") }}</button></noscript>
+    {% endif %}
+  </form>
+  <p class="stat-line ds-count" data-ds-count aria-live="polite"><span class="muted">{{ de_en("Datensatz wird geladen …", "Loading data set …") }}</span></p>
+  <p class="muted small">{{ de_en("Dieselbe Auswahl wie beim Herunterladen im Reiter „Export“. Testdurchläufe und Dummy-Daten tragen ihre Quelle in der Spalte source.", "The same selection as for downloading in the tab “Export”. Test runs and dummy data carry their source in the column source.") }}</p>
+</section>
+
+<section class="panel ds-table" data-dataset data-rows-url="{{ url_for('surveys.dataset_rows', survey_id=survey.id) }}" data-survey="{{ survey.id }}">
+  <noscript><p>{{ de_en("Die Tabelle braucht JavaScript; der Datensatz lässt sich im Reiter „Export“ herunterladen.", "The table needs JavaScript; the data set can be downloaded in the tab “Export”.") }}</p></noscript>
+  <div class="ds-tools">
+    <input type="search" class="ds-search" data-ds-search maxlength="100" placeholder="{{ de_en('In allen Werten suchen', 'Search all values') }}" aria-label="{{ de_en('In allen Werten suchen', 'Search all values') }}">
+    <div class="ds-groups" role="group" aria-label="{{ de_en('Spalten nach Block', 'Columns by block') }}" data-ds-groups></div>
+    <button type="button" class="button button-secondary" data-dialog-open="dlg-ds-cols">{{ de_en("Spalten wählen …", "Choose columns …") }}</button>
+    <div class="segmented" role="radiogroup" aria-label="{{ de_en('Antworten zeigen als', 'Show answers as') }}">
+      <label><input type="radio" name="ds-shown" value="labels" checked data-ds-shown><span>{{ de_en("Beschriftungen", "Labels") }}</span></label>
+      <label><input type="radio" name="ds-shown" value="codes" data-ds-shown><span>{{ de_en("Codes", "Codes") }}</span></label>
+    </div>
+  </div>
+  <div class="res-scroll ds-scroll"><table class="ds-grid" data-ds-grid><thead></thead><tbody></tbody></table></div>
+  <div class="ds-pager">
+    <span class="muted small" data-ds-range></span>
+    <nav class="pager" aria-label="{{ de_en('Seiten', 'Pages') }}"><span class="pager-links" data-ds-pages></span></nav>
+    <label class="small ds-per">{{ de_en("Zeilen je Seite", "Rows per page") }}
+      <select data-ds-per>{% for n in per_page %}<option value="{{ n }}"{{ " selected" if n == 20 }}>{{ n }}</option>{% endfor %}</select></label>
+  </div>
+</section>
+
+{% call xp.dialog("dlg-ds-row", de_en("Teilnahme", "Participation"), wide=true) %}
+  <div class="ds-row-nav">
+    <button type="button" class="button button-secondary" data-ds-prev>{{ de_en("Vorige", "Previous") }}</button>
+    <span class="muted small" data-ds-row-place></span>
+    <button type="button" class="button button-secondary" data-ds-next>{{ de_en("Nächste", "Next") }}</button>
+  </div>
+  <table class="ds-record"><tbody data-ds-record></tbody></table>
+{% endcall %}
+
+{% call xp.dialog("dlg-ds-cols", de_en("Spalten wählen", "Choose columns"), wide=true) %}
+  <p class="muted small">{{ de_en("Die erste Spalte bleibt immer links stehen. Die Wahl gilt nur für diese Ansicht, nicht für die Downloads.", "The first column always stays on the left. The choice applies to this view only, not to the downloads.") }}</p>
+  <div class="ds-cols" data-ds-cols></div>
+  <div class="ds-cols-actions">
+    <button type="button" class="button button-secondary" data-ds-cols-all>{{ de_en("Alle", "All") }}</button>
+    <button type="button" class="button button-secondary" data-ds-cols-none>{{ de_en("Keine", "None") }}</button>
+    <button type="button" class="button" data-dialog-close>{{ de_en("Fertig", "Done") }}</button>
+  </div>
+{% endcall %}
+<script src="{{ url_for('static', filename='dataset.js') }}" defer></script>
+{% endblock %}

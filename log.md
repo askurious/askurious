@@ -9042,3 +9042,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Ethikvotum als Satz bei „Worum geht es?“, Vergütung bei „Ablauf und Dauer“, gleiche Fragen bei „Verwendung der Daten“ (E2–E4); Widerruf und die Sätze zum Löschen in einem Absatz „Widerruf und Löschen“ (E8).
 - Der Absatz zur Anonymität nennt in einer Zeile alles zusätzlich Erfasste (E5), „Verantwortlich“ den Verantwortlichen im Sinne der DSGVO aus den Einstellungen oder der Installation (E7), „Datenschutzseite dieser Befragung“ ist ein Link in neuem Tab (E6).
 - Nur die Teilnahmeseite ändert sich (Consent.page_body, folded_body); gespeicherter Text, zugestimmter Wortlaut, Druck und Exporte bleiben. Datenschutzkonzept (Maßnahmen) und Handbuch nachgezogen.
+
+## 2026-12-15: Datensatz ansehen
+- Im Reiter „Export“ öffnet „Ansehen“ in der Zeile „Datensatz“ eine eigene Seite mit dem Datensatz als Tabelle: derselbe Datenpool und dieselben Spalten wie der CSV-Download (export.data_table), Spalten nach Block oder einzeln, erste Spalte fest, Suche über Codes und Beschriftungen, Sortieren, 10/20/50 Zeilen je Seite, Beschriftungen oder Codes, eine Teilnahme untereinander im Dialog (Konzept „Einsehen des aktuellen Datensatzes“, E1–E12 wie empfohlen, Ralf).
+- app/dataset_view.py rechnet die Tabelle einmal je Fingerabdruck des Datenpools und behält sie als signierte Exporttabelle (eine Stunde, bei Löschungen sofort weg); große Befragungen rechnen in einem eigenen Prozess wie die Downloads. Nur ab „Bearbeiten“, Cache-Control no-store, im Protokoll „Datensatz angesehen“ einmal je Person, Befragung und Tag (audit.DAILY).
+- Datenschutzerklärung (Protokoll), Datenschutzkonzept (Rollen, Exporttabelle), README und Handbuch nachgezogen.

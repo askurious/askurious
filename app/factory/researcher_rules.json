@@ -770,6 +770,8 @@
 ["/surveys/<sid:survey_id>/contact/export.csv", "surveys.export_contacts", ["GET"], {}, true, null],
 ["/surveys/<sid:survey_id>/data", "surveys.data", ["GET"], {}, true, null],
 ["/surveys/<sid:survey_id>/data-counts", "surveys.export_counts", ["GET"], {}, true, null],
+["/surveys/<sid:survey_id>/dataset", "surveys.dataset", ["GET"], {}, true, null],
+["/surveys/<sid:survey_id>/dataset/rows", "surveys.dataset_rows", ["GET"], {}, true, null],
 ["/surveys/<sid:survey_id>/delete", "surveys.delete", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/design", "surveys.design", ["GET"], {}, true, null],
 ["/surveys/<sid:survey_id>/design", "surveys.update_theme", ["POST"], {}, true, null],

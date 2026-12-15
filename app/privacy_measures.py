@@ -109,8 +109,8 @@ def measures():
                    "against ORCID's public keys). For the way through signing in "
                    "again, the session cookie holds the form's entries encrypted, for at most 30 minutes and without "
                    "passwords, codes and tokens."), "app/accounts.py, app/auth.py"),
-            (de_en("Rollen je Befragung (Ansehen, Bearbeiten, Verwalten); Rohdaten, Befragungsdatei und Duplizieren nur ab "
-                   "Bearbeiten; Administration nur für Admins", "Roles per survey (View, Edit, Manage); raw data, the survey "
+            (de_en("Rollen je Befragung (Ansehen, Bearbeiten, Verwalten); Rohdaten (Download und Ansicht im Browser), "
+                   "Befragungsdatei und Duplizieren nur ab Bearbeiten; Administration nur für Admins", "Roles per survey (View, Edit, Manage); raw data (download and view in the browser), the survey "
                    "file and duplicating only from Edit; administration only for admins"),
              "app/surveys/base.py, app/access.py, app/admin/base.py"),
             (de_en("Statistik der Admins (Administration > Befragungen; Verwaltung > Befragungen nur über die eigene "
@@ -298,13 +298,15 @@ def measures():
                    "Erasure cancels "
                    "running calculations and removes stored files. Waiting data API requests are limited jointly and "
                    "per token; clients can retrieve a job reference without a bearer secret without waiting."), "app/report_jobs.py, app/erasure.py"),
-            (de_en("Eine private, signierte Exporttabelle dient mehreren Dateiformaten. Sie ist nach einer Stunde ungültig, "
+            (de_en("Eine private, signierte Exporttabelle dient mehreren Dateiformaten und der Ansicht „Datensatz ansehen“ (ohne "
+                   "Zwischenspeichern im Browser, im Protokoll einmal je Person, Befragung und Tag). Sie ist nach einer Stunde ungültig, "
                    "wird durch die Haushaltung entfernt und bei Löschungen sofort verworfen. Datenbankrevisionen erkennen "
                    "Änderungen ohne erneutes Lesen aller Antworten. Papier-Scans werden in getrennten Prozessen verarbeitet.",
-                   "A private, signed export table serves several file formats. It expires after one hour, is removed by "
+                   "A private, signed export table serves several file formats and the view “View data set” (not cached in the "
+                   "browser, in the access log once per person, survey and day). It expires after one hour, is removed by "
                    "housekeeping and discarded immediately on erasure. Database revisions detect changes without rereading "
                    "all answers. Paper scans are processed in separate processes."),
-             "app/export_tables.py, app/data_revision.py, app/paper_worker.py, app/housekeeping.py"),
+             "app/export_tables.py, app/dataset_view.py, app/data_revision.py, app/paper_worker.py, app/housekeeping.py"),
             (de_en("Sicherheitskopfzeilen: CSP ohne Inline-Skripte, Einbettung nur von hier, Bilder auf allen Seiten "
                    "nur von hier und den Kartenservern (Forschende zusätzlich der Statusseite), Formulare der Forschenden "
                    "nur an diese Seite, ORCID und die Teilnahmeadresse, keine Zwischenspeicherung angemeldeter Seiten und "

@@ -239,7 +239,9 @@ def install(app):
     app.jinja_env.globals["once"] = once
     _blueprint(app, "samplesize", "app.samplesize_page")
     _blueprint(app, "wizard", "app.wizard_page")
-    _blueprint(app, "surveys", "app.surveys")
+    # "Datensatz ansehen" (app/surveys/dataset.py) joins here, not in app/surveys/__init__.py: no module of the export
+    # reaches it, so it stays out of the import cycles (tests/platform/test_import_cycles.py)
+    _blueprint(app, "surveys", "app.surveys", joins=("app.surveys.dataset",))
     _blueprint(app, "cron", "app.surveys", "cron_bp")
 
     _blueprint(app, "data_access", "app.data_access_page")  # read tokens for R and Python (export page)
