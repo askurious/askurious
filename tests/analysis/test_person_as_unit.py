@@ -39,8 +39,9 @@ class _Ranking(SimpleNamespace):
 
 
 def test_ranking_interval_is_over_persons_not_passes(monkeypatch):
-    """M2: two persons with ten passes each give no interval (two persons, below MIN_N); one value per person gives
-    the plain t interval as before."""
+    """M2: two persons with ten passes each give no interval (two persons, below the bootstrap's MIN_BOOT); since the
+    mean rank has a percentile bootstrap over persons (2026-12-15), twelve persons with one value each give none
+    either, and from MIN_BOOT persons on it is cluster_mean_boot over one value per person, inside [1, k]."""
     kind = kind_of("ranking")
     monkeypatch.setattr(type(kind), "options", lambda self, item, lang: [{"code": "a", "label": "A"}])
     item = _Ranking(code="r")
@@ -53,11 +54,12 @@ def test_ranking_interval_is_over_persons_not_passes(monkeypatch):
     one = kind.summary(item, flat, "de", (), persons=[0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1])[0]
     assert one["persons"] == 2 and one["ci"] is None
     plain = kind.summary(item, flat, "de")[0]
-    import statistics
-
-    values = [1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 3, 1]
-    expect = intervals.mean_ci(statistics.fmean(values), statistics.stdev(values), len(values))
-    assert plain["ci"] == expect or all(abs(a - b) < 1e-12 for a, b in zip(plain["ci"], expect))
+    assert plain["persons"] == 12 and plain["ci"] is None
+    values = [1, 2, 3] * intervals.MIN_BOOT
+    many = kind.summary(item, [{"r_a": v} for v in values], "de")[0]
+    assert many["persons"] == len(values)
+    assert many["ci"] == intervals.cluster_mean_boot([[v] for v in values])
+    assert 1 <= many["ci"][0] < many["mean"] < many["ci"][1] <= 3
 
 
 def test_multilevel_minimum_counts_the_rows_with_every_value(monkeypatch):
