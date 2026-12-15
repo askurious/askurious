@@ -190,6 +190,28 @@ def _results(args):
                  "apart from interpretation.", id=args.get("survey_id", "?"))
 
 
+def _plan(args):
+    question = args.get("research_question")
+    asked = (de_en("zur Forschungsfrage „{q}“", "for the research question “{q}”", q=question) if question else
+             de_en("zur Forschungsfrage, die der Studienplan nennt", "for the research question the research plan names"))
+    return de_en("Schlage für die Befragung {id} Hypothesen {asked} vor. Lies den Fragebogen mit get_survey und den "
+                 "Studienplan mit get_study_plan: Nimm nur Variablen aus computed.measures, je Hypothese Art, Richtung "
+                 "und die Variablennamen ihrer Rollen, dazu ein erwartetes Effektmaß mit seiner Grundlage, wenn eines "
+                 "begründet werden kann (sonst leer lassen). Prüfe, ob eine ähnliche Hypothese schon im Plan steht. "
+                 "Zeig mir die Vorschläge zuerst als Liste. Erst wenn ich zustimme, trägst du die gewählten mit "
+                 "add_hypothesis ein (mehrere auf einmal mit apply_changes) und, falls ich es möchte, die "
+                 "Forschungsfrage mit update_study_plan. Nach dem Start der Befragung änderst du nichts: dann gehören "
+                 "Änderungen als Abweichung auf die Seite Studienplan.",
+                 "Suggest hypotheses for survey {id} {asked}. Read the questionnaire with get_survey and the research "
+                 "plan with get_study_plan: take only variables from computed.measures; per hypothesis its kind, "
+                 "direction and the variable names of its roles, and an expected effect with its basis where one can "
+                 "be justified (else leave it empty). Check whether a similar hypothesis is already in the plan. Show "
+                 "me the suggestions first as a list. Only when I agree, enter the chosen ones with add_hypothesis "
+                 "(several at once with apply_changes) and, if I want it, the research question with "
+                 "update_study_plan. After the survey has started you change nothing: then changes belong on the page "
+                 "Research plan as a deviation.", id=args.get("survey_id", "?"), asked=asked)
+
+
 SURVEY_ARG = ("survey_id", ("Nummer der Befragung", "Number of the survey"), True)
 PROMPTS = {p.name: p for p in (
     Prompt("check_questionnaire", ("Fragebogen prüfen", "Check questionnaire"),
@@ -208,6 +230,12 @@ PROMPTS = {p.name: p for p in (
     Prompt("summarise_results", ("Ergebnisse zusammenfassen", "Summarise results"),
            ("Die Ergebnisse einer Befragung in Zahlen zusammenfassen.", "Summarise the results of a survey in numbers."),
            (SURVEY_ARG,), _results, ("get_results", "get_field")),
+    Prompt("plan_from_question", ("Hypothesen aus Forschungsfrage", "Hypotheses from research question"),
+           ("Zu Forschungsfrage und Fragebogen Hypothesen für den Studienplan vorschlagen.",
+            "Suggest hypotheses for the research plan from the research question and the questionnaire."),
+           (SURVEY_ARG, ("research_question", ("Die Forschungsfrage (ohne: die des Studienplans)",
+                                               "The research question (without: the one of the research plan)"), False)),
+           _plan, ("get_survey", "get_study_plan", "add_hypothesis", "apply_changes", "update_study_plan")),
 )}
 
 

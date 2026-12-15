@@ -298,12 +298,13 @@ def load(survey, key, pool=None, name="results"):
 # simulator opens with (simulator.page), the expected effects another survey's power analysis read from this one
 # (power_pilot.estimate), the structural equation model (surveys._sem_result), the models over the waves of a panel (app/panel/models.py), the facts of the method section
 # (methods.facts), the course of a diary study over time (surveys._diary_time) and its scales in two levels (surveys._diary_scales)
+# the hypotheses evaluated for programs and AI agents (api_queries.hypothesis_results),
 # the counts of the export page (surveys.data._export_counts) and what the page "Qualitätssicherung" computes from the
 # participations (quality.page); forget_files removes every "*.bin"
 # of the folder, whatever its name
 KEPT = tuple(f"{name}{weighted}{marked}{language}.bin"
              for name in ("results", "compare", "hypotheses", "omega", "sim", "pilot", "sem", "methods", "diarytime", "panel", "diaryscales",
-                          "counts", "quality")
+                          "counts", "quality", "hypagent")
              for weighted in ("", "-weighted") for marked in ("", "-markiert") for language in ("", "-en"))
 
 

@@ -149,6 +149,9 @@ VERSIONS = {
         ("patch", "/surveys/{survey_id}/plan/hypotheses/{hid}"): ("update_hypothesis", ("survey_id", "hid")),
         ("delete", "/surveys/{survey_id}/plan/hypotheses/{hid}"): ("delete_hypothesis", ("survey_id", "hid")),
     },
+    (1, 20): {  # the results of the hypotheses (same concept, E7)
+        ("get", "/surveys/{survey_id}/results/hypotheses"): ("get_hypothesis_results", ("survey_id",)),
+    },
 }
 
 
