@@ -26,7 +26,7 @@ from typing import Any
 
 from markupsafe import Markup, escape
 
-from app import evidence, scales, study_plan, units
+from app import evidence, power, scales, study_plan, units
 from app import group_tests as gt
 from app.compare import MIN_GROUP
 from app.items.base import plain
@@ -366,7 +366,6 @@ def bayes(bf: float | None, kind: str, lang: str) -> Result | None:
 def equivalence(survey: Any, h: Hyp, raw: tuple[Any, ...], lang: str = "de") -> Result | None:
     """The equivalence test (TOST, Lakens, 2017) against the effect size of the study plan as the smallest effect of
     interest: {"p", "equivalent", "bound", "sentence", "text"}; None when the plan names no effect of this measure."""
-    from app import power
 
     kind = raw[0]
     planned = h.get("effect")
@@ -411,7 +410,6 @@ def sensitivity(survey: Any, h: Hyp, out: Result, lang: str = "de") -> Result:
     "planned", "planned_power", "enough", "text"}; None when the data are too few. The power aimed at in the plan
     (default 80 %); a sensitivity analysis (Lakens, 2022), not the "observed power" of the found effect, which only
     restates p (Hoenig & Heisey, 2001)."""
-    from app import power
 
     a, sizes, df = out["tested"], out["sizes"], out.get("df", 1)
     level = h.get("power") if h.get("power") in study_plan.POWERS else 0.8

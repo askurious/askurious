@@ -22,8 +22,6 @@ import math
 import numpy as np
 import numpy.typing as npt
 
-from app.group_tests import t_sf2
-
 ROUDER_2009 = ("Rouder, J. N., Speckman, P. L., Sun, D., Morey, R. D., & Iverson, G. (2009). Bayesian t tests for "
                "accepting and rejecting the null hypothesis. Psychonomic Bulletin & Review, 16(2), 225–237. "
                "https://doi.org/10.3758/PBR.16.2.225")
@@ -113,11 +111,43 @@ def correlation_bf10(r: float, n: int, kappa: float = 1.0) -> float | None:
     return None if log_bf is None else math.exp(min(log_bf, 700.0))
 
 
+def _beta_fraction(a: float, b: float, x: float) -> float:
+    """The continued fraction of the regularized incomplete beta function (Abramowitz & Stegun, 1964, 26.5.8),
+    evaluated by the modified Lentz method."""
+    tiny, c, d = 1e-300, 1.0, 1.0 - (a + b) * x / (a + 1)
+    d = 1 / (d if abs(d) > tiny else tiny)
+    out = d
+    for m in range(1, 400):
+        for num in (m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)),
+                    -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1))):
+            d = 1 + num * d
+            d = 1 / (d if abs(d) > tiny else tiny)
+            c = 1 + num / c
+            c = c if abs(c) > tiny else tiny
+            out *= d * c
+        if abs(d * c - 1) < 1e-15:
+            break
+    return out
+
+
+def _betainc(a: float, b: float, x: float) -> float:
+    """I_x(a, b), the regularized incomplete beta function. Kept here and not taken from app.group_tests, so that
+    this module stays outside the import cycle of the statistics modules (tests/platform/test_import_cycles.py)."""
+    if x <= 0:
+        return 0.0
+    if x >= 1:
+        return 1.0
+    front = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log1p(-x))
+    if x < (a + 1) / (a + b + 2):
+        return front * _beta_fraction(a, b, x) / a
+    return 1 - front * _beta_fraction(b, a, 1 - x) / b
+
+
 def _upper(t: float, df: float) -> float:
     """P(T > t) for Student's t with df degrees of freedom."""
-    two = t_sf2(t, df)
-    if two is None:
+    if not (math.isfinite(t) and df > 0):
         return math.nan
+    two = _betainc(df / 2, 0.5, df / (df + t * t))
     return two / 2 if t >= 0 else 1 - two / 2
 
 
