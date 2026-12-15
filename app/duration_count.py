@@ -16,11 +16,12 @@ so that "Back" and the same page again count once. Administration > Datenbank sh
 """
 import math
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from flask import current_app
 
+from app import duration_items as duration
 from app.extensions import db
 
 STEP = 1.25        # factor between two classes
@@ -52,8 +53,6 @@ def bucket(actual: float, estimated: float) -> int:
 
 def page_estimate(page_items: Sequence[Any], lang: str) -> tuple[float, str] | None:
     """(seconds, kind of element with most of them) of a page, or None when it has no estimate."""
-    from app import duration
-
     parts: dict[str, float] = {}
     for item in page_items:
         try:
@@ -68,9 +67,10 @@ def page_estimate(page_items: Sequence[Any], lang: str) -> tuple[float, str] | N
 
 
 def left(survey: Any, response: Any, position: int, page_items: Sequence[Any], spec: Mapping[str, Any], lang: str,
-         now: datetime, forward: bool, device: str = "") -> None:
+         now: datetime | None, forward: bool, device: str = "") -> None:
     """The page at `position` is sent: count it once if it went forward for the first time. Never raises: the count
-    must not cost anyone a page."""
+    must not cost anyone a page. now: None for the present time."""
+    now = now or datetime.now(UTC).replace(tzinfo=None)
     layout = response.layout or {}
     on_screen = layout.get(SHOWN) or {}
     if SHOWN in layout:
@@ -94,14 +94,18 @@ def left(survey: Any, response: Any, position: int, page_items: Sequence[Any], s
         current_app.logger.warning("Duration not counted: %s", type(e).__name__)
 
 
+def _table() -> Any:
+    """The table of app.models.DurationCount, by name: an import of app.models would pull this module into the
+    runtime's import cycle (tests/platform/test_import_cycles.py)."""
+    return db.metadata.tables["duration_count"]
+
+
 def _add(survey_id: int, kind: str, device: str, cls: int) -> None:
     from contextlib import nullcontext
 
     from sqlalchemy.dialects import postgresql, sqlite
 
-    from app.models import DurationCount
-
-    t = DurationCount.__table__
+    t = _table()
     con = db.session.connection()
     # as researcher_activity.count: a savepoint on PostgreSQL, none on SQLite
     with nullcontext() if con.dialect.name == "sqlite" else con.begin_nested():
@@ -123,11 +127,10 @@ def _quantile(classes: Mapping[int, int], p: float) -> float:
 def table(min_n: int = 1) -> list[dict[str, Any]]:
     """Per kind of element and device, over all surveys: pages counted, surveys, median and quartiles of actual ÷
     estimated (class factors, so in steps of STEP), most pages first."""
-    from app.models import DurationCount
-
+    t = _table()
     groups: dict[tuple[str, str], dict[str, Any]] = {}
     for survey_id, kind, device, cls, n in db.session.execute(db.select(
-            DurationCount.survey_id, DurationCount.item_type, DurationCount.device, DurationCount.bucket, DurationCount.n)):
+            t.c.survey_id, t.c.item_type, t.c.device, t.c.bucket, t.c.n)):
         g = groups.setdefault((kind, device), {"type": kind, "device": device, "n": 0, "surveys": set(), "classes": {}})
         g["n"] += n
         g["surveys"].add(survey_id)

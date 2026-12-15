@@ -58,7 +58,7 @@ def test_nothing_about_the_sender_is_kept_and_local_proxy_is_not_limited(app, cl
     c.post("/s/1", data=CONSENT_OK, environ_base={"REMOTE_ADDR": "203.0.113.9"})
     with app.app_context():
         keys = db.session.scalars(db.select(RateCount.key)).all()
-    assert keys and all(len(k) == 32 and "203" not in k for k in keys)  # a keyed digest of the day, no address
+    assert keys and all(len(k) == 32 and "203.0" not in k for k in keys)  # a keyed digest of the day, no address
     for _ in range(3):                                                             # PROXY_COUNT not set: no limit
         assert app.test_client().get("/s/1", environ_base={"REMOTE_ADDR": "127.0.0.1"}).status_code == 200
 

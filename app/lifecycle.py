@@ -15,7 +15,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from app import storage, tool_downloads, tool_usage
 from app.extensions import db
 from app.lang import de_en
-from app.models import Response, Survey, utcnow
+from app.models import DurationCount, Response, Survey, utcnow
 
 DEFAULT_FIELD_DAYS = 30
 _DOOMED = "folders_to_remove"  # session.info: folders of deleted surveys, removed after the commit
@@ -553,7 +553,6 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
         BrowserReceipt,
         ConstructCitation,
         ContactEntry,
-        DurationCount,
         EditMark,
         EditStep,
         Feedback,

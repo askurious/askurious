@@ -4,7 +4,7 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, brand, kind_access
+from app import autosave, brand, duration_count, kind_access
 from app import groups as groups_mod
 from app.admin import base as admin
 from app.digits import is_whole
@@ -542,7 +542,7 @@ def database():
     from app.table_notes import note
 
     on_pg = db.engine.dialect.name == "postgresql"
-    from app import duration_count, notify
+    from app import notify
 
     return render_template("admin/database.html", slack_full=notify.full(), duration_counts=duration_count.table(),
                            slack_on=bool(current_app.config.get("SLACK_WEBHOOK_URL")), deployed=_deployed_at(), table_note=note, s=dbmove.status(fresh=request.method == "POST"), form=form, checked=checked, copied=copied,
