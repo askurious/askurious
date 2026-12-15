@@ -146,8 +146,9 @@ def message(items):
 
 def reset_by_org(user, org_name, by_name, now=None):
     """An admin of the organisation made a one-time link for the password of this account (its own request "Passwort
-    vergessen?", mail off; app/org_admin_page.py, link_way "request"): the person reads it after every sign-in for
-    RESET_DAYS, whoever used the link, so a link used by someone else does not go unseen (Ralf 2026-12-06). Whoever
+    vergessen?", mail off; formerly link_way "request" of app/org_admin.py, since 2026-12-15 no longer offered: links
+    to accounts with a password come only from the admins of the platform; notices already made still show): the
+    person reads it after every sign-in for RESET_DAYS, whoever used the link, so a link used by someone else does not go unseen (Ralf 2026-12-06). Whoever
     signed in with the link sees it too, but cannot take it away before the person sees it."""
     display = user.display if isinstance(user.display, dict) else {}
     at = (now or datetime.utcnow()).replace(microsecond=0).isoformat()

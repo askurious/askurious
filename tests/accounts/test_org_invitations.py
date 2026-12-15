@@ -82,3 +82,41 @@ def test_ids_added_in_the_administration_are_open_invitations_of_the_main_organi
     assert r.status_code == 302
     with app.app_context():
         assert db.session.get(SignInOrcid, CARL) is None
+
+
+def test_an_id_listed_for_the_main_organisation_is_not_taken_over(app, client):
+    """An iD on the sign-in list without an organisation has its home in the main organisation: an admin of another
+    organisation does not take it over, and noting it again sets what the earlier entry had (security review
+    2026-12-15)."""
+    org_id, _, other = _setup(app, client)
+    client.post("/admin/admit", data={"action": "add", "orcid": BEA, "note": "Hauptorganisation"})
+    with app.app_context():
+        row = db.session.get(SignInOrcid, BEA)
+        if row is None:  # the group already noted it: make it an entry of the main organisation
+            row = SignInOrcid(orcid=BEA, note="Hauptorganisation")
+            db.session.add(row)
+        row.org_id = None
+        db.session.commit()
+    page = other.post(f"/org/{org_id}/people", data={"action": "add", "orcid": BEA, "note": "Übernahme",
+                                                      "valid_mode": "type"}, follow_redirects=True).data.decode()
+    assert "schon für eine andere Organisation vorgemerkt" in page
+    with app.app_context():
+        assert db.session.get(SignInOrcid, BEA).org_id is None
+
+
+def test_noting_an_id_again_clears_the_earlier_type(app):
+    from app import signin
+    from app.models import AccountType
+
+    with app.app_context():
+        by = User(name="Admin")
+        db.session.add(by)
+        db.session.flush()
+        t = AccountType(name_de="Kurs")
+        db.session.add(t)
+        db.session.flush()
+        row = signin.note_for_org(CARL, None, "x", by, t, "30d")
+        assert row.account_type_id == t.id and row.valid_spec == "30d"
+        row = signin.note_for_org(CARL, None, "x", by)
+        assert row.account_type_id is None and row.valid_spec is None
+        db.session.rollback()

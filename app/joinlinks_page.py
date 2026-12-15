@@ -30,7 +30,7 @@ def _create_with_password(link, group):
         return None, error
     from app import orgs
 
-    if orgs.accounts_left(orgs.get(orgs.of(group))) == 0:  # the account's home would be the group's organisation
+    if orgs.accounts_left(orgs.get(orgs.of(group)), lock=True) == 0:  # the account's home would be the group's organisation
         return None, de_en("Diese Organisation hat keine freien Konten mehr. Bitte wenden Sie sich an die Leitung der "
                            "Gruppe.", "This organisation has no free accounts left. Please contact the lead of the "
                            "group.")

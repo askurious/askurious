@@ -38,8 +38,8 @@ def test_an_organisation_admin_gets_no_link_for_an_account_with_a_password_unask
     uid = _person(app, admin, org_id)  # has a password
     base = f"/org/{org_id}/people/{uid}"
     page = admin.get(base).data.decode()
-    # no open request "Passwort vergessen?" of the person: no link (with one, app/org_admin_page.py, link_way)
-    assert 'name="action" value="link"' not in page and "solange die Person" in page
+    # without mail no link for an account with a password: the site admins hand it out (app/org_admin.py, link_way)
+    assert 'name="action" value="link"' not in page and "nur über die Admins der Plattform" in page
     r = admin.post(base, data={"action": "link"})
     assert r.status_code == 302 and "/auth/password/" not in admin.get(base).data.decode()
     # with mail: the link goes to the account's address and is never shown

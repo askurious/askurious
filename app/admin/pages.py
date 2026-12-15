@@ -977,7 +977,7 @@ def new_link():
     org = org or orgs.get(orgs.default_id())
     if org is None or org.key == orgs.GUEST:
         abort(400)
-    if orgs.accounts_left(org) == 0:
+    if orgs.accounts_left(org, lock=True) == 0:
         return _refused("new-link", admin._full_org(org), "note")
     spec, _ = account_types.spec_from_form(request.form, t)
     link, problem = signup_links.create_for_one(

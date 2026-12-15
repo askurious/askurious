@@ -69,7 +69,7 @@ def _create_with_password(link, token):
     if error:
         return None, error
     org = orgs.get(link.org_id)
-    if orgs.accounts_left(org) == 0:
+    if orgs.accounts_left(org, lock=True) == 0:
         return None, signup_links._full()
     if mail.enabled():
         limits.allow_invite_try()  # each try counts: whoever holds the link cannot ask address after address
@@ -149,7 +149,7 @@ def _make_account(link, name, email, password_hash, confirmed):
     from app import account_types, accounts, auth, kind_access, notify, orgs, passwords, security_log
 
     org = orgs.get(link.org_id)
-    if orgs.accounts_left(org) == 0:
+    if orgs.accounts_left(org, lock=True) == 0:
         return None, signup_links._full()
     if not signup_links._take_use(link):
         db.session.rollback()

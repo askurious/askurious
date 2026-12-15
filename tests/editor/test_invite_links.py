@@ -246,3 +246,52 @@ def test_nobody_finds_an_account_by_an_address_it_typed_itself(app, client, surv
     with client:
         client.get("/")
         assert [r["name"] for r in search_people("echt@example.org", set())] == ["Prof. Echt"]
+
+
+def test_a_new_link_takes_the_renewer_as_inviter_and_their_rule(app, client, survey, monkeypatch):
+    """"Neuer Link" invites anew: the same rule as inviting holds for whoever asks for it, and the link carries that
+    person as its inviter (security review 2026-12-15)."""
+    page = client.post(f"/invite/links/survey/{survey}", data=_form([("Anna", "anna@example.org")])).data.decode()
+    (_link, old), = _links(page)
+    with app.app_context():
+        invite = db.session.scalar(db.select(MemberInvite))
+        invite_id, me = invite.id, invite.created_by_id
+        hash_before = invite.token_hash
+    monkeypatch.setattr(invites, "invite_refusal", lambda user, survey=None, group=None: "Nicht erlaubt.")
+    r = client.post(f"/invite/links/{invite_id}/renew", follow_redirects=True)
+    assert "Nicht erlaubt." in r.data.decode()
+    with app.app_context():
+        assert db.session.get(MemberInvite, invite_id).token_hash == hash_before  # no new link
+    with app.app_context():
+        other = User(name="Zweite Einladende")
+        db.session.add(other)
+        db.session.flush()
+        invite = db.session.get(MemberInvite, invite_id)
+        invites.new_token(invite, other)
+        assert invite.created_by_id == other.id != me
+
+
+def test_a_membership_past_its_end_gives_no_role_before_the_sweep(app, survey):
+    """access_until counts at once, not only when the hourly sweep (end_due) removes the row (security review
+    2026-12-15)."""
+    from app import access
+    from app.models import Survey
+
+    with app.app_context():
+        person = User(name="Befristet")
+        db.session.add(person)
+        db.session.flush()
+        member = SurveyMember(survey_id=survey, user_id=person.id, role="editor",
+                              access_until=utcnow() + timedelta(hours=1))
+        db.session.add(member)
+        db.session.commit()
+        s = db.session.get(Survey, survey)
+        assert access.own_role_of_user(person, s) == "editor"
+        assert survey in set(db.session.scalars(access.survey_ids(person, every_kind=True)))
+        member.access_until = utcnow() - timedelta(minutes=1)
+        db.session.commit()
+        db.session.expire_all()
+        s = db.session.get(Survey, survey)
+        assert access.own_role_of_user(person, s) is None and not s.can(person, "viewer")
+        assert survey not in set(db.session.scalars(access.survey_ids(person, every_kind=True)))
+        assert db.session.get(SurveyMember, member.id) is not None  # the row stays for the sweep

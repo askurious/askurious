@@ -126,8 +126,9 @@ def note_for_org(orcid, org_id, note, by, account_type=None, spec=None, kinds=No
         row = SignInOrcid(orcid=orcid, note=(note or "").strip()[:200], added_by_id=by.id)
         db.session.add(row)
     row.org_id = org_id
-    if account_type is not None:
-        row.account_type_id, row.valid_spec = account_type.id, spec
+    # always set, also to None: what an earlier entry of the iD had does not stay behind
+    row.account_type_id = account_type.id if account_type is not None else None
+    row.valid_spec = spec if account_type is not None else None
     row.kinds = kinds
     row.may_create = may_create
     return row

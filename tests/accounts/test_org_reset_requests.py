@@ -1,9 +1,6 @@
-"""Requests "Passwort vergessen?" without e-mail reach the admins of the person's organisation too (Ralf 2026-12-04):
-Verwaltung > Personen lists those of the accounts the admin manages, with the number on the tab, a one-time link and
-"Erledigt"; other organisations and accounts the admin does not manage stay with the site admins."""
-import re
-from datetime import datetime, timedelta
-
+"""Requests "Passwort vergessen?" without e-mail (Ralf 2026-12-04): Verwaltung > Personen lists only those the
+organisation's admin may answer; an account with a password gets its link from the site admins (2026-12-15), and other
+organisations and accounts the admin does not manage stay with the site admins as well."""
 from app import passwords
 from app.extensions import db
 from app.models import Organisation, OrganisationMember, User, UserLogin
@@ -29,60 +26,30 @@ def _requested(app):
         return db.session.scalar(db.select(UserLogin.reset_requested_at).filter_by(email=MAIL))
 
 
-def test_the_organisation_admin_sees_and_answers_a_request(app, client, monkeypatch):
+def test_a_request_of_an_account_with_a_password_goes_to_the_platform_admins(app, client, monkeypatch):
+    """Without mail an admin of the organisation hands an account that has a password no one-time link, also not to
+    its own request "Passwort vergessen?": the site admins answer it (security review 2026-12-15; before, #692 let the
+    organisation's admins answer it with a link)."""
     monkeypatch.setattr("app.notify.slack", lambda text, blocks=None: None)
     org_id, _ = _org_with_admin(app, client)
     admin = _as(app, OTHER, "Kollegin")
     uid = _person(app, admin, org_id)
-    page = admin.get(f"/org/{org_id}/people").data.decode()
-    assert 'id="passwort-anfragen"' not in page
     answer = app.test_client().post("/auth/forgot-password", data={"email": MAIL}, follow_redirects=True).data.decode()
-    assert "Admins Ihrer Organisation und der Plattform" in answer
+    assert "die Admins der Plattform Ihre Anfrage" in answer and "Admins Ihrer Organisation" not in answer
     assert _requested(app) is not None
     page = admin.get(f"/org/{org_id}/people").data.decode()
-    box = page.split('id="passwort-anfragen"')[1].split("</section>")[0]
-    # the account has a password and no mail goes out: a link only for this open request of the person
-    assert "Vergessliche Person" in box and MAIL in box and "Einmal-Link erzeugen" in box
-    assert 'title="Anfragen „Passwort vergessen?“">1</span>' in page                   # the number on the tab
-    assert 'href="#passwort-anfragen"' in page.split('id="personen"')[1]                  # the mark in the list
-    assert "angefragt am" in admin.get(f"/org/{org_id}/people/{uid}").data.decode()
-    # the site admins still see it
-    assert 'id="passwort-anfragen"' in client.get("/admin/people").data.decode()
-    # "Erledigt" closes it without a link and leads back to the list
-    r = admin.post(f"/org/{org_id}/people/{uid}", data={"action": "request_done", "back": "list"})
-    assert r.status_code == 302 and r.headers["Location"].endswith(f"/org/{org_id}/people")
-    assert _requested(app) is None
-    assert 'id="passwort-anfragen"' not in admin.get(f"/org/{org_id}/people").data.decode()
-    # no open request: no link for an account with a password
+    assert 'id="passwort-anfragen"' not in page                       # nothing the organisation's admin can answer
+    account = admin.get(f"/org/{org_id}/people/{uid}").data.decode()
+    assert "die Admins der Plattform beantworten die Anfrage" in account
+    assert 'name="action" value="link"' not in account and 'value="request_done"' not in account
     page = admin.post(f"/org/{org_id}/people/{uid}", data={"action": "link"}, follow_redirects=True).data.decode()
-    assert "/auth/password/" not in page and "solange die Person" in page
-    # asked again: the link appears once, answers the request, is logged and the person is told (Ralf 2026-12-06)
-    app.test_client().post("/auth/forgot-password", data={"email": MAIL})
+    assert "/auth/password/" not in page and "nur über die Admins der Plattform" in page
+    assert admin.post(f"/org/{org_id}/people/{uid}", data={"action": "request_done"}).status_code == 400
     assert _requested(app) is not None
-    page = admin.post(f"/org/{org_id}/people/{uid}", data={"action": "link"}, follow_redirects=True).data.decode()
-    assert "/auth/password/" in page and _requested(app) is None
-    # whoever uses the link sees the notice and cannot take it away: the next sign-in of the person shows it again
-    token = re.search(r"/auth/password/([A-Za-z0-9_.\-]+)", page).group(1)
-    used = app.test_client()
-    new = {"password": "noch ein ganz langer guter Satz", "repeat": "noch ein ganz langer guter Satz"}
-    used.post(f"/auth/password/{token}", data=new)
-    used.post("/terms/", data={"accept": "1"})                                           # a new account: the terms first
-    assert "einen Einmal-Link" in used.get("/dashboard/", follow_redirects=True).data.decode()
-    assert "einen Einmal-Link" not in used.get("/dashboard/", follow_redirects=True).data.decode()  # once a sign-in
-    person = app.test_client()
-    person.post("/auth/sign-in", data={"email": MAIL, "password": new["password"]})
-    assert "einen Einmal-Link" in person.get("/dashboard/", follow_redirects=True).data.decode()
-    from app import join_notices
-
-    with app.app_context():
-        person = db.session.get(User, uid)
-        text, mark = join_notices.reset_notice(person)
-        assert "Kollegin" in text and "einen Einmal-Link für dein Passwort erzeugt" in text
-        assert join_notices.reset_notice(person, shown=mark) == (None, mark)           # once per sign-in
-        assert join_notices.reset_notice(person)[0] == text                            # the next sign-in sees it again
-        later = datetime.utcnow() + timedelta(days=join_notices.RESET_DAYS + 1)
-        assert join_notices.reset_notice(person, now=later) == (None, None)             # after its days it goes
-        assert join_notices.RESET not in person.display
+    # the site admins see and answer it
+    assert 'id="passwort-anfragen"' in client.get("/admin/people").data.decode()
+    r = client.post(f"/org/{org_id}/people/{uid}", data={"action": "request_done", "back": "list"})
+    assert r.status_code == 302 and _requested(app) is None
 
 
 def test_no_request_of_an_account_the_admin_does_not_manage(app, client, monkeypatch):

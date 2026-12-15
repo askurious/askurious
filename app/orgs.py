@@ -303,17 +303,21 @@ def allowed_types(org):
     return account_types.all_types(hidden=False, org_id=org.id if org is not None else None)
 
 
-def accounts_left(org):
-    """How many more accounts may have their home here (None: no limit)."""
+def accounts_left(org, lock=False):
+    """How many more accounts may have their home here (None: no limit). lock: where a new account follows, on
+    PostgreSQL the organisation's row is held until the transaction ends, so two people signing up at the same moment
+    cannot both take the last place (SQLite writes one at a time anyway)."""
     if org is None or not org.max_accounts:
         return None
+    if lock and db.engine.dialect.name == "postgresql":
+        db.session.execute(db.select(Organisation.id).where(Organisation.id == org.id).with_for_update())
     return max(org.max_accounts - counts(org)["homes"], 0)
 
 
 def new_account_refused(person, org):
     """Whether a new account would go beyond the limit of `org`: `person` is the account or None for one that does not
     exist yet; an account past its first sign-in does not come as a new home."""
-    return (person is None or person.pending) and accounts_left(org) == 0
+    return (person is None or person.pending) and accounts_left(org, lock=True) == 0
 
 
 def home_is_full(orcid):
@@ -811,7 +815,7 @@ def move_refusal(user, org):
     if db.session.get(OrgDeletion, user.id) is not None:
         return de_en("Das Konto ist von einer Organisation zum Löschen vorgemerkt; erst die Vormerkung zurücknehmen.",
                      "The account is marked for deletion by an organisation; take the mark back first.")
-    if accounts_left(org) == 0:
+    if accounts_left(org, lock=True) == 0:
         return de_en("{o} hat ihre Höchstzahl an Konten erreicht.", "{o} has reached its maximum number of accounts.",
                      o=org.name)
     return None

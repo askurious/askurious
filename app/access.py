@@ -18,7 +18,7 @@ Organisations (app/orgs.py, konzept-abteilungen-2026-10-15.md) are a fence: a gr
 its own organisation; the personal entry is the one way across.
 """
 from app.extensions import db
-from app.models import Block, Item, Survey, SurveyGroup, SurveyMember, WorkGroupMember
+from app.models import Block, Item, Survey, SurveyGroup, SurveyMember, WorkGroupMember, utcnow
 
 GROUP_ROLES = ("viewer", "editor")  # what a group can have on a survey (never "admin")
 _RANK = {None: 0, "viewer": 1, "editor": 2, "admin": 3}
@@ -86,11 +86,24 @@ def role_of_user(user, survey, groups=None):
     return kind_access.cap(best, kind_access.level(user, survey.kind)) if best is not None else None
 
 
+def lapsed(member, now=None):
+    """Whether this membership's end (access_until, an invitation link with an end: app/invite_links.py) has passed.
+    The hourly sweep (invite_links.end_due) removes the row later; until then it gives no role."""
+    return member.access_until is not None and member.access_until <= (now or utcnow())
+
+
+def _current_member():
+    """The condition for membership rows whose end, if any, has not passed (as lapsed)."""
+    return db.or_(SurveyMember.access_until.is_(None), SurveyMember.access_until > utcnow())
+
+
 def own_role_of_user(user, survey, groups=None):
     """The role from the person's own entry and their groups, without what an example survey gives everyone."""
     if user is None or getattr(user, "id", None) is None:
         return None
     member = next((m for m in survey.members if m.user_id == user.id), None)
+    if member is not None and lapsed(member):
+        member = None  # a membership by a link with an end holds no longer than that end, before the sweep ends it
     best = member.role if member else None
     if survey.group_links and best != "admin":
         from app import orgs
@@ -146,7 +159,7 @@ def survey_ids(user, every_kind=False):
     from app import kind_access, orgs
     from app.models import WorkGroup
 
-    personal = db.select(SurveyMember.survey_id).filter(SurveyMember.user_id == user.id)
+    personal = db.select(SurveyMember.survey_id).filter(SurveyMember.user_id == user.id, _current_member())
     # by a group only within the survey's organisation (app/orgs.py, A8)
     by_group = (db.select(SurveyGroup.survey_id).join(Survey, Survey.id == SurveyGroup.survey_id)
                 .join(WorkGroup, WorkGroup.id == SurveyGroup.group_id)
