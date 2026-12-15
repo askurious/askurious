@@ -74,7 +74,8 @@ def new():
 @login_required
 def import_file():
     """New surveys from a file written by "Als Datei exportieren" (app/transfer.py, app/survey_files.py): a JSON
-    file or a ZIP of one or several surveys. The upload is put aside and a preview shows what it holds; its form
+    file or a ZIP of one or several surveys; or a questionnaire of another program (.lss, .qsf, .xml),
+    translated first (app/survey_import). The upload is put aside and a preview shows what it holds; its form
     names the titles (a survey that is already here needs one of its own, as duplicating) and, of several,
     which to read in. Each becomes a draft whose admin is whoever reads it in."""
     from app import survey_files, transfer
@@ -102,14 +103,16 @@ def import_file():
     elif upload is None or not upload.filename:
         flash(de_en("Bitte eine Befragungsdatei auswählen.", "Please choose a survey file."), "error")
         return redirect(wizard_web._import_back())
-    elif not upload.filename.lower().endswith((".json", ".zip")):
+    elif not upload.filename.lower().endswith((".json", ".zip", *survey_files.FOREIGN_ENDINGS)):
         # pre-test 2026-10-16: a questionnaire from Word could not be chosen, and nothing said why
-        flash(de_en("„{name}“ ist keine Befragungsdatei von Askurious. Eingelesen werden nur Dateien, die Askurious unter "
-                    "„Als Datei exportieren“ schreibt (.json oder .zip). Einen Fragebogen aus Word, PDF oder Excel liest "
-                    "Askurious nicht ein; seine Fragen lassen sich im Fragebogen anlegen.",
-                    "“{name}” is not an Askurious survey file. Only files that Askurious writes under “Export as file” "
-                    "(.json or .zip) can be read in. Askurious does not read a questionnaire from Word, PDF or Excel; "
-                    "its questions can be created in the questionnaire.", name=upload.filename[:80]), "error")
+        flash(de_en("„{name}“ ist keine Fragebogendatei, die Askurious einliest. Eingelesen werden Dateien, die Askurious "
+                    "unter „Als Datei exportieren“ schreibt (.json oder .zip), und Fragebögen als .lss, .qsf oder .xml "
+                    "(welche Programme sie schreiben, sagt das Handbuch). Einen Fragebogen aus Word, PDF oder Excel liest Askurious "
+                    "nicht ein; seine Fragen lassen sich im Fragebogen anlegen.",
+                    "“{name}” is not a questionnaire file Askurious reads in. Read in are files that Askurious writes "
+                    "under “Export as file” (.json or .zip) and questionnaires as .lss, .qsf or .xml (the handbook says "
+                    "which programs write them). Askurious does not read a questionnaire from Word, PDF or Excel; its "
+                    "questions can be created in the questionnaire.", name=upload.filename[:80]), "error")
         return redirect(wizard_web._import_back())
     else:
         raw = upload.read()
@@ -155,7 +158,8 @@ def _read_in(chosen, token, parts, rows):
     made, budget = [], transfer.Budget()  # the images of all surveys of the upload together (transfer._Files)
     for part, title in chosen:
         try:
-            made.append(transfer.create(part.load(), current_user, title, fetch=part.fetch, budget=budget))
+            made.append(transfer.create(part.load(), current_user, title, fetch=part.fetch, budget=budget,
+                                        origin=part.origin))
         except transfer.Refused as e:
             flash(de_en("„{title}“: {e}", "“{title}”: {e}", title=title or rows[parts.index(part)]['title'], e=e)
                   if len(parts) > 1 else str(e), "error")

@@ -10,6 +10,7 @@ Reading a ZIP is reading what a stranger wrote, as in transfer.py: nothing is un
 in it is a path, and every member is read with a bound, whatever its header says (a few kilobytes can unpack
 to gigabytes). Each survey is then checked and created by transfer.loads and transfer.create.
 """
+import copy
 import hashlib
 import io
 import re
@@ -24,8 +25,11 @@ from flask import current_app
 
 from app import brand, packages, storage, transfer
 from app.lang import current, de_en, english
+from app.survey_import import formats, langs, safe_xml
+from app.survey_import.builder import Unreadable
 from app.transfer import Refused, _dict, _dicts, _str
 
+FOREIGN_ENDINGS = formats.ENDINGS  # questionnaires of other programs (app/survey_import)
 JSON_NAME, FOLDER = packages.SURVEY, packages.FILES  # older ZIPs: befragung.json and dateien/ (packages.SURVEY_NAMES)
 
 
@@ -172,13 +176,17 @@ class Part:
     the preview one part after the other, for reading in one survey after the other, never all at once (a ZIP of
     a few kilobytes can hold dozens of files that each take a gigabyte once they are read)."""
 
-    def __init__(self, body, fetch=None, images=(0, 0)):
-        self.body, self.fetch = body, fetch
+    def __init__(self, body, fetch=None, images=(0, 0), origin=None):
+        self.body, self.fetch, self.origin = body, fetch, origin
         self.image_count, self.image_bytes = images
         self.inline = not images[0]  # no image files beside it: any images are in the file itself
 
     def load(self):
-        """The dict of the file (transfer.loads): a new one each time, for the caller to let go of."""
+        """The dict of the file (transfer.loads): a new one each time, for the caller to let go of. A questionnaire
+        of another program (origin, app/survey_import) is already translated: a copy of its survey file."""
+        if self.origin is not None:
+            self.image_count = self.image_bytes = 0
+            return copy.deepcopy(self.origin.data)
         data = transfer.loads(self.body)
         if self.inline:
             files = _dict(data.get("files"))
@@ -207,6 +215,8 @@ def read(raw):
     """[Part] of an upload, in the order of the ZIP's names; Refused if it holds no survey file or too much. All
     survey files of an upload together keep the limits of one: IMPORT_MAX_BYTES unpacked, transfer.MAX_STRUCTURE
     entries. Nothing is parsed here (Part.load)."""
+    if not is_zip(raw) and formats.detect(raw):
+        return _foreign(raw)
     if not is_zip(raw):
         if _structure(raw) > transfer.MAX_STRUCTURE:
             raise Refused(de_en("Die Datei enthält mehr Einträge, als eine Befragung haben kann.",
@@ -277,6 +287,23 @@ def read(raw):
                             "The ZIP file holds no survey file of Askurious (expected is a file from “Export as a "
                             "file”)."))
     return parts
+
+
+def _foreign(raw):
+    """[Part] of a questionnaire of another program (.lss, .qsf, SoSci Survey XML), translated into survey files of
+    Askurious (app/survey_import); Refused if it cannot be read."""
+    try:
+        translated = formats.translate(raw, langs.KNOWN)
+    except (Unreadable, safe_xml.Unsafe) as e:
+        raise Refused(str(e)) from None
+    except (TypeError, ValueError, LookupError, AttributeError, RecursionError) as e:  # a shape nobody thought of
+        current_app.logger.exception("questionnaire of another program could not be translated")
+        raise Refused(de_en("Die Datei lässt sich nicht einlesen: Sie enthält an einer Stelle einen Wert in einer Form, "
+                            "die dort nicht vorgesehen ist.", "The file cannot be read in: at one place it holds a value "
+                            "in a form not intended there.")) from e
+    if not translated:
+        raise Refused(de_en("Die Datei enthält keinen Fragebogen.", "The file holds no questionnaire."))
+    return [Part(None, origin=t) for t in translated]
 
 
 # --- the preview --------------------------------------------------------------------------------------
@@ -351,4 +378,6 @@ def summary(part, user):
         "logo": bool(_dict(look.get("logo"))), "look": bool(look),
         "params": len(_dicts(_dict(entry.get("panel")).get("params"))),
         "twin": twin, "suggested": transfer.suggested_title(title) if twin else title,
+        "source": part.origin.source if part.origin is not None else "",
+        "adapted": part.origin.adapted if part.origin is not None else [],
     }

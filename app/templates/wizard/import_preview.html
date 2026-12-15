@@ -18,6 +18,7 @@
     <h2>{{ row.title or de_en("Ohne Titel", "Untitled") }} <span class="hint">{{ de_en("Live-Abstimmung", "Live poll") if row.live else (de_en("Interviewleitfaden", "Interview guide") if row.interview else de_en("Befragung", "Survey")) }}{% if row.exported %}{{ de_en(", exportiert am {when}", ", exported on {when}", when=row.exported|localdt) }}{% endif %}</span></h2>
     {% if many %}<label class="check"><input type="checkbox" name="take-{{ n }}" value="1"{% if not form or form.get('take-' ~ n) %} checked{% endif %}> {{ de_en("Diese Befragung einlesen", "Read in this survey") }}</label>{% endif %}
     <dl class="file-facts">
+      {% if row.source %}<dt>{{ de_en("Herkunft", "Origin") }}</dt><dd>{{ de_en("{e}-Datei", "{e} file", e=row.source) }} <span class="muted small">{{ de_en("übersetzt in eine Befragung von Askurious", "translated into a survey of Askurious") }}</span></dd>{% endif %}
       {% if row.project %}<dt>{{ de_en("Projekt", "Project") }}</dt><dd>{{ row.project }}</dd>{% endif %}
       {% if row.languages %}<dt>{{ de_en("Sprachen", "Languages") }}</dt><dd>{{ row.languages|join(", ") }}</dd>{% endif %}
       <dt>{{ de_en("Fragebogen", "Questionnaire") }}</dt>
@@ -32,6 +33,15 @@
       <dd>{% if row.images %}{{ de_en("{n} Datei", "{n} file", n=row.images) if row.images == 1 else de_en("{n} Dateien", "{n} files", n=row.images) }}, {% if ui_language() == "en" %}{{ row.image_mb|fixed(1) }}{% else %}{{ row.image_mb|dec(1) }}{% endif %} MB{% else %}{{ de_en("keine", "none") }}{% endif %}</dd>
       {% if row.look %}<dt>{{ de_en("Erscheinungsbild", "Appearance") }}</dt><dd>{{ de_en("eigenes", "own") }}{% if row.logo %}{{ de_en(", mit Logo", ", with logo") }}{% endif %}</dd>{% endif %}
     </dl>
+    {% if row.adapted %}
+    {# what the translation of another program's questionnaire could not carry over exactly (app/survey_import) #}
+    <details>
+      <summary>{{ de_en("Angepasst: {n} Stelle", "Adapted: {n} place", n=row.adapted|length) if row.adapted|length == 1 else de_en("Angepasst: {n} Stellen", "Adapted: {n} places", n=row.adapted|length) }}</summary>
+      <p class="small flush">{{ de_en("Diese Stellen ließen sich nicht genau so übernehmen. Nach dem Einlesen stehen sie auch als Kommentar am Element oder an der Seite, in der Liste der Kommentare im Editor.", "These places could not be carried over exactly as they were. After reading in they also stand as a comment on the element or page, in the list of comments in the editor.") }}</p>
+      <ul class="small">{% for note in row.adapted[:300] %}<li>{{ note }}</li>{% endfor %}</ul>
+      {% if row.adapted|length > 300 %}<p class="small flush">{{ de_en("… und {n} weitere.", "… and {n} more.", n=row.adapted|length - 300) }}</p>{% endif %}
+    </details>
+    {% endif %}
     {% if row.twin and not errors.get(n) %}<p class="small flush">{{ de_en("Eine Befragung mit diesem Titel gibt es bei Ihnen schon. Das Einlesen läuft deshalb wie ein Duplizieren: Es entsteht eine neue, eigenständige Befragung mit eigenem Code, Link und eigenen Dateien, und sie braucht einen eigenen Titel. Die vorhandene bleibt unverändert.", "You already have a survey with this title. Reading in therefore works like duplicating: a new, separate survey with its own code, link and files is created, and it needs a title of its own. The existing one stays unchanged.") }}</p>{% endif %}
     {% if errors.get(n) %}<div class="flash flash-error" role="alert"><span>{{ errors[n] }}</span></div>{% endif %}
     <label><span class="label-title">{{ de_en("Titel der neuen Befragung", "Title of the new survey") }} <span class="hint">{{ de_en("für Teilnehmende sichtbar", "visible to participants") }}{% if row.twin %}{{ de_en("; muss sich von „{title}“ unterscheiden", "; must differ from “{title}”", title=row.twin.title) }}{% else %}{{ de_en("; leer: der Titel aus der Datei", "; empty: the title from the file") }}{% endif %}</span></span>

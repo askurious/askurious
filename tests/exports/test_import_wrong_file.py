@@ -6,7 +6,7 @@ import io
 def test_a_word_file_is_refused_with_a_reason(app, client):
     page = client.post("/surveys/new/import", data={"file": (io.BytesIO(b"PK\x03\x04word"), "Fragebogen.docx")},
                        content_type="multipart/form-data", follow_redirects=True).data.decode()
-    assert "„Fragebogen.docx“ ist keine Befragungsdatei von Askurious" in page and "Word, PDF oder Excel" in page
+    assert "„Fragebogen.docx“ ist keine Fragebogendatei, die Askurious einliest" in page and "Word, PDF oder Excel" in page
 
 
 def test_the_card_says_which_files_it_takes(app, client):

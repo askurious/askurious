@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE surveyProject SYSTEM "doctype.survey.dtd">
+<surveyProject version="2.4" program="oFb">
+<title>Lernen zu Hause</title>
+<description>Ein kleines Beispielprojekt.</description>
+<attributes.specific program="ofb"><attr id="language">ger</attr></attributes.specific>
+<section>
+<title>Allgemein</title>
+<attributes.specific program="ofb"><attr id="id">AL</attr></attributes.specific>
+<question>
+<class>select</class>
+<title>Lernen Sie **zu Hause**?</title>
+<explanation>Bitte //eine// Antwort wählen.</explanation>
+<residualOptions><li i="0">keine Angabe</li></residualOptions>
+<attributes.specific program="ofb"><attr id="id">1</attr><attr id="restrictions.answered">yes</attr></attributes.specific>
+<item><text>ja</text><attributes.specific program="ofb"><attr id="id">1</attr></attributes.specific></item>
+<item><text>nein</text><attributes.specific program="ofb"><attr id="id">2</attr></attributes.specific></item>
+</question>
+<question>
+<class>scale</class>
+<title>Wie sehr stimmen Sie zu?</title>
+<labels><li i="1">gar nicht</li><li i="5">völlig</li></labels>
+<attributes.specific program="ofb"><attr id="id">2</attr><attr id="scale.display">extrema</attr><attr id="scale.niveau">5</attr></attributes.specific>
+<item><text>Lernen macht Spaß</text><attributes.specific program="ofb"><attr id="id">1</attr></attributes.specific></item>
+<item><text>Ich lerne gern allein</text><attributes.specific program="ofb"><attr id="id">2</attr></attributes.specific></item>
+</question>
+<question>
+<class>checkbox</class>
+<title>Welche Hilfsmittel nutzen Sie?</title>
+<attributes.specific program="ofb"><attr id="id">3</attr></attributes.specific>
+<item><text>Bücher</text><attributes.specific program="ofb"><attr id="id">1</attr></attributes.specific></item>
+<item><text>Videos</text><attributes.specific program="ofb"><attr id="id">2</attr></attributes.specific></item>
+</question>
+<question>
+<class>text</class>
+<title>Wie viele Stunden lernen Sie pro Woche?</title>
+<attributes.specific program="ofb"><attr id="id">4</attr></attributes.specific>
+<item><text></text><attributes.specific program="ofb"><attr id="id">1</attr><attr id="restrictions.charset">number</attr></attributes.specific></item>
+</question>
+<question>
+<class>random</class>
+<description>Gruppe</description>
+<attributes.specific program="ofb"><attr id="id">5</attr><attr id="data">1 Kontrolle
+2 Treatment</attr></attributes.specific>
+</question>
+<question>
+<class>TextContent</class>
+<lead>Text für die Kontrollgruppe.</lead>
+<attributes.specific program="ofb"><attr id="id">6</attr></attributes.specific>
+</question>
+<question>
+<class>TextContent</class>
+<lead>Text für die Treatmentgruppe.</lead>
+<attributes.specific program="ofb"><attr id="id">7</attr></attributes.specific>
+</question>
+</section>
+<textelement><type>text</type><content><![CDATA[<p>Willkommen! <b>Danke</b> fürs Mitmachen.</p>]]></content><label>begruessung</label></textelement>
+<questionnaire>
+<title>base</title>
+<attributes.specific program="ofb">
+<attr id="goodbye">Vielen Dank für Ihre Teilnahme!</attr>
+<attr id="content"><![CDATA[<?xml version="1.0"?>
+<questionnaire>
+<page ident="start" intID="1"><text id="begruessung"/></page>
+<page ident="frage1" intID="2"><question id="AL01"/><php><![CDATA[if (value('AL01') == 2) {
+  goToPage('ende');
+}]]]]><![CDATA[></php></page>
+<page ident="frage2" intID="3"><question id="AL02"/><question id="AL03"/><php><![CDATA[if (value('AL03_02') == 2) {
+  question('AL04');
+}
+debug('AL03');
+$x = mt_rand(1, 3);]]]]><![CDATA[></php></page>
+<page ident="zufall" intID="4"><question id="AL05"/><php><![CDATA[if (value('AL05') == 1) {
+  question('AL06');
+} else {
+  question('AL07');
+}]]]]><![CDATA[></php></page>
+<page ident="ende" intID="5"></page>
+</questionnaire>]]></attr>
+</attributes.specific>
+</questionnaire>
+</surveyProject>
