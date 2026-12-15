@@ -1,0 +1,33 @@
+{# Missing values of the pool (app/missing_overview.py) on the page "Qualitätssicherung". Needs: patterns.missing. #}
+{% from "_macros.html" import num %}
+{% from "_sources.html" import cite %}
+{% from "_learn.html" import term %}
+{% set m = patterns.missing %}
+<section class="panel" id="fehlende-werte"><details class="res-fold">
+  <summary><h2>{{ de_en("Fehlende Werte", "Missing values") }} <span class="hint">{{ de_en("nur gezeigte Fragen: was ein Filter übersprang, fehlt nicht", "only questions shown: what a filter skipped is not missing") }}</span></h2></summary>
+  {% if m.questions %}
+  <p>{{ de_en("{n} Teilnahmen, davon ohne fehlende Antwort: {k}.", "{n} participations, without a missing answer: {k}.", n=m.persons, k=m.complete) }}</p>
+  <div class="res-scroll">
+  <table class="res-table">
+    <thead><tr><th>{{ de_en("Frage", "Question") }}</th><th>{{ de_en("gezeigt", "shown") }}</th><th>{{ de_en("fehlend", "missing") }}</th><th>{{ de_en("Anteil", "Share") }}</th></tr></thead>
+    <tbody>
+    {% for q in m.questions %}<tr><td><code>{{ q.code }}</code></td><td>{{ q.shown }}</td><td>{{ q.missing }}</td><td>{% if q.share is none %}<span class="muted">–</span>{% else %}{{ q.share|percent }}{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if m.patterns %}
+  <h3>{{ de_en("Häufigste Muster", "Most frequent patterns") }}</h3>
+  <ul class="criteria">{% for pat in m.patterns %}<li>{{ pat.codes|join(", ") }}: {{ pat.n }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if m.rest %}<p class="muted small">{{ de_en("Weitere Muster mit weniger als 5 Teilnahmen: {k}.", "Further patterns with fewer than 5 participations: {k}.", k=m.rest) }}</p>{% endif %}
+  <p>{{ term("mcar") }}
+  {% if m.sentence %}<code data-copy-text title="{{ de_en('Für den Bericht: zum Kopieren klicken', 'For the report: click to copy') }}">{{ m.sentence }}</code> {{ cite(m.sources) }}
+  {% elif m.little_note == "few" %}{{ de_en("Littles MCAR-Test: weniger als zwei metrische Fragen, die allen gezeigt wurden.", "Little’s MCAR test: fewer than two metric questions shown to everyone.") }}
+  {% elif m.little_note == "many" %}{{ de_en("Littles MCAR-Test: mehr als 40 metrische Variablen, nicht gerechnet.", "Little’s MCAR test: more than 40 metric variables, not computed.") }}
+  {% elif m.little_note == "none" %}{{ de_en("Littles MCAR-Test: In den metrischen Fragen fehlt nichts.", "Little’s MCAR test: nothing is missing in the metric questions.") }}
+  {% else %}{{ de_en("Littles MCAR-Test: mit diesen Daten nicht berechenbar (zu wenige Werte oder keine Streuung).", "Little’s MCAR test: cannot be computed with these data (too few values or no variation).") }}{% endif %}</p>
+  {% if m.variables >= 2 %}<p class="muted small">{{ de_en("Über die {k} metrischen Variablen, die allen gezeigt wurden (Zahlen und Aussagen metrischer Likert-Fragen); Mittelwerte und Kovarianzen aus dem EM-Algorithmus. Es wird nichts ergänzt.", "Over the {k} metric variables shown to everyone (numbers and statements of metric Likert questions); means and covariances from the EM algorithm. Nothing is imputed.", k=m.variables) }}</p>{% endif %}
+  {% else %}
+  <p class="muted">{{ de_en("Keine gezeigten Fragen im Datenpool.", "No questions shown in the data pool.") }}</p>
+  {% endif %}
+</details></section>

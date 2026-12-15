@@ -40,6 +40,8 @@
 
 {% with mark_form="quality-form", mark_edit=can_edit %}{% include "surveys/_patterns.html" %}{% endwith %}
 
+{% if patterns.missing %}{% include "surveys/_missing.html" %}{% endif %}
+
 {# what quality assurance leaves out, as the sentence for the methods section (app/methods_text.py); drawn anew after a save #}
 {% if patterns.n %}
 <section class="panel" id="methodenteil">

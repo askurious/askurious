@@ -86,7 +86,7 @@ import math
 import statistics
 import threading
 
-from app import careless, units
+from app import careless, missing_overview, units
 from app.cva_design import GREEN_SRINIVASAN  # the fit per person of a ratings-based conjoint
 from app.digits import is_whole
 from app.lang import de_en, english
@@ -1035,9 +1035,15 @@ def values(survey, response, ctx, detail=False):
     shows["same"] = shows["same"] or notable("qc_text_near", out.get("qc_text_near"))
     out["qc_flags"] = sum(shows[key] for key in ctx["rules"]["flags"])
     if detail:
+        out["_missing"] = missing_keys(questions, answers)  # for the overview of missing values (app/missing_overview.py)
         out["_notable"] = {"qc_straight": shows["straight"], "qc_missing": shows["missing"], "qc_mahal": shows["mahal"],
                            "qc_synonym": shows["synonym"]}
     return out
+
+
+def missing_keys(questions, answers):
+    """[(item id, answer key, left out)] of the questions shown to a participation (shown()), in their order."""
+    return [(item.id, key, bool(left_out(item, answers.get(key)))) for item, key in questions]
 
 
 def pooled_values(response, ctx, out):
@@ -1102,6 +1108,9 @@ def _memo(name):
     return g.setdefault(name, {}) if has_request_context() else {}
 
 
+VALUES_VERSION = 2  # of what values() gives: 2 with "_missing" (overview of missing values, 2026-12-15)
+
+
 def memo_key(survey, ctx):
     """A hash of what the values of a participation rest on besides the participation itself: the survey and its
     whole questionnaire as the results fingerprint reads them (results_store.questionnaire: settings, flow, blocks,
@@ -1112,7 +1121,7 @@ def memo_key(survey, ctx):
 
         from app import results_store
 
-        basis = [sorted(ctx["items"]), ctx["rules"], ctx["tempo"], ctx["tempo_cond"], ctx["ai_bait"], ctx["inputs"],
+        basis = [VALUES_VERSION, sorted(ctx["items"]), ctx["rules"], ctx["tempo"], ctx["tempo_cond"], ctx["ai_bait"], ctx["inputs"],
                  results_store.questionnaire(survey)]
         ctx["memo"] = hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()
     return ctx["memo"]
@@ -1620,6 +1629,33 @@ MEDIA_RULES = {
 }
 
 
+# Little's test of the overview of missing values (app/missing_overview.py) as a sentence for the report
+def _little_p(p, lang):
+    sep = "," if lang == "de" else "."
+    if p < 0.001:
+        return f"p < {sep}001"
+    text = units.fixed(p, units.p_places(p))
+    return "p = " + (sep + text[2:] if text.startswith("0.") else text.replace(".", sep))
+
+
+def little_sentence(found):
+    """Little's test in APA style, in the language of the page, with what it means; "" without a result."""
+    if not found:
+        return ""
+    lang = "en" if english() else "de"
+    stat = (f"χ²({int(found['df'])}, N = {units.number(found['n'], 0, lang)}) = "
+            f"{units.decimal_text(found['chi2'], 2, lang=lang)}, {_little_p(found['p'], lang)}")
+    if found["p"] < 0.05:
+        return de_en("Littles MCAR-Test: {stat}. Die Werte fehlen nicht völlig zufällig: Wer etwas auslässt, "
+                     "unterscheidet sich in den übrigen Antworten; Auswertungen nur der vollständigen Fälle können "
+                     "verzerrt sein.", "Little’s MCAR test: {stat}. The values are not missing completely at random: "
+                     "who leaves something out differs in the other answers; analyses of the complete cases only may "
+                     "be biased.", stat=stat)
+    return de_en("Littles MCAR-Test: {stat}. Kein Hinweis darauf, dass die Werte nicht völlig zufällig fehlen; "
+                 "bewiesen ist das damit nicht.", "Little’s MCAR test: {stat}. No sign that the values are not missing "
+                 "completely at random; this does not prove it.", stat=stat)
+
+
 CARELESS_RULES = ("qc_mahal", "qc_synonym")
 
 
@@ -1743,7 +1779,9 @@ def summary(survey, sources=("real",), include_incomplete=False, responses=None)
                      "rule": de_en("die Person hat selbst angegeben, dass ihre Antworten nicht ausgewertet werden sollten",
                                    "the person stated that their answers should not be analysed"),
                      "sources": SOURCES["self"], "own_limit": False})
-    return {"n": len(per_person), "rows": rows, "matrix": ctx["matrix"], "rules": ctx["rules"], "flags": available(ctx),
+    missing = missing_overview.build(items, responses, per_person, scale_units)
+    missing["sentence"] = little_sentence(missing["little"])
+    return {"n": len(per_person), "rows": rows, "matrix": ctx["matrix"], "missing": missing, "rules": ctx["rules"], "flags": available(ctx),
             "own_limit": de_en(OWN_LIMIT, OWN_LIMIT_EN),
             # every source of the page, by what it belongs to (one fold on the page)
             "sources": [(de_en("Speeder: Relative Speed Index, je Seite Median der Seite ÷ eigene Zeit (höchstens 3), gemittelt "
