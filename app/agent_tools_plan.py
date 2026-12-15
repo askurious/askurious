@@ -19,12 +19,25 @@ app/api/tools_page.py makes its request of /api/v1 from it: the same function, t
 - Changing (E3 to E5): update_study_plan, add_hypothesis, update_hypothesis and delete_hypothesis change the plan of a
   draft, only what is given, through the rules of study_plan.clean; each is one undo step (part "plan" of app/undo.py)
   and may stand in apply_changes. There is no tool of its own for the sample target (E6): it is sample.target.
+- Results (E7): get_hypothesis_results gives the results of the hypotheses as the results page tests them
+  (api_queries.hypothesis_results), with the rule of small numbers; answer labels of a licensed instrument go to an AI
+  model only by their codes.
 """
 import secrets
 
 from flask import current_app
 
-from app import api_queries, constructs, design_layout, edit_guard, limits, prereg, sample_model, study_plan, undo
+from app import (
+    api_queries,
+    constructs,
+    design_layout,
+    edit_guard,
+    limits,
+    prereg,
+    sample_model,
+    study_plan,
+    undo,
+)
 from app.agent_tools import (
     ARR,
     BOOL,
@@ -542,6 +555,43 @@ def delete_hypothesis(agent, args):
     return _plan_answer(survey, messages, id=args["hid"], deleted=True)
 
 
+# --- the results of the hypotheses (E7) --------------------------------------------------------------------------------
+
+
+def _withheld(survey, h):
+    """Whether one of the variables of a hypothesis is an element whose wording goes to an AI model only by name."""
+    things = [study_plan.element_of(survey, h.get(k)) for k in ROLE_KEYS if h.get(k)]
+    return any(t is not None and not isinstance(t, dict) and constructs.wording_withheld(t) for t in things)
+
+
+def _by_name(entry):
+    """A result whose answer labels stay out: the groups by their answer codes, without the notes that name them."""
+    return {**entry, "groups": [{**g, "label": g["code"]} for g in entry["groups"]], "notes": [],
+            "sentence": entry["sentence"] if entry["method"] != "describe" else ""}
+
+
+@tool("get_hypothesis_results", "Read the results of the hypotheses of the research plan, as the results page shows "
+      "them for the survey's saved data pool (what quality assurance marks left out): per hypothesis the verdict "
+      "(supported, not_supported, opposite, open, described), the method, n, p and Holm's adjusted p (where the plan "
+      "corrects), the effect, the Bayes factor BF10, the equivalence test (TOST), the groups compared and the sentence "
+      "in APA style; explorative=true for one added after the start. Groups under 5 participations come as \"< 5\" "
+      "without their figures, a hypothesis tested on fewer than 5 without any. Hypotheses of the structural equation "
+      "model are estimated on the results page: get_model_estimates. computed=false: a large survey is evaluated in "
+      "the background (job: waiting, running; failed: try again later); call again after retry_after seconds. Needs "
+      "the scope data:read and the role Edit.",
+      {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", untrusted=True, scope="data:read", editor=True,
+      title=("Ergebnisse der Hypothesen", "Hypothesis results"),
+      rest=("GET", "/surveys/<sid:survey_id>/results/hypotheses"))
+def get_hypothesis_results(agent, args):
+    survey = plan_survey(agent, args["survey_id"], "editor")
+    found = api_queries.hypothesis_results(survey)
+    if agent.door == "mcp":
+        plan = study_plan.plan_of(survey)["hypotheses"]
+        withheld = {h.get("id") for h in plan if _withheld(survey, h)}
+        found["hypotheses"] = [_by_name(e) if e["id"] in withheld else e for e in found["hypotheses"]]
+    return found
+
+
 SIMULATION = _kinds("object", "null")
 OUTPUTS = {
     "get_study_plan": answer({"survey_id": INT, "status": STR, "editable": BOOL, "version": STR,
@@ -555,6 +605,9 @@ OUTPUTS = {
     "add_hypothesis": answer({"survey_id": INT, "id": STR, "number": INT, "hypotheses": INT}, {"messages": ARR}),
     "update_hypothesis": answer({"survey_id": INT, "id": STR, "number": INT, "hypotheses": INT}, {"messages": ARR}),
     "delete_hypothesis": answer({"survey_id": INT, "id": STR, "deleted": BOOL, "hypotheses": INT}, {"messages": ARR}),
+    "get_hypothesis_results": answer({"survey_id": INT, "holm": BOOL, "alpha": _kinds("number"), "computed": BOOL,
+                                      "computed_at": _kinds("string", "null"), "hypotheses": ARR},
+                                     {"job": STR, "retry_after": _kinds("integer", "null")}),
 }
 for _name, _schema in OUTPUTS.items():
     TOOLS[_name].output = with_controls(TOOLS[_name], _schema)

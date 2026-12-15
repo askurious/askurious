@@ -56,7 +56,8 @@ def test_prompts_in_the_persons_language(app, client, survey):
     _, token = _create(client, scope="read")
     api = app.test_client()
     names = {p["name"] for p in _result(_rpc(api, token, "prompts/list"))["prompts"]}
-    assert names == {"check_questionnaire", "translate_survey", "guide_from_question", "summarise_results"}
+    assert names == {"check_questionnaire", "translate_survey", "guide_from_question", "summarise_results",
+                     "plan_from_question"}
     got = _result(_modern(api, token, "prompts/get", {"name": "check_questionnaire", "arguments": {"survey_id": "1"}},
                           name="check_questionnaire"))
     text = got["messages"][0]["content"]["text"]

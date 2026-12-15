@@ -99,7 +99,7 @@ def test_resources_prompts_and_instructions_follow_the_choice(app, client, surve
     r = _rpc(api, token, "prompts/get", {"name": "translate_survey", "arguments": {"survey_id": "1", "lang": "en"}},
              path="/mcp?tools=read")
     assert r.get_json()["error"]["code"] == -32602
-    assert len(_rpc(api, token, "prompts/list").get_json()["result"]["prompts"]) == 4
+    assert len(_rpc(api, token, "prompts/list").get_json()["result"]["prompts"]) == 5
     init = _rpc(api, token, "initialize", {"protocolVersion": "2025-11-25", "capabilities": {},
                                            "clientInfo": {"name": "t", "version": "1"}}, path="/mcp?tools=read,test")
     text = init.get_json()["result"]["instructions"]

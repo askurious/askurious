@@ -9,6 +9,9 @@ instruments without a general publication permission (constructs.NOT_SHARED) and
 Never in an answer: contact data of participants, IP addresses, keys, tokens, deletion codes, the people of an
 interviewer link. Answers are the data set the export page gives (its columns and rows), counts, and the files of the
 export buttons."""
+import hashlib
+import json
+import re
 from datetime import date, datetime, timedelta
 
 from flask import current_app
@@ -22,10 +25,13 @@ from app import (
     crosstab_book,
     edit_guard,
     export,
+    hypotheses,
+    lang,
     maxdiff_hb,
     quality,
     results_store,
     results_tables,
+    study_plan,
 )
 from app import results as res
 from app.extensions import db
@@ -286,7 +292,7 @@ SUMMARY_RETRY_MINUTES = 10
 SUMMARY_POLL_SECONDS = 10  # what an answer suggests to wait before asking again
 
 
-def _summary_pool(survey):
+def summary_pool(survey):
     """The saved data pool of the results page for the summary, and the key its kept results go under."""
     pool = {**stored_pool(survey, drop=True), "speed_real": True, "weighted": False}
     return pool, results_store.fingerprint(survey, pool)
@@ -294,7 +300,7 @@ def _summary_pool(survey):
 
 def compute_summary(survey):
     """Compute the results of the saved data pool and keep them; returns (data, computed_at)."""
-    pool, key = _summary_pool(survey)
+    pool, key = summary_pool(survey)
     data = res.compute(survey, pool["sources"], pool["all"], pool["drop"], pool["speeder"], pool["speed_real"])
     results_store.save(survey, key, data, pool, basis=key)
     return data, utcnow()
@@ -333,15 +339,19 @@ def ask_summary(survey):
     return last.state if last is not None else BackgroundJob.WAITING
 
 
+def pool_size(survey, pool):
+    """How many participations of the data pool's sources a survey has (previews left out)."""
+    return sum(n for (source, preview, _status), n in survey.tally().items()
+               if (source or "real") in pool["sources"] and not preview)
+
+
 def kept_summary(survey):
     """(kept results as (data, computed_at), None) once there are some, else (None, state of the job)."""
-    pool, key = _summary_pool(survey)
+    pool, key = summary_pool(survey)
     kept = results_store.load(survey, key, pool)
     if kept is not None:
         return kept, BackgroundJob.DONE
-    size = sum(n for (source, preview, _status), n in survey.tally().items()
-               if (source or "real") in pool["sources"] and not preview)
-    if size < int(current_app.config.get("REPORT_JOB_THRESHOLD", 5000)):
+    if pool_size(survey, pool) < int(current_app.config.get("REPORT_JOB_THRESHOLD", 5000)):
         return compute_summary(survey), BackgroundJob.DONE
     state = ask_summary(survey)
     kept = results_store.load(survey, key, pool) if state == BackgroundJob.DONE else None
@@ -368,6 +378,150 @@ def results_summary(survey, for_ai=False):
                       "level": entry.get("level"),
                       "columns": [_result_column(c, withheld) for c in entry.get("columns", [])]})
     return {"computed": True, "computed_at": when(computed_at), "items": items}
+
+
+# --- the results of the hypotheses (concept "Studienplan über API und MCP", E7) -------------------------------------
+# Per hypothesis of the study plan the verdict, the method, p (and Holm's adjusted p), the effect, the Bayes factor, the
+# equivalence test and the sentence in APA style, as the results page shows them (hypotheses.evaluate), on the
+# survey's saved data pool with what quality assurance marks left out (as get_results). The rule of small numbers holds
+# as everywhere: a group under MIN_CELL comes as "< 5" without its mean or median (also where a note names it), and a
+# hypothesis tested on fewer than MIN_CELL participations comes without figures. A survey below REPORT_JOB_THRESHOLD
+# participations is computed within the call; a larger one as background work (kind HYPOTHESES_JOB, one per survey and
+# language, as kept_summary above): until it is done the answer says computed false with the state of the job. The job
+# names the survey and the language (ref), nothing else, and builds the sentences in that language.
+
+HYPOTHESES_JOB = "hypothesis_results"
+HYPOTHESES_KEPT = "hypagent"  # the file of the kept results (results_store; "-en" for English, as every kept file)
+HYPOTHESES_RETRY_MINUTES = 10
+HYPOTHESES_POLL_SECONDS = 10
+HYPOTHESIS_VERDICTS = {"unterstützt": "supported", "nicht unterstützt": "not_supported", "Gegenteil": "opposite",
+                       "offen": "open", "beschrieben": "described"}
+TAG = re.compile(r"<[^>]+>")
+# a count under MIN_CELL in a note ("„B“: 3 Personen", hypotheses.small_groups_note): as "< 5" there too
+FEW = re.compile(r"(?<![\d.,])[1-4] (Personen|Person|people|person)\b")
+FEW_WORDS = {"Personen": "Personen", "Person": "Personen", "people": "people", "person": "people"}
+
+
+def _hypotheses_key(survey, pool):
+    """The fingerprint of the data pool plus the plan, the version of a result and the language of the sentences."""
+    plan = hashlib.sha256(json.dumps([survey.study_plan or {}, hypotheses.VERSION, lang.current()], sort_keys=True,
+                                     default=str).encode()).hexdigest()[:16]
+    return f"{results_store.fingerprint(survey, pool)}:{plan}"
+
+
+def compute_hypotheses(survey):
+    """Evaluate the hypotheses on the saved data pool and keep them; returns (results, computed at)."""
+    pool, basis = summary_pool(survey)
+    key = _hypotheses_key(survey, pool)
+    table = compare.table_of(survey, {**pool, "drop": False})
+    rows = table.keep(lambda r: r.get("qc_marked") != 1) if pool["drop"] else table
+    found = hypotheses.evaluate(survey, rows, lang.current())
+    results_store.save(survey, key, found, pool, name=HYPOTHESES_KEPT, basis=lambda: _hypotheses_key(survey, pool))
+    return found, utcnow()
+
+
+def _hypotheses_job(job):
+    """The work of the container "jobs", in the language the call asked in (job.ref)."""
+    with current_app.test_request_context(headers={"Accept-Language": job.ref or lang.STANDARD}):
+        survey = db.session.get(Survey, job.survey_id)
+        if survey is not None:
+            compute_hypotheses(survey)
+
+
+background_jobs.register(HYPOTHESES_JOB, _hypotheses_job, stale=3600)
+
+
+def _last_hypotheses_job(survey):
+    return db.session.scalar(db.select(BackgroundJob).where(BackgroundJob.kind == HYPOTHESES_JOB, BackgroundJob.survey_id == survey.id,
+                                                            BackgroundJob.ref == lang.current())
+                             .order_by(BackgroundJob.id.desc()).limit(1))
+
+
+def _ask_hypotheses(survey):
+    """Make sure the hypotheses are being evaluated: the state of the job ("waiting", "running", "failed", "done")."""
+    last = _last_hypotheses_job(survey)
+    if last is not None and last.state in (BackgroundJob.WAITING, BackgroundJob.RUNNING):
+        return last.state
+    if last is not None and last.state == BackgroundJob.FAILED and last.finished_at is not None \
+            and last.finished_at > utcnow() - timedelta(minutes=HYPOTHESES_RETRY_MINUTES):
+        return BackgroundJob.FAILED
+    background_jobs.enqueue(HYPOTHESES_JOB, survey_id=survey.id, ref=lang.current())
+    if not background_jobs.queued():
+        return BackgroundJob.DONE
+    last = _last_hypotheses_job(survey)
+    return last.state if last is not None else BackgroundJob.WAITING
+
+
+def kept_hypotheses(survey):
+    """(results, computed at) once they are there, else (None, state of the job)."""
+    pool, _basis = summary_pool(survey)
+    found = results_store.load(survey, _hypotheses_key(survey, pool), pool, name=HYPOTHESES_KEPT)
+    if found is not None:
+        return found, BackgroundJob.DONE
+    if pool_size(survey, pool) < int(current_app.config.get("REPORT_JOB_THRESHOLD", 5000)):
+        return compute_hypotheses(survey), BackgroundJob.DONE
+    state = _ask_hypotheses(survey)
+    found = results_store.load(survey, _hypotheses_key(survey, pool), pool, name=HYPOTHESES_KEPT) if state == BackgroundJob.DONE else None
+    return found, state
+
+
+def _plain_text(text):
+    return TAG.sub("", str(text or "")).strip()
+
+
+def _hypothesis_note(text):
+    return FEW.sub(lambda m: f"< {MIN_CELL} {FEW_WORDS[m.group(1)]}", _plain_text(text))
+
+
+def _rounded(value, digits=4):
+    return None if value is None else round(float(value), digits)
+
+
+def _hypothesis_group(g):
+    small = 0 < g["n"] < MIN_CELL
+    return {"code": str(g.get("code")), "label": _plain_text(g.get("label")), "n": small_cell(g["n"]),
+            "mean": None if small else _rounded(g.get("mean")), "median": None if small else _rounded(g.get("median"))}
+
+
+def _test_figures(r):
+    """What a test gives: p, Holm's p, the effect, the Bayes factor, the equivalence test and the sentence."""
+    effect = r.get("effect")
+    tost = r.get("tost") or None
+    bayes = r.get("bayes") or None
+    return {"p": _rounded(r.get("p"), 6), "p_holm": _rounded(r.get("p_holm"), 6),
+            "effect": {"measure": effect[0], "value": _rounded(effect[1])} if effect and effect[1] is not None else None,
+            "bf10": _rounded(bayes.get("bf10")) if bayes else None,
+            "tost": {"p": _rounded(tost.get("p"), 6), "equivalent": bool(tost.get("equivalent")),
+                     "bound": _rounded(tost.get("bound")), "sentence": _plain_text(tost.get("sentence"))} if tost else None,
+            "sentence": _plain_text(r.get("sentence")) + (", " + _plain_text(r["p_holm_text"]) if r.get("p_holm_text") else "")}
+
+
+def hypothesis_entry(number, h, r):
+    """One hypothesis of the answer; under MIN_CELL participations without figures."""
+    n = r.get("n")
+    few = isinstance(n, int) and n < MIN_CELL
+    out = {"number": number, "id": h.get("id"), "text": h.get("text"), "kind": r.get("kind"),
+           "direction": r.get("direction") or "", "explorative": bool(r.get("explorative")),
+           "method": r.get("tested") or r.get("analysis") or "", "verdict": HYPOTHESIS_VERDICTS.get(r.get("verdict"), "open"),
+           "n": small_cell(n) if isinstance(n, int) else None,
+           "groups": [] if few else [_hypothesis_group(g) for g in r.get("groups") or []],
+           "notes": [_hypothesis_note(note) for note in r.get("notes") or []]}
+    empty = {"p": None, "p_holm": None, "effect": None, "bf10": None, "tost": None, "sentence": ""}
+    return {**out, **(empty if few else _test_figures(r))}
+
+
+def hypothesis_results(survey):
+    """{"computed", "computed_at", "holm", "alpha", "hypotheses"} or, while a large survey is evaluated in the
+    background, computed false with "job" and "retry_after"."""
+    plan = study_plan.plan_of(survey)
+    base = {"survey_id": survey.id, "holm": bool(plan.get("holm")), "alpha": hypotheses.ALPHA}
+    found, state = kept_hypotheses(survey)
+    if found is None:
+        return {**base, "computed": False, "computed_at": None, "hypotheses": [], "job": state,
+                "retry_after": HYPOTHESES_POLL_SECONDS if state != BackgroundJob.FAILED else None}
+    results, at = found
+    return {**base, "computed": True, "computed_at": when(at),
+            "hypotheses": [hypothesis_entry(n, h, r) for n, (h, r) in enumerate(zip(plan["hypotheses"], results, strict=False), 1)]}
 
 
 # --- cross tables with significance letters (decision E4.11) -----------------------------------------------------
@@ -423,7 +577,7 @@ def crosstabs_of(survey, keys, level=None, for_ai=False):
     keys = [k for k in keys or [] if k][:results_tables.CROSSTAB_VARS]
     if not keys:
         return {"computed": True, "computed_at": when(computed_at), **empty}
-    pool = _summary_pool(survey)[0]
+    pool = summary_pool(survey)[0]
     model = results_tables.crosstabs(survey, pool, keys, percent, data=data)["model"]
     withheld = {e["item"].id for e in data.get("items") or [] if for_ai and withheld_key(e["item"])}
     return {"computed": True, "computed_at": when(computed_at), "level": percent, "group_variables": choices,

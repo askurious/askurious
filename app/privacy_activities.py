@@ -604,14 +604,14 @@ def _activities() -> list[dict[str, Any]]:
         {"name": de_en("Agenten-Schnittstelle", "Agent interface"),
          "purpose": de_en("Forschende lassen einen selbst gewählten KI-Agenten (etwa einen Programmier-Assistenten) ihre "
                           "Fragebögen, Studienpläne, Präregistrierungen, Codebücher, Feldstände und mit „Daten lesen“ die Ergebnisse je "
-                          "Frage in Zahlen lesen, "
+                          "Frage und der Hypothesen in Zahlen lesen, "
                           "Entwürfe und ihre Übersetzungen bearbeiten (MCP, app/mcp.py); mit dem eigenen Bereich "
                           "„Antworten und Interviews an KI weitergeben“ (texts:ai) auch den Datensatz, offene Antworten, "
                           "geprüfte Transkripte und Kodierungen geschwärzt und den Ergebnisbericht als PDF lesen, mit „Tonaufnahmen lesen“ auch "
                           "Tonaufnahmen (ungeschwärzt), und Kodier-Vorschläge machen, die ein Mensch übernimmt.",
                           "Researchers let an AI agent of their choice (such as a programming assistant) read their "
                           "questionnaires, research plans, pre-registrations, codebooks, fieldwork counts and, with “read data”, the "
-                          "results per question in numbers and "
+                          "results per question and of the hypotheses in numbers and "
                           "edit drafts and their translations (MCP, app/mcp.py); with the separate scope “pass answers "
                           "and interviews to AI” (texts:ai) also read the data set, open answers, checked transcripts "
                           "and codings, masked, and the results report as PDF, with “read audio recordings” also recordings (unmasked), and make "
