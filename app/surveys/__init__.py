@@ -7,7 +7,7 @@ re-exported here.
 # imports not sorted by ruff: base first (the blueprint), then the parts; re-exports kept as grouped
 # isort: skip_file
 from app.surveys import base  # noqa: F401  (first: the blueprint)
-from app.surveys import (analysis, contacts, cron, data, design, estimates, exports, field, links, people,  # noqa: F401
+from app.surveys import (analysis, contacts, cron, data, design, estimates, exports, field, files, links, people,  # noqa: F401
                          quality, results, seal, settings, status)
 from app.surveys.base import (DATA_GET_ENDPOINTS, LANGUAGE_NAMES, SECTION_ENDPOINTS, add_person,  # noqa: F401
                               _back_to, _my_projects, _remember_contact, _settings_conflict, _settings_saved,

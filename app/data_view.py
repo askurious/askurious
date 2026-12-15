@@ -24,6 +24,11 @@ def has_voice(survey):
     return any(item.type == "voice" for item in _items(survey))
 
 
+def has_files(survey):
+    """Whether the survey has an element "Datei hochladen" (app/items/file_upload.py)."""
+    return any(item.type == "file_upload" for item in _items(survey))
+
+
 def archives(zen):
     """(offered, linked) of the archive targets in `zen` ({target: state}): the names this server offers, and
     (target, label) of those the survey's owner has connected."""

@@ -281,7 +281,8 @@ EDIT_ENDPOINTS = {"surveys.start", "surveys.plan_start", "surveys.cancel_start",
                   "surveys.results_bins", "surveys.results_sem_bootstrap", "surveys.results_lc", "surveys.results_panel"}
 VIEW_POST_ENDPOINTS = {"editor.preview_survey", "editor.preview_comment", "editor.preview_comment_delete"}          # answering the preview changes nothing
 ADMIN_GET_ENDPOINTS = {"surveys.export_contacts"}        # personal contact data
-DATA_GET_ENDPOINTS = {"surveys.export_voice", "surveys.export_conjoint", "surveys.export_spss", "surveys.export_sav", "surveys.export_omv", "surveys.export_rds",
+DATA_GET_ENDPOINTS = {"surveys.export_voice", "surveys.export_participant_files", "surveys.participant_files",
+                      "surveys.participant_file", "surveys.export_conjoint", "surveys.export_spss", "surveys.export_sav", "surveys.export_omv", "surveys.export_rds",
                       "surveys.export_vignettes", "surveys.export_loop_long", "surveys.seal_chain", "surveys.export_sem_scores",
                       "surveys.dataset", "surveys.dataset_rows"}  # response data: not for viewers (tests/audits/test_audit_2026_10_06_a.py)
 

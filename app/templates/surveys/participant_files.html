@@ -1,0 +1,50 @@
+{# The files of participants (element "Datei hochladen", app/items/file_upload.py, app/surveys/files.py): per
+   participation of the data pool its files, images as small pictures, PDF files only to download (never shown
+   embedded). Needs: survey, rows [(response, [(item, number, entry, name)])], page, pages, total, keep (the address
+   parameters of the data pool). #}
+{% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ de_en("Dateien der Teilnehmenden", "Participants’ files") }} · {{ survey.title }}{% endblock %}
+{% block container_class %}tabpage tabpage-single{% endblock %}
+{% block content %}
+<div class="tabpage-head">{% set active_tab = "data" %}{% set sub_page = true %}{% include "surveys/_tabs.html" %}</div><!--flashes-->
+<a class="back-link" href="{{ url_for('surveys.data', survey_id=survey.id) }}{{ '?' ~ keep if keep }}">{{ icon("back", 16) }} {{ de_en("Export", "Export") }}</a>
+<h1>{{ de_en("Dateien der Teilnehmenden", "Participants’ files") }}</h1>
+<p class="muted">{{ de_en("Aus den Daten im Reiter „Export“; Bilder ohne Metadaten (Ort und Gerät entfernt), PDF-Dateien nur zum Herunterladen. Die Dateien sind Antworten wie die übrigen: nur für Personen mit Zugriff auf die Daten.", "From the data in the tab “Export”; images without metadata (location and device removed), PDF files only to download. The files are answers like the others: only for people with access to the data.") }}</p>
+<p><a class="button button-secondary" href="{{ url_for('surveys.export_participant_files', survey_id=survey.id) }}{{ '?' ~ keep if keep }}">{{ icon("download", 16) }} {{ de_en("Alle als ZIP herunterladen", "Download all as ZIP") }}</a></p>
+
+{% if not rows %}
+<p class="muted">{{ de_en("Im Datenpool hat noch niemand eine Datei hochgeladen.", "Nobody in the data pool has uploaded a file yet.") }}</p>
+{% else %}
+<p class="hint">{{ de_en("{n} Teilnahmen mit Dateien", "{n} participations with files", n=total) }}</p>
+<ul class="plain pfiles-list">
+  {% for r, found in rows %}
+  <li class="panel pfiles-person">
+    <h2 class="pfiles-head">{{ de_en("Teilnahme", "Participation") }} <code>{{ r.pid }}</code></h2>
+    <ul class="plain pfiles-grid">
+      {% for item, number, entry, name in found %}
+      {% set url = url_for('surveys.participant_file', survey_id=survey.id, pid=r.pid, name=entry.file) %}
+      <li class="pfiles-file">
+        {% if entry.kind == "pdf" %}
+        <a class="pfiles-pdf" href="{{ url }}" download>{{ icon("download", 16) }} PDF</a>
+        {% else %}
+        <a href="{{ url }}" target="_blank" rel="noopener"><img class="pfiles-thumb" src="{{ url }}" alt="{{ name }}" loading="lazy"></a>
+        {% endif %}
+        <span class="pfiles-name">{{ name }}</span>
+        {% if entry.text %}<span class="pfiles-text">{{ entry.text }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </li>
+  {% endfor %}
+</ul>
+{% if pages > 1 %}
+<nav class="pfiles-pages" aria-label="{{ de_en('Seiten', 'Pages') }}">
+  {% if page > 1 %}<a href="?{{ keep ~ '&' if keep }}page={{ page - 1 }}">{{ de_en("Zurück", "Previous") }}</a>{% endif %}
+  <span>{{ de_en("Seite {p} von {n}", "Page {p} of {n}", p=page, n=pages) }}</span>
+  {% if page < pages %}<a href="?{{ keep ~ '&' if keep }}page={{ page + 1 }}">{{ de_en("Weiter", "Next") }}</a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
+{% endblock %}

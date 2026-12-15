@@ -31,6 +31,7 @@ import shutil
 
 AREAS = {
     "voice": "voice answers of participants (items/voice.py)",
+    "participant-files": "files and photos participants send (items/file_upload.py)",
     "interview-audio": "audio of interviews (interview/audio.py)",
     "paper-scans": "scanned paper questionnaires (paper.py)",
     "blog": "images of blog entries (blog.py)",
@@ -82,7 +83,8 @@ def area(name, *parts, app=None):
 # the areas that hold a folder per survey (named by its uid), removed with the survey; True: counted against the
 # storage a survey may take (storage_usage: what researchers upload or record, not what participants send or the
 # app computes)
-SURVEY_AREAS = {"interview-audio": True, "paper-scans": True, "voice": False, "comment-shots": False}
+SURVEY_AREAS = {"interview-audio": True, "paper-scans": True, "voice": False, "comment-shots": False,
+                "participant-files": True}
 
 
 def survey_folders(uid, app=None, counted=False):

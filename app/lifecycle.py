@@ -845,12 +845,14 @@ def _rare_sweeps(now):
     _step("models.mark_live_extra", mark_live_extra)
     # interviews of an interview guide past their period (experimental, commits by itself)
     _step("interview_data.run", interview_data.run, now)
-    from app.items import voice
+    from app import page_files
 
     # voice messages no participation holds any more (deleted in bulk, first page never stored): hourly, and only
     # the answers of participations that have a folder of recordings (code review 2026-10-15, E3; it was every
     # minute, with every answer of every survey that has one)
-    _step("voice.run", voice.run, now)
+    _step("voice.run", page_files.voice.run, now)
+    # the same for files of participants (element "Datei hochladen")
+    _step("file_upload.run", page_files.file_upload.run, now)
     from app.diary import base as diary
 
     # persons of diary studies who never finished the entry part, or have no entry left (commits)

@@ -289,3 +289,16 @@ p.start-check { margin: 0 0 12px; }
 .sig-letter { color: var(--muted); font-weight: 400; }
 .sig-letters { font-size: 0.75em; font-weight: 600; letter-spacing: 0.02em; }
 .crosstabs-form { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+
+/* the files of participants (surveys/participant_files.html, element "Datei hochladen") */
+.pfiles-list { display: grid; gap: 12px; }
+.pfiles-head { font-size: 1rem; margin: 0 0 8px; }
+.pfiles-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+.pfiles-file { display: flex; flex-direction: column; gap: 4px; width: 160px; }
+.pfiles-thumb { display: block; width: 160px; height: 120px; object-fit: contain; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 6px; }
+.pfiles-pdf { display: flex; align-items: center; justify-content: center; gap: 6px; width: 160px; height: 120px;
+  border: 1px solid var(--border); border-radius: 6px; font-weight: 600; }
+.pfiles-name { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.pfiles-text { font-size: .85rem; overflow-wrap: anywhere; }
+.pfiles-pages { display: flex; gap: 16px; align-items: center; margin-top: 16px; }

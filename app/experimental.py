@@ -81,9 +81,20 @@ FEATURES = [  # (key, label, text): in this order on Administration > Experiment
      "Unter „Export“ am Befragungsmaterial einer randomisierten Befragung die Wahl „Zusätzlich je ein PDF pro Variante“: "
      "ein ZIP mit dem Material und für jede Kombination der Bedingungen einem PDF mit dem, was eine Person in dieser "
      "Variante gesehen hat. Ab 51 Varianten warnt die Seite vor Dauer und Größe, bis 250 Varianten geht der Download."),
+    ("file_upload", "Datei hochladen: Fotos und PDF-Dateien der Teilnehmenden",
+     "Ein Element „Datei hochladen“: Teilnehmende laden Fotos (mit der Kamera oder aus der Galerie) oder PDF-Dateien "
+     "hoch, auf Wunsch je Datei mit einer Beschreibung. Bilder werden ohne Metadaten (Ort, Gerät) neu geschrieben, "
+     "PDF-Dateien mit Skripten, eingebetteten Dateien oder Formularaktionen abgelehnt. Die Dateien stehen unter "
+     "„Export“ je Teilnahme und als ZIP, die Ergebnisseite zählt nur; nie an eine KI und nie über die Schnittstellen."),
 ]
 KEYS = [key for key, _label, _text in FEATURES]
 FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks them when the page is English
+    "file_upload": ("File upload: participants' photos and PDF files",
+                    "An element “File upload”: participants upload photos (with the camera or from the gallery) or PDF "
+                    "files, if wanted with a description per file. Images are written anew without metadata "
+                    "(location, device), PDF files with scripts, embedded files or form actions are refused. The files "
+                    "are under “Export” per participation and as a ZIP, the results page only counts them; never to "
+                    "an AI and never through the interfaces."),
     "material_variants": ("Survey material per variant as a ZIP",
                           "Under “Export”, at the survey material of a randomised survey, the choice “Also one PDF per "
                           "variant”: a ZIP with the material and, for each combination of conditions, a PDF of what a "

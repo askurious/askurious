@@ -125,10 +125,10 @@ def install(app):
         if request.blueprint in ("participate", "preview_share", "live_public", "diary_api") and app.config.get("PARTICIPANT_FORM_BYTES"):
             request.max_content_length = app.config["PARTICIPANT_FORM_BYTES"]
             if request.mimetype == "multipart/form-data" and request.blueprint == "participate":
-                from app.items import voice
+                from app import page_files
 
-                # a page that carries voice messages: room for all of them (T-9)
-                request.max_content_length += voice.records((request.view_args or {}).get("uid"))
+                # a page that carries voice messages or files: room for them (T-9)
+                request.max_content_length += page_files.records((request.view_args or {}).get("uid"))
         elif request.endpoint == "wizard.import_file":  # a survey file holds its images (app/transfer.py)
             request.max_content_length = app.config["IMPORT_MAX_BYTES"]
         elif request.endpoint == "paper.upload":  # scanned paper questionnaires (app/paper.py)

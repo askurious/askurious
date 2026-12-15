@@ -105,6 +105,7 @@
 {% set vignette_loops = vignettes_of(survey) if can_data else [] %}
 {% set long_loops = loop_long_of(survey) if can_data else [] %}
 {% set has_voice = data_view.has_voice(survey) %}
+{% set has_files = data_view.has_files(survey) %}
 {% set drawn = get_flashed_messages(category_filter=["inline"]) %}
 
 <div class="xp-grid">
@@ -148,6 +149,13 @@
     {% if not live and has_voice %}
     {% call xp.row(de_en("Sprachnachrichten", "Voice messages"), de_en("Die Aufnahmen aus dem Datenpool", "The recordings from the data pool"), de_en("die Aufnahmen aus dem Datenpool oben, benannt wie in der Spalte …_audio (WebM, Ogg oder M4A, wie der Browser aufgenommen hat)", "the recordings from the data pool above, named as in the column …_audio (WebM, Ogg or M4A, as the browser recorded them)")) %}
       {{ xp.fmt("ZIP", url_for('surveys.export_voice', survey_id=survey.id), de_en("Sprachnachrichten (.zip) herunterladen", "Download voice messages (.zip)")) }}
+    {% endcall %}
+    {% endif %}
+    {% if not live and has_files %}
+    {# the files of the element "Datei hochladen" (app/items/file_upload.py, app/surveys/files.py) #}
+    {% call xp.row(de_en("Dateien der Teilnehmenden", "Participants’ files"), de_en("Fotos und PDF-Dateien aus dem Datenpool", "Photos and PDF files from the data pool"), de_en("die hochgeladenen Dateien aus dem Datenpool oben, benannt wie in der Spalte …_dateien (Bilder als JPEG oder PNG ohne Metadaten, PDF-Dateien wie hochgeladen); „Ansehen“ zeigt sie je Teilnahme, Bilder als kleine Bilder", "the uploaded files from the data pool above, named as in the column …_dateien (images as JPEG or PNG without metadata, PDF files as uploaded); “View” shows them per participation, images as small pictures")) %}
+      {{ xp.fmt(de_en("Ansehen", "View"), url_for('surveys.participant_files', survey_id=survey.id), de_en("Dateien der Teilnehmenden ansehen", "View participants’ files")) }}
+      {{ xp.fmt("ZIP", url_for('surveys.export_participant_files', survey_id=survey.id), de_en("Dateien der Teilnehmenden (.zip) herunterladen", "Download participants’ files (.zip)")) }}
     {% endcall %}
     {% endif %}
     {# long formats: one row per option of a choice experiment, per marker of a map or per pass of a loop #}

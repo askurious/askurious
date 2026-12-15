@@ -30,7 +30,7 @@ from flask import current_app
 from app import jobs, storage, tool_downloads
 from app.digits import is_whole
 from app.extensions import db, json_given
-from app.items import voice
+from app.items import file_upload, voice
 from app.lang import de_en
 from app.models import ContactEntry, OnceValue, Response, SplitSession, Survey, keep_floor_before_bulk_delete, utcnow
 from app.panel import entry as panel
@@ -460,6 +460,7 @@ def _clean_files(uid, blank_ids):
     report_jobs.forget_uid(uid)  # cached files also contain the personal columns being anonymised
     if not blank_ids:
         voice.remove_survey(uid)  # the voice messages are answers
+        file_upload.remove_survey(uid)  # so are the files of participants
         # recordings of interviews (app/interview/audio.py; guides have no such period yet, but a folder is answers)
 
         storage.rmtree(storage.area("interview-audio", uid), ignore_errors=True)
@@ -531,12 +532,14 @@ def commit_files():
 def _files_left(uid):
     """True if files with answers are still there although the survey holds none: data files and long formats of
     the saved states, kept results, states of the dashboards, HB estimates (audit 2026-10-05, L-8), the files of
-    estimations and bootstraps, voice messages and recordings of interviews (security check 2026-12-13)."""
+    estimations and bootstraps, voice messages, files of participants and recordings of interviews (security check
+    2026-12-13)."""
     hb = storage.results(uid)
     if storage.isdir(hb) and any(n.endswith(".bin") or n.startswith(("board-",) + jobs.ANSWER_FILES)
                                  for n in storage.listdir(hb)):
         return True
-    for folder in (os.path.join(voice.root(), uid), storage.area("interview-audio", uid)):
+    for folder in (os.path.join(voice.root(), uid), os.path.join(file_upload.root(), uid),
+                   storage.area("interview-audio", uid)):
         if storage.isdir(folder) and storage.listdir(folder):
             return True
     from app import snapshots

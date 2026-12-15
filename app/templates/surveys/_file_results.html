@@ -1,0 +1,5 @@
+{# File upload (items/file_upload.py results): only how many persons sent how many files of which kind; the files
+   themselves are on the page "Dateien der Teilnehmenden" of the tab Export, never here or on a dashboard. #}
+{% set f = e.files %}
+<p class="small">{{ de_en("Personen mit Dateien", "People with files") }}: {{ f.persons }}{% if f.files %} · {{ de_en("Dateien", "Files") }}: {{ f.files }} ({{ de_en("Bilder", "images") }} {{ f.images }}, PDF {{ f.pdfs }}){% if f.described %} · {{ de_en("mit Beschreibung", "with a description") }}: {{ f.described }}{% endif %}{% endif %}</p>
+{% if f.persons and survey.can(current_user, "editor") %}<p class="small"><a href="{{ url_for('surveys.participant_files', survey_id=survey.id) }}">{{ de_en("Dateien ansehen (Export)", "View the files (Export)") }}</a></p>{% endif %}

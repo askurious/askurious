@@ -100,10 +100,12 @@ def test_the_folders_of_a_survey(tmp_path):
     j = os.path.join
     assert storage.survey_folders("abc", app=app) == [
         j(up, "abc"), j(up, "snapshots", "abc"), j(up, "hb", "abc"), j(inst, "interview-audio", "abc"),
-        j(inst, "paper-scans", "abc"), j(inst, "voice", "abc"), j(inst, "comment-shots", "abc")]
+        j(inst, "paper-scans", "abc"), j(inst, "voice", "abc"), j(inst, "comment-shots", "abc"),
+        j(inst, "participant-files", "abc")]
     # counted against the storage a survey may take: what researchers upload or record
     assert storage.survey_folders("abc", app=app, counted=True) == [
-        j(up, "abc"), j(inst, "interview-audio", "abc"), j(inst, "paper-scans", "abc")]
+        j(up, "abc"), j(inst, "interview-audio", "abc"), j(inst, "paper-scans", "abc"),
+        j(inst, "participant-files", "abc")]
     assert set(storage.SURVEY_AREAS) <= set(storage.AREAS)
 
 

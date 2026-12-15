@@ -175,6 +175,7 @@
   "app.turf",
   "app.turf_view",
   "app.ui_i18n",
+  "app.upload_check",
   "app.variable_names",
   "app.variants",
   "app.vignette_positions",

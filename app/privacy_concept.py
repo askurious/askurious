@@ -812,6 +812,13 @@ def _services():
                                "service."), "who": de_en("Teilnehmende", "Participants"),
                  "switch": de_en("Elementtyp „Sprachnachricht“", "element type “Voice message”"),
                  "state": (True, de_en("für alle", "for everyone")), "where": de_en("Entfällt", "Not applicable")})
+    # files and photos of participants stay on this server as well (experimental)
+    rows.append({"name": de_en("Dateien der Teilnehmenden", "Participants' files"), "words": (),
+                 "data": de_en("Bleiben auf diesem Server; kein externer Dienst, keine KI.", "Stay on this server; no "
+                               "outside service, no AI."), "who": de_en("Teilnehmende", "Participants"),
+                 "switch": de_en("Elementtyp „Datei hochladen“ (experimentell)", "element type “File upload” "
+                                 "(experimental)"),
+                 "state": (True, de_en("experimentell", "experimental")), "where": de_en("Entfällt", "Not applicable")})
     return rows
 
 
