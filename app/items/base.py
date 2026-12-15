@@ -1370,6 +1370,8 @@ READ_WORDS = {
     "validation": ("die Prüfung der Eingabe", "the check of the entry"),
     "allow_skip": ("„kann ich nicht einschätzen“ (nur Einschalten erlaubt)", "“can’t say” (only switching on allowed)"),
     "text_fallback": ("„Tippen möglich“ (nur Einschalten erlaubt)", "“typing possible” (only switching on allowed)"),
+    "prices": ("die Preise der Preisleiter", "the prices of the price ladder"),
+    "answer": ("die Art der Antwort (fünfstufig oder ja / nein)", "the kind of answer (five-point or yes / no)"),
 }
 # keys whose value may grow: only a smaller value (or switching off) rereads earlier answers ("store": the index of
 # the storage level, coarser is larger)

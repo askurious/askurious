@@ -1472,6 +1472,10 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 .p-psm-msg { display: block; color: var(--error); font-size: 0.9rem; margin-top: 4px; }
 .p-psm-msg:empty { display: none; }
 .p-psm-nms { margin-top: 18px; }
+/* Gabor-Granger (items/gabor_granger.py): one fieldset per price; participant-gabor.js hides those off the search path */
+.p-gg-row { margin-top: 14px; }
+.p-gg-row[hidden] { display: none; }
+.p-gg-done { margin: 14px 0 0; color: var(--muted); }
 .p-psm-order { color: var(--on-nudge, var(--fg)); background: var(--nudge-soft); border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; margin: 4px 0 0; }
 
 /* 2D positioning (items/position2d.py) */

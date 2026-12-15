@@ -1,0 +1,71 @@
+{% from "_learn.html" import term %}
+{% from "_macros.html" import pct %}
+{# Gabor-Granger results of one element (results.gabor_granger_curves). Needs: e (entry). #}
+{% set a = e.gabor_granger %}
+{% set gg_marks = {"max. Umsatz": de_en("max. Umsatz", "max. revenue"), "max. Gewinn": de_en("max. Gewinn", "max. profit")} %}
+{% macro price(v) %}{{ a.fmt(v) }}{% endmacro %}
+{% macro svg(ch, names, y_label, y_fmt) %}
+<figure class="psm-chart" data-psm-chart>
+  <svg viewBox="0 0 {{ ch.w }} {{ ch.h }}" role="img" aria-label="{{ de_en('{y} nach Preis', '{y} by price', y=y_label) }}">
+    {% set y_labels = tick_labels(ch.y_ticks|map(attribute=1)|list, false, 4) %}
+    {% for yy, v, lab in ch.y_ticks %}
+    <line class="psm-grid" x1="{{ ch.x_lo }}" x2="{{ ch.x_hi }}" y1="{{ yy }}" y2="{{ yy }}"/>
+    <text class="psm-tick" x="{{ ch.x_lo - 6 }}" y="{{ yy + 4 }}" text-anchor="end">{{ v|percent0 if y_fmt == "pct" else y_labels[loop.index0] }}</text>
+    {% endfor %}
+    {% set x_labels = tick_labels(ch.x_values, false, 4) %}
+    {% for xx, v in ch.x_ticks %}
+    <text class="psm-tick" x="{{ xx }}" y="{{ ch.base_y + 18 }}" text-anchor="middle">{{ x_labels[loop.index0] }}</text>
+    {% endfor %}
+    <line class="psm-axis" x1="{{ ch.x_lo }}" x2="{{ ch.x_hi }}" y1="{{ ch.base_y }}" y2="{{ ch.base_y }}"/>
+    <text class="psm-tick" x="{{ ch.x_hi }}" y="{{ ch.h - 4 }}" text-anchor="end">{{ de_en("Preis", "Price") }}{% if a.unit %} ({{ a.unit }}){% endif %}</text>
+    {% for m in ch.marks %}
+    <line class="psm-mark" x1="{{ m.x }}" x2="{{ m.x }}" y1="{{ m.label_y + 4 }}" y2="{{ ch.base_y }}"/>
+    <text class="psm-mark-label" x="{{ m.x }}" y="{{ m.label_y }}" text-anchor="middle">{{ gg_marks.get(m.label, m.label) }}</text>
+    {% endfor %}
+    {% for ln in ch.lines %}
+    <polyline class="psm-line psm-{{ 'trial' if ln.key == 'demand' else 'revenue' }}" points="{{ ln.points }}"/>
+    {% endfor %}
+    <line class="psm-cross" data-psm-cross x1="0" x2="0" y1="{{ ch.top_y }}" y2="{{ ch.base_y }}" hidden/>
+    <rect class="psm-hit" data-psm-hit x="{{ ch.x_lo }}" y="{{ ch.top_y }}" width="{{ ch.x_hi - ch.x_lo }}" height="{{ ch.base_y - ch.top_y }}"/>
+  </svg>
+  <div class="psm-tip" data-psm-tip hidden></div>
+  <script type="application/json" data-psm-data>{{ {"rows": ch.data, "keys": ch.lines|map(attribute="key")|list, "names": names,
+    "fmt": y_fmt, "unit": a.unit, "x0": ch.x_lo, "x1": ch.x_hi,
+    "lo": ch.data[0][0] if ch.data else 0, "hi": ch.data[-1][0] if ch.data else 0}|tojson }}</script>
+</figure>
+{% endmacro %}
+
+<div class="psm-results">
+  <p class="muted small">Gabor-Granger{{ fn("gg") }}: {{ de_en("{n} Antworten", "{n} answers", n=a.n) }}{% if a.weighted %} · {{ de_en("gewichtet", "weighted") }}{% endif %} · {% if a.answer == "yesno" %}{{ de_en("Nachfrage = Anteil „ja“", "demand = share of “yes”") }}{% else %}{{ de_en("Nachfrage = mittlere Kaufwahrscheinlichkeit der fünfstufigen Kaufabsicht", "demand = mean purchase probability of the five-point purchase intention") }}{% endif %}; {{ de_en("nicht gefragte Preise aus den anderen Antworten erschlossen", "prices not asked inferred from the other answers") }}.</p>
+  {% if a.demand_chart is defined %}
+  {% if a.best_revenue %}
+  <p class="res-scale">{{ de_en("Höchster Umsatz bei", "Highest revenue at") }} <strong>{{ price(a.best_revenue.price) }}</strong> ({{ de_en("Nachfrage dort {p}", "demand there {p}", p=pct(a.best_revenue.share)) }}){% if a.best_profit %} · {{ de_en("höchster Gewinn bei", "highest profit at") }} <strong>{{ price(a.best_profit.price) }}</strong> ({{ de_en("Stückkosten {c}", "unit costs {c}", c=price(a.unit_cost)) }}){% elif a.unit_cost is not none %} · {{ de_en("bei Stückkosten von {c} bringt kein Preis Gewinn", "with unit costs of {c} no price brings a profit", c=price(a.unit_cost)) }}{% endif %}</p>
+  {% else %}
+  <p class="res-scale">{{ de_en("Niemand würde zu einem der Preise kaufen: Die Nachfrage ist überall 0 %.", "Nobody would buy at any of the prices: the demand is 0% everywhere.") }}</p>
+  {% endif %}
+  <p class="muted small">{{ de_en("Nachfrage (Anteil)", "Demand (share)") }}</p>
+  {{ svg(a.demand_chart, {"demand": de_en("Nachfrage", "Demand")}, de_en("Nachfrage", "Demand"), "pct") }}
+  <p class="muted small">{{ de_en("Umsatzindex (Preis × Nachfrage, je befragter Person)", "Revenue index (price × demand, per surveyed person)") }}</p>
+  {{ svg(a.revenue_chart, {"revenue": de_en("Umsatzindex", "Revenue index")}, de_en("Umsatzindex", "Revenue index"), "num") }}
+  {% if a.profit_chart is defined %}
+  <p class="muted small">{{ de_en("Gewinnindex ((Preis − Stückkosten) × Nachfrage, je befragter Person; unter 0 als 0 gezeichnet)", "Profit index ((price − unit costs) × demand, per surveyed person; below 0 drawn as 0)") }}</p>
+  {{ svg(a.profit_chart, {"profit": de_en("Gewinnindex", "Profit index")}, de_en("Gewinnindex", "Profit index"), "num") }}
+  {% endif %}
+  <div class="res-scroll"><table class="res-table">
+    <thead><tr><th>{{ de_en("Preis", "Price") }}</th><th>{{ de_en("Nachfrage", "Demand") }}</th><th>{{ de_en("95-%-KI", "95% CI") }}</th><th>n <span class="hint">{{ de_en("gefragt / erschlossen", "asked / inferred") }}</span></th><th>{{ de_en("Umsatzindex", "Revenue index") }}</th>{% if a.unit_cost is not none %}<th>{{ de_en("Gewinnindex", "Profit index") }}</th>{% endif %}<th>{{ term("gg_elasticity", de_en("Elastizität bis zum nächsten Preis", "Elasticity to the next price")) }}</th></tr></thead>
+    <tbody>
+    {% for r in a.rows %}
+      <tr><td>{{ price(r.price) }}</td><td>{{ pct(r.share) if r.share is not none else "–" }}</td>
+        <td>{% if r.ci %}[{{ pct(r.ci[0]) }}; {{ pct(r.ci[1]) }}]{% else %}–{% endif %}</td>
+        <td>{{ r.asked }} / {{ r.inferred }}</td>
+        <td>{{ r.revenue|dec(2) if r.revenue is not none else "–" }}</td>
+        {% if a.unit_cost is not none %}<td>{{ r.profit|dec(2) if r.profit is not none else "–" }}</td>{% endif %}
+        <td>{{ r.elasticity|dec(2) if r.elasticity is not none else "–" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted small">{{ de_en("95-%-Konfidenzintervalle ab {n} Antworten je Preis ({how}); Elastizität als Bogenelastizität zwischen zwei Preisen: prozentuale Änderung der Nachfrage durch prozentuale Änderung des Preises, jeweils bezogen auf den Mittelwert; unter −1 sinkt der Umsatz mit dem höheren Preis. Direkte Kauffragen überschätzen die Kaufbereitschaft: Die Höhe der Kurven ist eine Obergrenze, ihr Verlauf ist aussagekräftiger.", "95% confidence intervals from {n} answers per price ({how}); elasticity as the arc elasticity between two prices: percentage change of the demand over percentage change of the price, each relative to the mean; below −1 the revenue falls with the higher price. Direct purchase questions overestimate the willingness to buy: the level of the curves is an upper bound, their course says more.", n=a.ci_min, how=de_en("Wilson", "Wilson") if a.ci_kind == "wilson" else de_en("t-Intervall des Mittelwerts", "t interval of the mean")) }}</p>
+  {% else %}
+  <p class="muted small">{{ de_en("Noch keine Antworten.", "No answers yet.") }}</p>
+  {% endif %}
+</div>

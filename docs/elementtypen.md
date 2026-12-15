@@ -154,6 +154,14 @@ Dieselben Texte zeigt die Seite „Elementtypen“ (`/itemtypes`), auf Deutsch u
   - Passt nicht für: Wie Preis und andere Merkmale gegeneinander abgewogen werden (dann Conjoint).
   - Designs: Querschnittsbefragung, Wahlexperiment.
   - Beispiele: Ab welchem Preis wäre Ihnen ein Abo für Lernvideos zu teuer?
+- **Kaufbereitschaft (Gabor-Granger)** (`gabor_granger`)
+  - 3 bis 10 feste Preise, adaptiv in der Mitte begonnen.
+  - Fünfstufige Kaufabsicht oder ja / nein.
+  - Nachfrage, Umsatz, Elastizität und mit Stückkosten Gewinn.
+  - Passt für: Welcher von wenigen festen Preisen den höchsten Umsatz bringt.
+  - Passt nicht für: Die akzeptable Preisspanne ohne Vorgabe (dann Van Westendorp); Wie Preis und andere Merkmale gegeneinander abgewogen werden (dann Conjoint).
+  - Designs: Querschnittsbefragung, Wahlexperiment.
+  - Beispiele: Würden Sie ein Abo für Lernvideos für 9 € im Monat abschließen?
 - **Kano-Modell** (`kano`)
   - Je Merkmal eine funktionale und eine dysfunktionale Frage auf der klassischen Fünferskala.
   - Optional die Wichtigkeit je Merkmal (1 bis 9) und eine zufällige Reihenfolge der Merkmale.

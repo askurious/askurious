@@ -53,7 +53,7 @@ def _lang_name(lang):
 
 # types whose question can stay empty: another text of theirs carries what is asked (the gap text, the passage,
 # the four price questions, the instructions of a reaction task, the questions of the map)
-OWN_TEXTS = {"cloze", "highlight", "psm", "iat", "assign", "discounting", "map_marker", "association"}
+OWN_TEXTS = {"cloze", "highlight", "psm", "gabor_granger", "iat", "assign", "discounting", "map_marker", "association"}
 # types with rows (statements, pairs): an empty question is fine while every row has a text
 ROWS = {"likert": ("statements", "statements", None), "semantic": ("pairs", "pairs", ("left", "right")),
         "slider": ("rows", "rows", None)}

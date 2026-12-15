@@ -923,6 +923,17 @@ TERMS = {
                 "macht, −(O + M) / (A + O + M + I). Beide zwischen 0 und 1 (Worse negativ); R und Q zählen nicht.",
                 "Better 0,75, Worse −0,20: Das Merkmal begeistert, sein Fehlen stört kaum.",
                 (("app.items.kano", "BERGER"),)),
+    "gabor_granger": ("Gabor-Granger", "Kaufbereitschaft zu festen Preisen (Gabor-Granger)", "Die direkte Frage, ob "
+                      "eine Person ein Produkt zu einem vorgegebenen Preis kaufen würde, an mehreren festen Preisen; "
+                      "daraus Nachfrage, Umsatz und Gewinn je Preis. Direkte Kauffragen überschätzen die "
+                      "Kaufbereitschaft: Zusagen kosten nichts, die Höhe der Nachfrage ist eine Obergrenze.",
+                      "Nachfrage 62 % bei 10 €, 41 % bei 15 €: Umsatzindex 6,20 gegen 6,15, beide Preise fast gleich gut.",
+                      (("app.items.gabor_granger", "CITATION"),)),
+    "gg_elasticity": ("ε", "Bogenelastizität", "Um wie viel Prozent sich die Nachfrage ändert, wenn der Preis um ein "
+                      "Prozent steigt, zwischen zwei Preisen und bezogen auf ihre Mittelwerte. Unter −1 sinkt der "
+                      "Umsatz mit dem höheren Preis, zwischen −1 und 0 steigt er.",
+                      "ε = −1,6 von 10 € auf 15 €: Die Nachfrage fällt stärker als der Preis steigt.",
+                      (("app.items.gabor_granger", "CITATION"),)),
     # the structural equation model (the section only for whom it is on, glossary())
     "beta": ("β", "Standardisierter Pfad", "Wie stark eine Größe eine andere im Strukturgleichungsmodell vorhersagt, "
              "wenn die übrigen Pfade berücksichtigt sind, in Standardabweichungen. Meist zwischen −1 und 1; bei stark "
@@ -1182,7 +1193,7 @@ SECTIONS = (
     ("Unterschiede und Zusammenhänge", "", ("d", "g", "r", "p", "omega2", "chi2", "cramer_v", "u", "bf10", "tost")),
     ("Datenqualität", "", ("rsi", "speeder", "screen_out", "mahalanobis", "synonyms", "mcar")),
     ("Gewichtung und Versuchsplan", "", ("n_eff", "d_eff")),
-    ("Preis", "", ("psm_points",)),
+    ("Preis", "", ("psm_points", "gabor_granger", "gg_elasticity")),
     ("Produktmerkmale (Kano)", "", ("kano", "kano_category", "kano_cs")),
     # concept "Lernhilfen: fünfte Runde", H2: the choice models and SEM in smaller sections
     ("Paarvergleich und Conjoint-Arten", "", ("bt_worth", "zeta", "cva", "r2_person", "aca", "self_explicated",
@@ -1874,6 +1885,15 @@ TERMS_EN = {
                 "satisfies, (A + O) / (A + O + M + I). Worse: how much its absence dissatisfies, −(O + M) / "
                 "(A + O + M + I). Both between 0 and 1 (Worse negative); R and Q do not count.",
                 "Better 0.75, Worse −0.20: the attribute delights, its absence hardly bothers."),
+    "gabor_granger": ("Gabor-Granger", "Purchase intention at fixed prices (Gabor-Granger)", "The direct question "
+                      "whether a person would buy a product at a given price, at several fixed prices; from it demand, "
+                      "revenue and profit per price. Direct purchase questions overestimate the willingness to buy: "
+                      "stating costs nothing, so the level of the demand is an upper bound.",
+                      "Demand 62 % at €10, 41 % at €15: revenue index 6.20 against 6.15, both prices almost equally good."),
+    "gg_elasticity": ("ε", "Arc elasticity", "By how many per cent the demand changes when the price rises by one per "
+                      "cent, between two prices and relative to their means. Below −1 the revenue falls with the "
+                      "higher price, between −1 and 0 it rises.",
+                      "ε = −1.6 from €10 to €15: the demand falls more than the price rises."),
     "beta": ("β", "Standardised path", "How strongly one variable predicts another in the structural equation model "
              "with the other paths taken into account, in standard deviations. Mostly between −1 and 1; with strongly "
              "correlated predictors it can lie beyond. For a 0/1 variable (e.g. a condition) β is not an effect per "

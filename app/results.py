@@ -1143,6 +1143,10 @@ def _psm(pool, el, entry):
     entry["psm"] = psm_curves(pool.table, el.item, el.passes, persons=pool.person_ids)
 
 
+def _gabor_granger(pool, el, entry):
+    entry["gabor_granger"] = gabor_granger_curves(pool.table, el.item, el.passes, weights=pool.wts)
+
+
 def _position2d(pool, el, entry):
     entry["pos2d"] = el.item.kind.map_points(el.item, pool.table, pool.lang, el.passes)
 
@@ -1206,6 +1210,7 @@ def _crosswise(pool, el, entry):  # the share of the sensitive statement (app/rr
 
 _TYPE_RESULTS = {
     "semantic": _semantic, "psm": _psm, "position2d": _position2d, "association": _association, "ranking": _ranking,
+    "gabor_granger": _gabor_granger,  # demand, revenue and profit per price (app/gabor_granger_analysis.py)
     "card_sort": _persons_of("cardsort"),  # cards per group, pairs sorted together, names of own groups
     "q_sort": _persons_of("qsort"),  # every statement in one table, most agreed first
     "image_mark": _image_mark, "highlight": _without_passes("highlight"), "cloze": _without_passes("cloze"),
@@ -1518,6 +1523,7 @@ FOOTNOTES = {
     "psm": ("Preisbereitschaft", "Willingness to pay: Van Westendorp"),
     "psm_ci": ("95-%-Konfidenzintervalle der Preispunkte", "95 % confidence intervals of the price points"),
     "nms": ("Kaufbereitschaft und Umsatzindex", "Purchase intention and revenue index"),
+    "gg": ("Kaufbereitschaft zu festen Preisen", "Purchase intention at fixed prices"),
     "maxdiff": ("MaxDiff (Best", "MaxDiff (best"), "anchor": ("MaxDiff: direkte", "MaxDiff: direct"),
     "paired": ("Paarvergleich: Bradley", "Paired comparison: Bradley"),
     "paired_ties": ("Paarvergleich: „gleich“", "Paired comparison: “same”"),
@@ -1753,6 +1759,7 @@ def page_sources(data):
                              "Kaufwahrscheinlichkeiten: Festlegung von Askurious)",
                              "Purchase intention and revenue index after Newton et al. (conversion of the answers "
                              "into purchase probabilities: Askurious default)"), [psm.NMS_CITATION]))
+    groups += gabor_granger_sources(entries)
     if maxdiffs:
         groups.append((de_en("MaxDiff (Best-Worst-Skalierung): Zählwerte und sequenzielles Best-Worst-Logit",
                              "MaxDiff (best-worst scaling): counts and sequential best-worst logit"),
@@ -2028,6 +2035,49 @@ def overview(person_scores, lang, persons=None):
     corr_ci = [[intervals.fisher_r(r, n) for r, n, _ in line] for line in corr]
     return {"rows": rows, "corr": corr, "corr_ci": corr_ci, "between_persons": persons is not None,
             "within_corr": within}
+
+
+def _series(a, key):
+    rows = [r for r in a["rows"] if r.get(key) is not None]
+    return [r["price"] for r in rows], [r[key] for r in rows]
+
+
+def gabor_granger_curves(table, item, passes=(), weights=None):
+    """Gabor-Granger analysis (GaborGranger.analyse, app/gabor_granger_analysis.py) plus chart geometry for the
+    results page: demand, revenue index and, with unit costs, profit index per price of the ladder."""
+    kind = item.kind
+    prices = kind.prices(item)
+    a = kind.analyse(item, table, passes, weights)
+    a["fmt"] = _Price(item, kind.places(item))
+    a["unit"] = kind.unit_label(item, "de")
+    a["ci_kind"] = "wilson" if a["answer"] == "yesno" else "t"
+    a["ci_min"] = intervals.MIN_N
+    a["sources"] = kind.references(item)
+    if not a["n"]:
+        return a
+    x_range = (prices[0], prices[-1])
+    xs, ys = _series(a, "share")
+    a["demand_chart"] = psm_analysis.chart(xs, [("demand", ys)], x_range)
+    for key, best, label in (("revenue", a["best_revenue"], "max. Umsatz"), ("profit", a["best_profit"], "max. Gewinn")):
+        if key == "profit" and a["unit_cost"] is None:
+            continue
+        xs, ys = _series(a, key)
+        top = max(max(ys, default=0), 0) or 1
+        a[key + "_chart"] = psm_analysis.chart(xs, [(key, [max(v, 0.0) for v in ys])], x_range, y_max=top * 1.1,
+                                               markers={label: best["price"]} if best else None)
+    return a
+
+
+def gabor_granger_sources(entries):
+    """The source group of the Gabor-Granger elements on the page (none without one)."""
+    ggs = [e["gabor_granger"] for e in entries if e.get("gabor_granger")]
+    return [(de_en("Kaufbereitschaft zu festen Preisen (Gabor-Granger): adaptive Abfolge, Nachfrage-, Umsatz- "
+                   "und Gewinnkurve, Bogenelastizität, 95-%-Intervalle der Nachfrage (ja / nein: Wilson; fünfstufig: t); "
+                   "Gewichte der fünfstufigen Kaufabsicht: Festlegung von Askurious",
+                   "Purchase intention at fixed prices (Gabor-Granger): adaptive sequence, demand, revenue and "
+                   "profit curves, arc elasticity, 95 % intervals of the demand (yes / no: Wilson; five-point: t); "
+                   "weights of the five-point purchase intention: Askurious default"),
+             [*ggs[0]["sources"], intervals.WILSON, intervals.STUDENT])] if ggs else []
 
 
 PSM_SERIES = (("too_cheap", "zu billig"), ("not_cheap", "nicht günstig"), ("not_expensive", "nicht teuer"),
