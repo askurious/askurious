@@ -522,7 +522,9 @@ def _result_lines(survey: Any, table: Any, hyps: Sequence[Any], t: Texts, lang: 
     for i, r in enumerate(found, 1):
         if r.get("sentence"):
             verdict = r["verdict"] if lang == "de" else VERDICT_EN.get(r["verdict"], r["verdict"])
-            sentence = r["sentence"].replace("<sub>s</sub>", "s")
+            sentence = r["sentence"].replace("<sub>s</sub>", "s").replace("<sub>10</sub>", "₁₀")
+            if r.get("tost"):  # the equivalence test against the plan's effect size (E3)
+                sentence += "; " + r["tost"]["sentence"]
             lines.append(t["result"].format(i=i, verdict=verdict, sentence=sentence)
                          + (" " + t["sensitivity"] + " " + r["sensitivity"]["text"] if r.get("sensitivity") else ""))
     return lines

@@ -1047,6 +1047,15 @@ TERMS = {
     "p_holm": ("p (Holm)", "Holm-korrigiertes p", "Der p-Wert nach der Korrektur für mehrere Hypothesen; er wird wie "
                "gewohnt mit 0,05 verglichen.", "p = 0,012, korrigiert für drei Hypothesen 0,036: weiter signifikant.",
                (("app.study_plan", "HOLM"),)),
+    "bf10": ("BF₁₀", "Bayes-Faktor", "Wie viel wahrscheinlicher die Daten unter der Annahme eines Effekts sind als "
+             "ohne Effekt. Über 1 spricht für einen Effekt, unter 1 dagegen; ab etwa 3 gilt das als deutlicher Hinweis. "
+             "Anders als p kann er auch für „kein Effekt“ sprechen.",
+             "BF₁₀ = 0,20: Die Daten sind ohne Unterschied fünfmal so wahrscheinlich wie mit.",
+             (("app.evidence", "ROUDER_2009"), ("app.evidence", "LY_2016"))),
+    "tost": ("TOST", "Äquivalenztest", "Zwei einseitige Tests prüfen, ob ein Effekt kleiner ist als die kleinste "
+             "Effektgröße, die noch interessiert (hier die des Studienplans). Signifikant heißt: praktisch kein Effekt.",
+             "Grenze d = ±0,30, p = ,01: Der Unterschied ist kleiner als 0,30, die Gruppen gelten als gleichwertig.",
+             (("app.evidence", "LAKENS_2017"),)),
     "kripp": ("α", "Krippendorffs Alpha", "Wie sehr zwei Kodierende über den Zufall hinaus übereinstimmen: 1 = völlig "
               "gleich, 0 = wie zufällig. Ab etwa 0,80 verlässlich.", "α = 0,74: brauchbar für vorläufige Schlüsse.",
               (("app.coding_check", "KRIPPENDORFF"),)),
@@ -1124,7 +1133,7 @@ SECTIONS = (
     ("Grundlagen", "", ("n", "m", "md", "sd", "ci", "gini")),
     ("Reliabilität", "", ("alpha", "omega")),
     ("Itemanalyse", "", ("difficulty", "rit", "loading", "efa", "parallel")),
-    ("Unterschiede und Zusammenhänge", "", ("d", "g", "r", "p", "omega2", "chi2", "cramer_v", "u")),
+    ("Unterschiede und Zusammenhänge", "", ("d", "g", "r", "p", "omega2", "chi2", "cramer_v", "u", "bf10", "tost")),
     ("Datenqualität", "", ("rsi", "speeder", "screen_out")),
     ("Gewichtung und Versuchsplan", "", ("n_eff", "d_eff")),
     ("Preis", "", ("psm_points",)),
@@ -1918,6 +1927,13 @@ TERMS_EN = {
             "d = 0.45 with 160 people: smaller differences would probably go unnoticed."),
     "p_holm": ("p (Holm)", "Holm-corrected p", "The p-value after the correction for several hypotheses; it is "
                "compared with 0.05 as usual.", "p = 0.012, corrected for three hypotheses 0.036: still significant."),
+    "bf10": ("BF₁₀", "Bayes factor", "How much more likely the data are under the assumption of an effect than "
+             "without one. Above 1 it speaks for an effect, below 1 against; from about 3 it counts as clear evidence. "
+             "Unlike p it can also speak for “no effect”.",
+             "BF₁₀ = 0.20: the data are five times as likely without a difference as with one."),
+    "tost": ("TOST", "Equivalence test", "Two one-sided tests check whether an effect is smaller than the smallest "
+             "effect size still of interest (here the one of the research plan). Significant means: practically no effect.",
+             "Bound d = ±0.30, p = .01: the difference is smaller than 0.30, the groups count as equivalent."),
     "kripp": ("α", "Krippendorff’s alpha", "How much two coders agree beyond chance: 1 = completely the same, 0 = as "
               "by chance. From about 0.80 reliable.", "α = 0.74: usable for tentative conclusions."),
     "kappa": ("κ", "Cohen’s kappa", "How much two coders agree beyond chance, here per word and category (coded or "
