@@ -11,7 +11,8 @@ from app.digits import is_whole
 from app.emails import MAX_LENGTH as MAX_EMAIL
 from app.emails import is_email
 from app.extensions import db
-from app.items import file_upload, register
+from app.items import get as item_kind
+from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
     _LEGAL,
     AnswerError,
@@ -1207,7 +1208,7 @@ class Consent(ItemType):
             "participant_files": ("participants may upload photos, images or PDF files; images are stored without "
                                   "metadata such as the place taken, the files on the platform's own server, no other "
                                   "service, never passed to an AI, and deleted with the answers")
-            if file_upload.used(item.survey) else None,
+            if item_kind("file_upload").files.used(item.survey) else None,
             # the element "KI-Chat" (app/ai_chat.py): every message goes to the model of the study's own access
             "ai_chat": _ai_chat_fact(item.survey),
             "ai_handwriting": ("handwritten answers on paper questionnaires may be sent as image sections to the AI "

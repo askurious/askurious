@@ -11,7 +11,7 @@ from docx.enum.section import WD_ORIENT
 from docx.shared import Cm, Pt, RGBColor
 
 from app import questionnaire_docx  # noqa: F401 - drops characters XML cannot hold from every text (its _only_xml)
-from app.items import file_upload
+from app.items import get as item_kind
 from app.lang import de_en
 
 GREY = RGBColor(0x66, 0x66, 0x5F)
@@ -111,7 +111,7 @@ def steps(survey: Any) -> list[dict[str, str]]:
                        _location(location),
                        de_en("Sprachaufnahmen", "voice recordings") if voice.used(survey) else "",
                        de_en("hochgeladene Fotos und Dateien mit Beschreibungen", "uploaded photos and files with "
-                             "descriptions") if file_upload.used(survey) else "",
+                             "descriptions") if item_kind("file_upload").files.used(survey) else "",
                        de_en("Nachrichten des KI-Chats und die Antworten der KI, vollständig", "messages of the AI chat "
                              "and the answers of the AI, in full") if chat else "",
                        de_en("getrennt gespeicherte Angaben (z. B. E-Mail für eine Verlosung)", "details stored apart "

@@ -27,14 +27,15 @@ import secrets
 import tempfile
 import time
 import zipfile
+from types import SimpleNamespace
 
-from flask import current_app, g, has_request_context, request
+from flask import current_app, g, has_request_context
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from app import limits, storage, upload_check
+from app import limits, links, storage, upload_check
 from app.extensions import db
-from app.items import register
+from app.items import file_upload_web, register
 from app.items.base import AnswerError, FactSheet, ItemType, in_lang, r_flag, r_int, whole
 from app.lang import Both
 from app.models import Response, Survey
@@ -150,6 +151,11 @@ def used(survey):
 def records(survey):
     """Bytes a page of `survey` may carry in files beyond the form: EXTRA_BYTES where it has the element, else 0."""
     return EXTRA_BYTES if survey is not None and used(survey) else 0
+
+
+def records_of(uid):
+    """The same for the survey behind the participant link `uid` (the form size of a page, app/factory/routing.py)."""
+    return records(links.resolve(uid) if uid else None)
 
 
 def remove_survey(survey_uid):
@@ -358,6 +364,11 @@ def _read(upload, images_only, m):
 @register
 class FileUpload(ItemType):
     key = "file_upload"
+    # what other modules ask of the files (app.items.get("file_upload").files): they reach this module through the
+    # registry, so the modules around every page do not import it (tests/platform/test_import_cycles.py)
+    files = SimpleNamespace(used=used, root=root, records=records_of, remove_survey=remove_survey, commit=commit,
+                            discard=discard, run=run, find=find, listing=listing, path=path, export_name=export_name,
+                            zip_file=zip_file)
     experimental = FEATURE
     label = Both("Datei hochladen", "File upload")
     short = Both("Foto oder Datei senden", "Send a photo or file")
@@ -375,7 +386,7 @@ class FileUpload(ItemType):
                    "already have")],
         not_for=[("Video, Ton oder Office-Dateien", "Video, sound or office files"),
                  ("Angaben, die sich als Frage erheben lassen", "Information that a question can collect")],
-        designs=["cross", "diary"],
+        designs=["cross", "panel"],
         examples=[("Fotografieren Sie einen Ort, an dem Sie sich wohlfühlen.",
                    "Take a photo of a place where you feel at ease.")],
     )
@@ -457,7 +468,7 @@ class FileUpload(ItemType):
         response = self._participation()
         previous = self._previous(item, response)
         stored = files_of(previous)
-        files = request.files if has_request_context() and request.files else {}
+        files = file_upload_web.sent_files()
         kept, writes, clears = [], [], []
         for n in range(1, self.max_files(item) + 1):
             upload = files.get(f"i{item.id}_file_{n}") if files else None
