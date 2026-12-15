@@ -16,6 +16,8 @@ before and after and stores the parts that differ as one EditStep, each with its
                  texts per language (only admins change it)
     board:<id>   a dashboard: its name, tiles and settings (not its links)
     plan:layout  where the variables stand in the drawing of the model (study plan; moved on the results page)
+    plan         the research question and the study plan without that drawing, a step only of the agent tools that
+                 change the plan (begin(plan=True), app/agent_tools_plan.py); the page "Studienplan" keeps no steps
     linked:<key> a linked element the questions use (app/linked.py): its Fassung, template and name. A step that
                  made one ("verknüpfbar gemacht") takes it away again when it is taken back, and redoing makes it anew.
     access:<id>  the rights of an interviewer link (app/interviewer.py); tcassign:<id> who codes in an analysis
@@ -175,6 +177,9 @@ def _state(survey):
     parts["settings:contact"] = {"contact": survey.contact}
     # the arrangement of the drawing of the model (study plan, results page): only where the variables stand
     parts["plan:layout"] = ((survey.study_plan or {}).get("layout") if isinstance(survey.study_plan, dict) else None) or {}
+    plan = survey.study_plan if isinstance(survey.study_plan, dict) else {}
+    parts["plan"] = {"research_question": survey.research_question or "",
+                     "plan": {k: v for k, v in plan.items() if k != "layout"}}
     for b in survey.boards:
         parts[f"board:{b.id}"] = {f: getattr(b, f) for f in BOARD_FIELDS}
     for c in _elements(survey):
@@ -270,9 +275,10 @@ def _normalized(survey):
 
 
 class _Recorder:
-    def __init__(self, survey, layout=False):
+    def __init__(self, survey, layout=False, plan=False):
         self.survey = survey
         self.layout = layout  # the arrangement of the model's drawing is a step only where it is moved (begin)
+        self.plan = plan  # the study plan is a step only where an agent tool changes it (begin)
         self.started = utcnow()
         self.before = _normalized(survey) if current_user.is_authenticated else None
 
@@ -291,6 +297,10 @@ class _Recorder:
                  for k in sorted(set(self.before) | set(after)) if self.before.get(k) != after.get(k)}
         if not self.layout:
             parts.pop("plan:layout", None)
+        if not self.plan:
+            parts.pop("plan", None)
+        elif "settings:meta" in parts and _only_question(*parts["settings:meta"]):
+            parts.pop("settings:meta")  # the research question goes with the plan (part "plan"), open to "Bearbeiten"
         if not self.survey.is_editable:  # in the field: only what may change there (the rest cannot have changed)
             parts = {k: v for k, v in parts.items() if k.startswith(FIELD_PARTS)}
         if not parts:
@@ -389,10 +399,29 @@ def need_now(survey, step):
     return need(step)
 
 
-def begin(survey, layout=False):
+def begin(survey, layout=False, plan=False):
     """Call before a change; `.done(label)` after it, before the commit. layout: the change moves variables of the
-    drawing of the model (part "plan:layout"); elsewhere a renaming carries the plan along without a step of it."""
-    return _Recorder(survey, layout)
+    drawing of the model (part "plan:layout"); elsewhere a renaming carries the plan along without a step of it.
+    plan: the change is one of the study plan or its research question (part "plan")."""
+    return _Recorder(survey, layout, plan)
+
+
+def _apply_plan(survey, target):
+    """Put back the parts "plan" (research question and study plan) and "plan:layout" (the drawing) of `target`."""
+    if "plan" in target:
+        plan = survey.study_plan if isinstance(survey.study_plan, dict) else {}
+        survey.research_question = target["plan"]["research_question"]
+        survey.study_plan = {**copy.deepcopy(target["plan"]["plan"]),
+                             **({"layout": plan["layout"]} if plan.get("layout") else {})}
+    if "plan:layout" in target:
+        plan = survey.study_plan if isinstance(survey.study_plan, dict) else {}
+        survey.study_plan = {**plan, "layout": copy.deepcopy(target["plan:layout"] or {})}
+
+
+def _only_question(before, after):
+    """Whether two states of the section "settings:meta" differ only in the research question."""
+    rest = [{k: v for k, v in (state or {}).items() if k != "research_question"} for state in (before, after)]
+    return _dump(rest[0]) == _dump(rest[1])
 
 
 def _prune(survey, user_id, new):
@@ -463,6 +492,8 @@ def _what(survey, key, parts):
     kind, _, ident = key.partition(":")
     if kind == "flow":
         return de_en("der Ablauf", "the flow")
+    if key == "plan":
+        return de_en("der Studienplan", "the research plan")
     if kind == "plan":
         return de_en("die Anordnung des Modells", "the arrangement of the model")
     known = next((s for s in parts.get(key, []) if s), None)
@@ -733,9 +764,7 @@ def _apply(survey, step, undoing):
             if key.startswith("settings:"):
                 for f, value in state.items():
                     setattr(survey, f, copy.deepcopy(value))
-        if "plan:layout" in target:
-            plan = survey.study_plan if isinstance(survey.study_plan, dict) else {}
-            survey.study_plan = {**plan, "layout": copy.deepcopy(target["plan:layout"] or {})}
+        _apply_plan(survey, target)
         if "flow" in target:
             survey.flow = copy.deepcopy(target["flow"])
             flag_modified(survey, "flow")

@@ -143,6 +143,12 @@ VERSIONS = {
         ("get", "/surveys/{survey_id}/preregistrations/{snapshot}"): ("preregistration_file", ("survey_id", "snapshot")),
         ("post", "/surveys/{survey_id}/plan/simulation"): ("start_power_simulation", ("survey_id",)),
     },
+    (1, 19): {  # changing the study plan of a draft (same concept, E3 to E5)
+        ("patch", "/surveys/{survey_id}/plan"): ("update_study_plan", ("survey_id",)),
+        ("post", "/surveys/{survey_id}/plan/hypotheses"): ("add_hypothesis", ("survey_id",)),
+        ("patch", "/surveys/{survey_id}/plan/hypotheses/{hid}"): ("update_hypothesis", ("survey_id", "hid")),
+        ("delete", "/surveys/{survey_id}/plan/hypotheses/{hid}"): ("delete_hypothesis", ("survey_id", "hid")),
+    },
 }
 
 

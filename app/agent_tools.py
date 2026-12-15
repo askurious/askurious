@@ -187,7 +187,8 @@ GROUPS = {
                 "generate_image", "get_image", "import_survey_file", "list_comments", "handle_comment",
                 "duplicate_survey", "get_quotas", "add_quota", "update_quota", "delete_quota", "list_webhooks",
                 "add_webhook", "delete_webhook", "list_dashboards", "add_dashboard", "update_dashboard",
-                "delete_dashboard", "start_power_simulation")),
+                "delete_dashboard", "start_power_simulation", "update_study_plan", "add_hypothesis",
+                "update_hypothesis", "delete_hypothesis")),
     "guide": (("Leitfaden", "Interview guide"), "leitfaden",
               ("get_guide", "add_guide_topic", "rename_guide_topic", "add_guide_question", "add_guide_subquestion",
                "update_guide_question", "delete_guide_question")),
@@ -1426,7 +1427,9 @@ def redo_last(agent, args):
 BATCH_MAX = 50  # changes one call of apply_changes may hold
 # the tools a batch may run: each makes its undo step through the editor's view, so the batch becomes one step
 BATCH_TOOLS = ("add_block", "update_block", "add_item", "insert_construct", "update_item", "move_item", "delete_item",
-               "add_flow_node", "update_flow_node", "move_block", "remove_flow_node")
+               "add_flow_node", "update_flow_node", "move_block", "remove_flow_node",
+               # the study plan (app/agent_tools_plan.py, concept "Studienplan über API und MCP", E3/E4)
+               "update_study_plan", "add_hypothesis", "update_hypothesis", "delete_hypothesis")
 REF = re.compile(r"^\$(\d+)((?:\.\w+)+)$")  # "$1.items.0.item_id": a value of the result of change 1
 
 
@@ -1490,7 +1493,8 @@ def _back(agent, survey, key):
 
 @tool("apply_changes", "Make several changes of a draft questionnaire in one call, in order: each change is "
       "{tool, arguments} with tool one of add_block, update_block, add_item, insert_construct, update_item, move_item, "
-      "delete_item, add_flow_node, update_flow_node, move_block, remove_flow_node, and its arguments as that tool takes "
+      "delete_item, add_flow_node, update_flow_node, move_block, remove_flow_node, update_study_plan, add_hypothesis, "
+      "update_hypothesis, delete_hypothesis, and its arguments as that tool takes "
       "them (survey_id comes from this call). A value \"$n.key\" (or \"$n.items.0.item_id\") stands for that value of "
       "the result of change n (counted from 1), e.g. the number of an element added before. All or nothing: if a "
       "change is refused, those before it are taken back and the answer names the change. The whole batch is one "

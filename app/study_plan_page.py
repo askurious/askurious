@@ -169,7 +169,7 @@ def pilot(survey_id):
             return redirect(url_for("study_plan.pilot", survey_id=survey.id, h=hid))
         before = copy.deepcopy(plan)
         h["effect"], h["basis"] = round(value, 3), "pilot"
-        h["basis_note"] = study_plan._text(de_en("Befragung „{t}“ (n = {n}), {how}", "Survey “{t}” (n = {n}), {how}",
+        h["basis_note"] = study_plan.text_of(de_en("Befragung „{t}“ (n = {n}), {how}", "Survey “{t}” (n = {n}), {how}",
                                       t=source.title, n=found["n"],
                                       how=(de_en("untere Grenze des 60-%-Intervalls (Safeguard)",
                                                  "lower end of the 60% interval (safeguard)")
