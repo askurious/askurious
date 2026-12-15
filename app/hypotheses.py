@@ -590,11 +590,16 @@ def _evaluate_one(survey: Any, h: Hyp, table: Table, lang: str = "de") -> Result
     return _group_comparison(survey, h, table, out, lang, ys, yl)
 
 
-RRT_TYPES = ("crosswise",)  # sensitive questions: no value per person, an estimate of the share (app/rrt.py)
+RRT_TYPES = ("crosswise", "list_experiment")  # sensitive questions: no value per person, an estimate of the share
+
+
+def _method(thing: Any) -> str:
+    """The name of the technique of a sensitive question, for the notes."""
+    return de_en("Listen-Experiment", "list experiment") if thing.type == "list_experiment" else de_en("Kreuzmodell", "crosswise model")
 
 
 def _sensitive(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> bool:
-    """A sensitive question as the measured variable (items/crosswise.py): a descriptive assumption gets its estimated
+    """A sensitive question as the measured variable (items/crosswise.py, items/list_experiment.py): a descriptive assumption gets its estimated
     share, a group difference of two groups the z test of the two estimates (app/rrt.py). False for any other
     variable."""
     code = h.get("dv")
@@ -611,9 +616,9 @@ def _sensitive(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> boo
             ci = "95% CI" if lang == "en" else "95-%-KI"
             out["sentence"] = (f"π̂ = {units.percent_text(est['pi'], lang)}, {ci} [{units.percent_text(est['low'], lang)}; "
                                f"{units.percent_text(est['high'], lang)}], n = {est['n']}")
-        out["notes"].append(de_en("Heikle Frage im Kreuzmodell: geschätzter Anteil in der Stichprobe, kein "
-                                  "Signifikanztest.", "Sensitive question in the crosswise model: estimated share in "
-                                  "the sample, no significance test."))
+        out["notes"].append(de_en("Heikle Frage ({m}): geschätzter Anteil in der Stichprobe, kein Signifikanztest.",
+                                  "Sensitive question ({m}): estimated share in the sample, no significance test.",
+                                  m=_method(thing)))
         return True
     _sensitive_groups(survey, h, table, out, fmt, thing)
     return True
@@ -630,9 +635,9 @@ def _sensitive_groups(survey: Any, h: Hyp, table: Table, out: Result, fmt: _Fmt,
         if found["persons"] >= MIN_GROUP and found["estimate"]:
             per[k] = found["estimate"]
     if len(per) != 2:
-        out["notes"].append(de_en("Gruppenunterschied im Kreuzmodell: nur für genau zwei Gruppen mit mindestens {k} "
-                                  "Antworten (hier {n}).", "Group difference in the crosswise model: only for exactly two "
-                                  "groups with at least {k} answers (here {n}).", k=MIN_GROUP, n=len(per)))
+        out["notes"].append(de_en("Gruppenunterschied ({m}): nur für genau zwei Gruppen mit mindestens {k} Antworten "
+                                  "(hier {n}).", "Group difference ({m}): only for exactly two groups with at least {k} "
+                                  "answers (here {n}).", m=_method(thing), k=MIN_GROUP, n=len(per)))
         return
     (ka, a), (kb, b) = per.items()
     d = rrt.difference(a, b)
@@ -642,9 +647,9 @@ def _sensitive_groups(survey: Any, h: Hyp, table: Table, out: Result, fmt: _Fmt,
                tested="z", sizes=[int(a["n"]), int(b["n"])])
     out["sentence"] = (f"π̂ = {units.percent_text(a['pi'], fmt.lang)} vs. {units.percent_text(b['pi'], fmt.lang)}, "
                        f"z = {fmt.de(d['z'])}, {fmt.p(d['p'])}")
-    out["notes"].append(de_en("Kreuzmodell: z-Test des Unterschieds der beiden geschätzten Anteile. „A“ ist „{a}“, "
-                              "„B“ ist „{b}“.", "Crosswise model: z test of the difference of the two estimated shares. "
-                              "“A” is “{a}”, “B” is “{b}”.", a=labels.get(ka, ka), b=labels.get(kb, kb)))
+    out["notes"].append(de_en("{m}: z-Test des Unterschieds der beiden geschätzten Anteile. „A“ ist „{a}“, „B“ ist "
+                              "„{b}“.", "{m}: z test of the difference of the two estimated shares. “A” is “{a}”, “B” "
+                              "is “{b}”.", m=_method(thing)[:1].upper() + _method(thing)[1:], a=labels.get(ka, ka), b=labels.get(kb, kb)))
 
 
 # --- what keeps a hypothesis from a test here: each returns True after its note ------------------------------------------

@@ -28,7 +28,7 @@ import re
 import statistics
 import threading
 
-from app import constructs, efa, export, intervals, psm_analysis, rrt, scales, storage, units
+from app import constructs, efa, export, intervals, listexp, psm_analysis, rrt, scales, storage, units
 from app import rows as row_logic
 from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS, MAX_NUMBER, plain
 from app.lang import de_en
@@ -1212,6 +1212,11 @@ def _crosswise(pool, el, entry):  # the share of the sensitive statement (app/rr
     entry["answered"] = entry["crosswise"]["persons"]
 
 
+def _list_experiment(pool, el, entry):  # the share as the difference of the mean counts (app/listexp.py), weighted
+    entry["list_experiment"] = el.item.kind.results(el.item, pool.table, pool.wts)
+    entry["answered"] = entry["list_experiment"]["persons"]
+
+
 _TYPE_RESULTS = {
     "semantic": _semantic, "psm": _psm, "position2d": _position2d, "association": _association, "ranking": _ranking,
     "gabor_granger": _gabor_granger,  # demand, revenue and profit per price (app/gabor_granger_analysis.py)
@@ -1223,7 +1228,7 @@ _TYPE_RESULTS = {
     "media": _persons_of("media"),  # how many started and saw it to the end, the curve "up to where"
     "file_upload": _persons_of("files"),  # only how many files of which kind, never their content
     "iat": _one_line, "discounting": _one_line, "postal_code": _postal, "federal_state": _states, "date_time": _dates,
-    "crosswise": _crosswise,
+    "crosswise": _crosswise, "list_experiment": _list_experiment,
     "kano": _without_passes("kano"),  # categories, Better and Worse per attribute (app/kano_analysis.py)
 }
 
@@ -1557,6 +1562,7 @@ FOOTNOTES = {
     "lc_bch": ("Segmente: Anteile und Mittelwerte", "Segments: shares and means"),
     "lc_cov": ("Segmente: Kovariaten", "Segments: covariates"),
     "rrt": ("Heikle Frage: Kreuzmodell", "Sensitive question: crosswise model"),
+    "listexp": ("Heikle Frage: Listen-Experiment", "Sensitive question: list experiment"),
     "iat": ("IAT: D-Wert", "IAT: D score"), "dd": ("Belohnungsaufschub: Anpassungsverfahren", "Delay discounting: adjusting"),
     "dd_quick": ("Belohnungsaufschub: Kurzform", "Delay discounting: short form"),
     "jb": ("Belohnungsaufschub: nicht systematische", "Delay discounting: non-systematic"),
@@ -1613,6 +1619,17 @@ def _rrt_sources(entries):
                    "interval, differences as z test"), [rrt.YU_2008, rrt.JANN_2012, *control])]
 
 
+def _list_sources(entries):
+    """The fold's group of the list experiments (app/listexp.py), if the page has one."""
+    if not any(e.get("list_experiment") for e in entries):
+        return []
+    return [(de_en("Heikle Frage: Listen-Experiment, Anteil als Unterschied der Mittelwerte mit Welch-Intervall, Test auf "
+                   "einen Designeffekt mit Bonferroni-Korrektur",
+                   "Sensitive question: list experiment, share as the difference of the means with Welch's interval, "
+                   "test of a design effect with Bonferroni's correction"),
+             [listexp.MILLER_1984, listexp.BLAIR_IMAI_2012, listexp.WELCH_1947])]
+
+
 def page_sources(data):
     """The sources of the results page, one group per procedure that the page shows: [(heading, [citations])], for
     the one fold at its end (_sources.html, grouped). A group is left out when nothing on the page uses it."""
@@ -1660,7 +1677,7 @@ def page_sources(data):
         groups.append((de_en("Uhrzeiten auf der Uhr: zirkulärer Median (Bogen der Antworten, geschnitten an der größten Lücke)",
                              "Times on the clock: circular median (arc of the answers, cut at the largest gap)"),
                        [date_time.MARDIA_JUPP]))
-    groups += _rrt_sources(entries)
+    groups += _rrt_sources(entries) + _list_sources(entries)
     if any(e.get("iat") for e in entries):
         from app.items import iat
 

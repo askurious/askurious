@@ -1,0 +1,34 @@
+{# Heikle Frage (Listen-Experiment, items/list_experiment.py): the fixed explanation, the statements of the person's
+   list in its shuffled order and the numbers 0 to the length of the list; only the number is sent, with the half and
+   the order in hidden fields (kind.shown, from the seed of the page), so the answer keeps what was shown. With the
+   option "direkt gefragte Hälfte" the half drawn for the person sees the sensitive statement alone with yes and no. #}
+{% set raw = answers.get(item.id) %}
+{% set given = raw if raw is mapping else {} %}
+{% set view = kind.shown(item, crowd_seed if crowd_seed is defined else none, lang) %}
+{% set arm = given.get("arm") or view.arm %}
+<fieldset class="p-fieldset p-listexp" {% if item.text("question", lang) %}aria-labelledby="q{{ item.id }}"{% endif %}>
+  {% with tag="legend" %}{% include "items/_question.html" %}{% endwith %}
+  {% if (item.config or {}).get("direct_half") %}<input type="hidden" name="i{{ item.id }}_arm" value="{{ arm }}">{% endif %}
+  {% if arm == "direct" %}
+  <p class="p-cw-statement"><span{{ text_attrs(item, "sensitive") }}>{{ item.text("sensitive", lang)|fill(variables) }}</span></p>
+  <p class="p-cw-ask">{{ ui("Trifft diese Aussage auf Sie zu?", "Does this statement apply to you?") }}</p>
+  <div class="p-options">
+    {% for code, label in [(1, ui("Ja", "Yes")), (0, ui("Nein", "No"))] %}
+    <label class="p-option p-radio"><input type="radio" name="i{{ item.id }}" value="{{ code }}" {% if given.get("d") == code %}checked{% endif %}> <span>{{ label }}</span></label>
+    {% endfor %}
+  </div>
+  {% else %}
+  <input type="hidden" name="i{{ item.id }}_t" value="{{ view.treated }}">
+  <input type="hidden" name="i{{ item.id }}_o" value="{{ view.order }}">
+  <p class="p-cw-explain">{{ kind.explanation(lang) }}</p>
+  <ul class="p-cw-pair p-le-list">
+    {% for text in view.rows %}<li>{{ text|fill(variables) }}</li>{% endfor %}
+  </ul>
+  <p class="p-cw-ask">{{ ui("Anzahl der Aussagen, die auf Sie zutreffen:", "Number of statements that apply to you:") }}</p>
+  <div class="p-options p-le-counts">
+    {% for n in view.counts %}
+    <label class="p-option p-radio"><input type="radio" name="i{{ item.id }}" value="{{ n }}" {% if given.get("n") == n %}checked{% endif %}> <span>{{ n }}</span></label>
+    {% endfor %}
+  </div>
+  {% endif %}
+</fieldset>

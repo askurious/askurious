@@ -74,4 +74,5 @@ def test_editor_overview_of_66_elements_stays_small(app, client):
     # +2 KB on 2026-12-15 for the element "Kano-Modell" in the list of elements (its symbol and card)
     # +2 KB on 2026-12-15 for the element "Kaufbereitschaft (Gabor-Granger)" in the list of elements (its symbol and card)
     # +2 KB on 2026-12-15 for the element "Marke und Preis im Wechsel" in the list of elements (its symbol and card)
-    assert len(page.encode()) < 418_000, len(page.encode())
+    # +2 KB on 2026-12-15 for the element "Heikle Frage (Listen-Experiment)" in the list of elements (its symbol and card)
+    assert len(page.encode()) < 420_000, len(page.encode())

@@ -507,6 +507,20 @@
       warning: warning };
   }
 
+  // The list experiment (Glynn 2013): with two equal lists the variance of the difference of the means is
+  // (σ₀² + σ₁²) / n per list, σ₁² = σ₀² + π(1 − π) when the sensitive statement is independent of the count of the
+  // innocuous ones; the margin of error asks n per list = z² · (2σ₀² + π(1 − π)) / m², as app/listexp.list_n.
+  function listPlan(v) {
+    var pi = v.p / 100, m = v.margin / 100, s2 = v.levar;
+    if (!(within(pi, 0, 1) && s2 >= 0 && m > 0 && m < 0.5 && v.conf > 0 && v.conf < 1)) return null;
+    var z = qnorm(1 - (1 - v.conf) / 2);
+    var per = Math.ceil(z * z * (2 * s2 + pi * (1 - pi)) / (m * m) - 1e-9);
+    return { base: 2 * per,
+      detail: de_en("zwei gleich große Listen je " + num(per) + ", Fehlerspanne ± " + num(v.margin) + " Prozentpunkte bei " + Math.round(v.conf * 100) + " % Vertrauen, erwarteter Anteil " + num(v.p) + " %, Varianz der Anzahl ohne heikle Aussage " + num(s2) + " (Glynn 2013)",
+                    "two equal lists of " + num(per) + " each, margin of error ± " + num(v.margin) + " percentage points at " + Math.round(v.conf * 100) + "% confidence, expected share " + num(v.p) + "%, variance of the count without the sensitive statement " + num(s2) + " (Glynn 2013)"),
+      warning: "" };
+  }
+
   function sample(design, v) {
     var warning = "", N, z, n;
     if (TESTS.indexOf(design) >= 0) {
@@ -581,6 +595,7 @@
         warning: warning };
     }
     if (design === "crosswise") return crosswisePlan(v);
+    if (design === "listexp") return listPlan(v);
     if (design === "pairedcmp") {
       // the Bradley-Terry model at values 0 (de Bekker-Grob et al., 2015): variance 2 (K - 1)^2 / (P K) per person of a
       // zero-centred value when the P pairs of a person are spread evenly over the K (K - 1) / 2 pairs
@@ -792,7 +807,7 @@
   var FIELDS = ["effect", "f", "w", "rho", "alpha", "power", "onesided", "groups", "ratio", "p1", "p2", "fa", "fb", "factor",
     "rows", "cols", "bound", "truediff", "eqdesign", "meas", "rmgroups", "rmeffect", "eps", "preds", "tested", "r2", "dr2",
     "margin", "conf", "p", "pop", "sd", "emargin", "items", "alpha0", "alpha1", "tasks", "alts", "levels", "mdk", "mdset",
-    "mdsets", "pck", "pcp", "pcdelta", "cwp", "cwdiff", "cwgoal", "vtotal", "vper", "vdeck", "mode", "avail", "cluster", "icc", "cv", "share", "dropout", "semdf", "eps0", "eps1"];
+    "mdsets", "pck", "pcp", "pcdelta", "cwp", "cwdiff", "cwgoal", "levar", "vtotal", "vper", "vdeck", "mode", "avail", "cluster", "icc", "cv", "share", "dropout", "semdf", "eps0", "eps1"];
   function v(name) {
     var el = box.querySelector('[data-ss="' + name + '"]');
     if (!el) return NaN;

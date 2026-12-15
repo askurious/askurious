@@ -1,0 +1,29 @@
+{% from "surveys/_compare_macros.html" import pval %}
+{# Heikle Frage (Listen-Experiment, items/list_experiment.py results(), app/listexp.py): the share of the sensitive
+   statement as the difference of the mean counts with Welch's 95 % interval, the half asked directly, the test of a
+   design effect and floor and ceiling of the control list. Fewer than five answers in a list: nothing but the
+   counts ("< 5"). Needs: e (entry). #}
+{% set le = e.list_experiment %}
+{% set est = le.estimate %}
+{% if le.small or not est %}
+<p class="muted small">{{ de_en("Antworten je Liste: mit {t}, ohne {c}; zu wenige für eine Schätzung.", "Answers per list: with {t}, without {c}; too few for an estimate.", t=le.n_treated if le.n_treated >= 5 else "< 5", c=le.n_control if le.n_control >= 5 else "< 5") }}</p>
+{% else %}
+<div class="res-scroll"><table class="res-table">
+  <caption>{{ de_en("Geschätzter Anteil der heiklen Aussage", "Estimated share of the sensitive statement") }}</caption>
+  <thead><tr><th>{{ de_en("Verfahren", "Method") }}</th><th class="num">n</th><th class="num">{{ de_en("Anteil", "Share") }}</th><th class="num">{{ term("ci", de_en("95-%-KI", "95% CI")) }}</th><th class="num">SE</th></tr></thead>
+  <tbody>
+    <tr><td>{{ term("list_experiment", de_en("Listen-Experiment", "List experiment")) }}{{ fn("listexp") }}</td><td class="num">{{ est.n_treated + est.n_control }}</td><td class="num"><strong>{{ est.pi|percent }}</strong></td><td class="num">[{{ est.low|percent }}; {{ est.high|percent }}]</td><td class="num">{{ (est.se * 100)|dec(1) }}</td></tr>
+    {% if le.direct %}<tr><td>{{ de_en("direkt gefragte Hälfte", "half asked directly") }}</td><td class="num">{{ le.direct.n }}</td><td class="num">{{ le.direct.pi|percent }}</td><td class="num">[{{ le.direct.low|percent }}; {{ le.direct.high|percent }}]</td><td class="num">{{ (le.direct.se * 100)|dec(1) }}</td></tr>
+    {% elif le.direct_n is defined %}<tr><td>{{ de_en("direkt gefragte Hälfte", "half asked directly") }}</td><td class="num">{{ le.direct_n if le.direct_n >= 5 else "< 5" }}</td><td colspan="3" class="muted">{{ de_en("zu wenige", "too few") }}</td></tr>{% endif %}
+  </tbody>
+</table></div>
+<p class="muted small">{{ de_en("Mittlere Anzahl mit der heiklen Aussage {mt} (n = {nt}), ohne sie {mc} (n = {nc}); {j} harmlose Aussagen. Welch-Intervall mit df = {df}; Standardfehler in Prozentpunkten.", "Mean count with the sensitive statement {mt} (n = {nt}), without it {mc} (n = {nc}); {j} innocuous statements. Welch interval with df = {df}; standard errors in percentage points.", mt=est.mean_treated|dec(2), nt=est.n_treated, mc=est.mean_control|dec(2), nc=est.n_control, j=le.items, df=est.df|dec(1)) }}{% if le.weighted %} {{ de_en("Gewichtet, n effektiv nach Kish je Liste.", "Weighted, effective n after Kish per list.") }}{% endif %}
+  {% if est.outside %} <strong>{{ de_en("Die Rohschätzung liegt mit {raw} außerhalb von 0 bis 100 %; Anteil und Intervall sind auf diesen Bereich begrenzt. Das kommt bei kleinen Anteilen und kleinen Stichproben zufällig vor.", "The raw estimate of {raw} lies outside 0 to 100%; share and interval are limited to that range. This happens by chance with small shares and small samples.", raw=(est.raw * 100)|dec(1) ~ " %") }}</strong>{% endif %}
+  {% if le.few %} <strong>{{ de_en("Schätzung sehr unsicher: weniger als 30 Antworten.", "Estimate very uncertain: fewer than 30 answers.") }}</strong>{% endif %}</p>
+{% set de = le.design %}
+{% if de and de.warn %}<p class="small"><strong>{{ de_en("Hinweis auf einen Designeffekt (Blair & Imai, 2012): Die heikle Aussage scheint die Antworten auf die harmlosen zu verändern ({neg} von {k} Anteilen unter 0, Bonferroni {pv}). Die Schätzung ist dann verzerrt.", "Sign of a design effect (Blair & Imai, 2012): the sensitive statement seems to change the answers to the innocuous ones ({neg} of {k} shares below 0, Bonferroni {pv}). The estimate is then biased.", neg=de.negative, k=de.tests, pv=pval(de.p, true)) }}</strong></p>
+{% elif de %}<p class="muted small">{{ de_en("Kein Hinweis auf einen Designeffekt (Blair & Imai, 2012; Bonferroni {pv}).", "No sign of a design effect (Blair & Imai, 2012; Bonferroni {pv}).", pv=pval(de.p, true)) }}</p>{% endif %}
+{% set ed = le.edges %}
+{% if ed and (ed.warn_floor or ed.warn_ceiling) %}<p class="small"><strong>{{ de_en("In der Liste ohne die heikle Aussage nennen {floor} keine und {ceiling} alle Aussagen. Wer bei allen zutreffenden harmlosen Aussagen auch die heikle bejahen müsste, gäbe sich zu erkennen (Deckeneffekt); bei keiner gilt das für ein Nein (Bodeneffekt). Die Schätzung kann dann zu niedrig sein.", "In the list without the sensitive statement {floor} name none and {ceiling} all statements. Anyone to whom all innocuous statements apply would give themselves away by also agreeing to the sensitive one (ceiling effect); with none the same applies to a no (floor effect). The estimate may then be too low.", floor=ed.floor|percent, ceiling=ed.ceiling|percent) }}</strong></p>{% endif %}
+{% if le.vs_direct %}{% set d = le.vs_direct %}<p class="muted small">{{ de_en("Listen-Experiment gegen direkte Frage: Unterschied {diff} Prozentpunkte, 95-%-KI [{low}; {high}], z = {z}, {pv}. Ein höherer Anteil im Listen-Experiment spricht dafür, dass direkt weniger zugegeben wird.", "List experiment against the direct question: difference {diff} percentage points, 95% CI [{low}; {high}], z = {z}, {pv}. A higher share in the list experiment suggests that less is admitted directly.", diff=(d.diff * 100)|dec(1, true), low=(d.low * 100)|dec(1, true), high=(d.high * 100)|dec(1, true), z=d.z|dec(2), pv=pval(d.p, true)) }}</p>{% endif %}
+{% endif %}
