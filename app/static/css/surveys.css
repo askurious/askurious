@@ -236,3 +236,51 @@ p.start-check { margin: 0 0 12px; }
   .turf-ladder li { grid-template-columns: 2rem 1fr; }
   .turf-ladder li .turf-bar, .turf-ladder li .res-bar-n, .turf-ladder li button { grid-column: 2; }
 }
+
+/* "Datensatz ansehen" (surveys/dataset.html, dataset.js): the data set as a table below the tab Export. The table
+   scrolls inside its panel, never the page; the first column stays on the left */
+.ds-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 12px; }
+.ds-head h1 { margin: 0; }
+.ds-head [data-ds-reload] { margin-left: auto; }
+.ds-pool-grid { display: flex; flex-wrap: wrap; gap: 12px 40px; }
+.ds-count { margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--border); }
+.ds-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
+.ds-search { flex: 1 1 220px; max-width: 340px; }
+.ds-groups { display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-groups .chip { font-size: 0.85rem; padding: 4px 12px; }
+.ds-scroll { border: 1px solid var(--border); border-radius: var(--radius); max-height: 70vh; }
+.ds-grid { border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.ds-grid th, .ds-grid td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap;
+  vertical-align: top; }
+.ds-grid thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); }
+.ds-grid th:first-child, .ds-grid td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface);
+  border-right: 1px solid var(--border); }
+.ds-grid thead th:first-child { z-index: 3; background: var(--surface-2); }
+.ds-grid td { max-width: 22em; overflow: hidden; text-overflow: ellipsis; }
+.ds-grid td.is-num { text-align: right; }
+.ds-grid td.is-empty { color: var(--subtle); }
+.ds-grid tbody tr { cursor: pointer; }
+.ds-grid tbody tr:hover td, .ds-grid tbody tr:focus-visible td { background: var(--surface-2); }
+.ds-grid tbody tr:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.ds-sort { all: unset; cursor: pointer; display: block; }
+.ds-sort:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.ds-name { display: block; font-weight: 600; }
+.ds-label { display: block; max-width: 16em; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-weight: 400;
+  font-size: 0.8rem; }
+.ds-none { color: var(--muted); text-align: center; padding: 24px; }
+.ds-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
+.ds-pager .pager { margin: 0; }
+.ds-per { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.ds-per select { width: auto; }
+.ds-row-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ds-record { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.ds-record th, .ds-record td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top;
+  overflow-wrap: anywhere; }
+.ds-record th { width: 14em; font-weight: 600; }
+.ds-record td.is-empty { color: var(--subtle); }
+.ds-record-group td { background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+.ds-cols { columns: 2 220px; }
+.ds-col-group { border: 0; padding: 0; margin: 0 0 10px; break-inside: avoid; }
+.ds-col-group legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.ds-col-group .check { display: flex; }
+.ds-cols-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }

@@ -18,6 +18,7 @@ from datetime import timedelta
 
 from flask import g, request
 
+from app import models
 from app.extensions import db
 from app.lang import english
 from app.models import AccessLog
@@ -43,6 +44,9 @@ ACTIONS = {
     "surveys.export_sav": "Datenexport .sav",
     "surveys.export_omv": "Datenexport .omv",
     "surveys.export_rds": "Datenexport .rds",
+    # the page "Datensatz ansehen" and its pages of rows: one row per person, survey and day (DAILY)
+    "surveys.dataset": "Datensatz angesehen",
+    "surveys.dataset_rows": "Datensatz angesehen",
     "data_access.api_csv": "Datenexport CSV (Token)",
     "data_access.api_rds": "Datenexport .rds (Token)",
     "data_access.api_codebook": "Codebuch (Token)",
@@ -131,6 +135,8 @@ ACTIONS_EN = {
     "surveys.export_sav": "Data export .sav",
     "surveys.export_omv": "Data export .omv",
     "surveys.export_rds": "Data export .rds",
+    "surveys.dataset": "Data set viewed",
+    "surveys.dataset_rows": "Data set viewed",
     "data_access.api_csv": "Data export CSV (token)",
     "data_access.api_rds": "Data export .rds (token)",
     "data_access.api_codebook": "Codebook (token)",
@@ -236,6 +242,9 @@ ON_SUCCESS = ("accounts.delete_own", "surveys.results_panel", "admin.account", "
               "data_access.api_report",
               "mcp.endpoint", "mcp.file", "api_tokens.create", "api_tokens.revoke",
               "webhooks.create", "webhooks.delete", "oauth.approve")
+# endpoints written down at most once per person, survey and day: looking at the data set turns pages, searches and
+# sorts, each a request of its own (app/dataset_view.py, concept "Einsehen des aktuellen Datensatzes", E11)
+DAILY = ("surveys.dataset", "surveys.dataset_rows")
 # form fields that are worth a word in the detail; nothing else of the request is written down
 DETAIL_FIELDS = ("orcid", "role", "action", "kind", "target", "group", "source", "all", "fmt", "sep", "feature", "state",
                  "group_id", "member_id", "id", "value", "nid", "rid", "part", "layout",
@@ -301,8 +310,18 @@ def _record(response):
     survey = g.get("audit_survey")
     if survey is None and request.endpoint.startswith("surveys."):
         return response  # refused before the survey was handed out (missing rights)
+    if endpoint in DAILY and _seen_today(current_user.id, survey, action):
+        return response
     return _write(response, action, current_user.id,
                   _who(current_user), survey)
+
+
+def _seen_today(user_id, survey, action):
+    """Whether the log has this action of this person on this survey since midnight (UTC) already (DAILY)."""
+    start = models.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    return db.session.scalar(db.select(AccessLog.id).where(
+        AccessLog.user_id == user_id, AccessLog.survey_id == (survey.id if survey is not None else None),
+        AccessLog.action == action, AccessLog.at >= start).limit(1)) is not None
 
 
 def _write(response, action, user_id, who, survey):

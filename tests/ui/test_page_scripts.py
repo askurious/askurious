@@ -38,6 +38,7 @@ PAGE_SCRIPTS = {
     "dashboard.js": "data-dash-examples",
     "comment_images.js": "data-comment-shot",
     "data.js": "data-seal-check",
+    "dataset.js": "data-dataset",
     "transcript_upload.js": "data-upload-pending",
     "transcript_coding_passages.js": "data-tc-recode-dialog",
     "sign_in.js": "data-remember-all",
