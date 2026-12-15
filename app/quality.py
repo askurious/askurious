@@ -1035,9 +1035,15 @@ def values(survey, response, ctx, detail=False):
     shows["same"] = shows["same"] or notable("qc_text_near", out.get("qc_text_near"))
     out["qc_flags"] = sum(shows[key] for key in ctx["rules"]["flags"])
     if detail:
+        out["_missing"] = missing_keys(questions, answers)  # for the overview of missing values (app/missing_overview.py)
         out["_notable"] = {"qc_straight": shows["straight"], "qc_missing": shows["missing"], "qc_mahal": shows["mahal"],
                            "qc_synonym": shows["synonym"]}
     return out
+
+
+def missing_keys(questions, answers):
+    """[(item id, answer key, left out)] of the questions shown to a participation (shown()), in their order."""
+    return [(item.id, key, bool(left_out(item, answers.get(key)))) for item, key in questions]
 
 
 def pooled_values(response, ctx, out):
@@ -1102,6 +1108,9 @@ def _memo(name):
     return g.setdefault(name, {}) if has_request_context() else {}
 
 
+VALUES_VERSION = 2  # of what values() gives: 2 with "_missing" (overview of missing values, 2026-12-15)
+
+
 def memo_key(survey, ctx):
     """A hash of what the values of a participation rest on besides the participation itself: the survey and its
     whole questionnaire as the results fingerprint reads them (results_store.questionnaire: settings, flow, blocks,
@@ -1112,7 +1121,7 @@ def memo_key(survey, ctx):
 
         from app import results_store
 
-        basis = [sorted(ctx["items"]), ctx["rules"], ctx["tempo"], ctx["tempo_cond"], ctx["ai_bait"], ctx["inputs"],
+        basis = [VALUES_VERSION, sorted(ctx["items"]), ctx["rules"], ctx["tempo"], ctx["tempo_cond"], ctx["ai_bait"], ctx["inputs"],
                  results_store.questionnaire(survey)]
         ctx["memo"] = hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()
     return ctx["memo"]
@@ -1743,7 +1752,10 @@ def summary(survey, sources=("real",), include_incomplete=False, responses=None)
                      "rule": de_en("die Person hat selbst angegeben, dass ihre Antworten nicht ausgewertet werden sollten",
                                    "the person stated that their answers should not be analysed"),
                      "sources": SOURCES["self"], "own_limit": False})
-    return {"n": len(per_person), "rows": rows, "matrix": ctx["matrix"], "rules": ctx["rules"], "flags": available(ctx),
+    from app import missing_overview
+
+    missing = missing_overview.build(items, responses, per_person)
+    return {"n": len(per_person), "rows": rows, "matrix": ctx["matrix"], "missing": missing, "rules": ctx["rules"], "flags": available(ctx),
             "own_limit": de_en(OWN_LIMIT, OWN_LIMIT_EN),
             # every source of the page, by what it belongs to (one fold on the page)
             "sources": [(de_en("Speeder: Relative Speed Index, je Seite Median der Seite ÷ eigene Zeit (höchstens 3), gemittelt "

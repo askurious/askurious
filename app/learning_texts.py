@@ -681,6 +681,11 @@ TERMS = {
                  "um 0 oder negativ ist widersprüchlich.",
                  "r = −0,20 über 8 Paare: Die Person beantwortet ähnliche Aussagen gegensätzlich.",
                  (("app.careless", "MEADE_CRAIG"),)),
+    "mcar": ("MCAR", "Völlig zufälliges Fehlen", "Fehlen Antworten völlig zufällig (missing completely at random), "
+             "hängt das Fehlen weder mit den eigenen noch mit anderen Antworten zusammen. Littles Test prüft das; "
+             "signifikant heißt: Das Fehlen hat ein Muster.",
+             "χ²(14) = 35,1, p = ,001: Wer Fragen auslässt, antwortet sonst anders als die übrigen.",
+             (("app.missing_values", "LITTLE_1988"),)),
     "rsi": ("RSI", "Relative Speed Index", "Wie viel schneller eine Person als üblich war, über alle Seiten gemittelt "
             "und je Seite am Median gemessen. Über 2 heißt: doppelt so schnell wie typisch.",
             "RSI = 2,6: Die Person war deutlich zu schnell, um die Fragen zu lesen.", (("app.quality", "LEINER"),)),
@@ -1144,7 +1149,7 @@ SECTIONS = (
     ("Reliabilität", "", ("alpha", "omega")),
     ("Itemanalyse", "", ("difficulty", "rit", "loading", "efa", "parallel")),
     ("Unterschiede und Zusammenhänge", "", ("d", "g", "r", "p", "omega2", "chi2", "cramer_v", "u", "bf10", "tost")),
-    ("Datenqualität", "", ("rsi", "speeder", "screen_out", "mahalanobis", "synonyms")),
+    ("Datenqualität", "", ("rsi", "speeder", "screen_out", "mahalanobis", "synonyms", "mcar")),
     ("Gewichtung und Versuchsplan", "", ("n_eff", "d_eff")),
     ("Preis", "", ("psm_points",)),
     # concept "Lernhilfen: fünfte Runde", H2: the choice models and SEM in smaller sections
@@ -1634,6 +1639,10 @@ TERMS_EN = {
                  "be answered alike by a person. The correlation over these pairs per person; around 0 or negative is "
                  "contradictory.",
                  "r = −0.20 over 8 pairs: the person answers similar statements in opposite ways."),
+    "mcar": ("MCAR", "Missing completely at random", "When answers are missing completely at random, the missing is "
+             "related neither to a person's own answers nor to others. Little's test checks this; significant means: "
+             "the missing has a pattern.",
+             "χ²(14) = 35.1, p = .001: people who leave questions out answer differently otherwise."),
     "rsi": ("RSI", "Relative Speed Index", "How much faster than usual a person was, averaged over all pages and "
             "measured against the median of each page. Above 2 means: twice as fast as typical.",
             "RSI = 2.6: the person was clearly too fast to read the questions."),

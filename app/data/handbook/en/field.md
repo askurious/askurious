@@ -47,6 +47,7 @@ Checks of data quality, each with the participations it marks:
 - **Completion times and speeders**: a histogram of completion times with an adjustable threshold, by total duration (faster than a share of the median, default 50 %; Leiner, 2019) or by Relative Speed Index (per page).
 - **Response patterns**: straightlining, long strings of identical answers, low variation within a person.
 - **Patterns over the sample** (after Meade & Craig, 2012), as soon as the questionnaire has scales: the **Mahalanobis distance** over all statements of the scales (conspicuous at p < .001; only participations with every statement answered, and only from as many such participations as statements + 10) and the **psychometric synonyms** (pairs of statements related at r > .60 in the sample; conspicuous when they do not fit together for a person, only from 5 such pairs). Where the data are not enough it says “too few”. Both count only when you tick them under “Marking”.
+- **Missing values** (folded): per question the share that is missing, the most frequent patterns of left-out questions and **Little’s MCAR test** (Little, 1988) over the metric questions shown to everyone, as an APA-style sentence. Only what a person was shown counts: what a filter or jump skipped is not missing. Counts under 5 read “< 5”, patterns of fewer than 5 participations are only counted. Askurious imputes no missing values.
 - **Attention checks**, **bots and AI agents**, **speed per page**.
 - A paragraph **for the methods section**.
 

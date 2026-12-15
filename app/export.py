@@ -1232,7 +1232,7 @@ def _row_quality(plan, r, row):
     # the marking needs the patterns even where the columns themselves are left out
     if plan.with_quality or plan.marking:  # once per request (quality.request_values): exports read the pool more than once
         found = quality.request_values(plan.survey, r, plan.patterns)
-        row.update({k: v for k, v in found.items() if k != "_notable"} if plan.with_quality
+        row.update({k: v for k, v in found.items() if not k.startswith("_")} if plan.with_quality
                    else {"qc_flags": found["qc_flags"]})
     row["qc_marked"] = int(quality.marked(row, plan.patterns["rules"]["min"]))
     if plan.scheme_recorded:
