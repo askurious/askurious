@@ -53,7 +53,7 @@ def test_ranking_gets_its_mean_rank_overview(app, client, survey):
         codes = [o["code"] for o in item.config["options"]]
         s = db.session.get(Survey, 1)
         t0 = datetime(2026, 9, 1, 10)
-        for n in range(12):
+        for n in range(30):  # the bootstrap interval from 30 persons on
             order = codes if n % 3 else list(reversed(codes))
             s.responses.append(Response(status=Response.COMPLETED, started_at=t0, completed_at=t0 + timedelta(seconds=300),
                                         answers={"2": order}))
@@ -62,5 +62,10 @@ def test_ranking_gets_its_mean_rank_overview(app, client, survey):
         e = next(e for e in data["items"] if e["item"].id == 2)
         ranks = e["ranks_mean"]
         assert ranks[0]["code"] == codes[0] and ranks[0]["mean"] < ranks[-1]["mean"] and ranks[0]["ci"]
+        assert 1 <= ranks[0]["ci"][0] <= ranks[0]["mean"] <= ranks[0]["ci"][1] <= len(codes)   # bootstrap, inside [1, k]
+        # paired comparisons: 20 of 30 put the first option before the second, the diagonal stays empty
+        pairs = e["rank_pairs"]
+        assert pairs["rows"][0][0] is None and pairs["rows"][0][1] == {"share": 20 / 30, "n": 30}
+        assert pairs["rows"][1][0]["share"] == 10 / 30
     html = client.get("/surveys/1/results").data.decode()
-    assert 'class="res-ranks"' in html and "Verteilung je Option</summary>" in html
+    assert 'class="res-ranks"' in html and "Verteilung je Option</summary>" in html and "Paarvergleiche</summary>" in html

@@ -195,11 +195,13 @@ class Ranking(_Choice):
 
     def summary(self, item: Any, table: Iterable[Any], lang: str | None, passes: Iterable[int] = (),
                 persons: Sequence[Any] | None = None) -> list[dict[str, Any]]:
-        """Results page, rankings everyone saw in full (UI/UX audit 2026-10-05, V56): per option the mean rank with
-        its 95 % t-interval and the share put first; best (lowest mean rank) first. In a loop every pass counts, but
-        the interval is over persons (cluster-robust, intervals.cluster_mean_ci): passes and the entries of one
-        person in a diary study (persons: owner per row) are no independent cases (audit storage and calculations
-        2026-10-28, M2). With one value per person it is the plain t interval."""
+        """Results page, rankings everyone saw in full (UI/UX audit 2026-10-05, V56): per option the mean rank (the
+        mean position in the order, as the Borda count) with its 95 % interval and the share put first; best (lowest
+        mean rank) first. The interval is a percentile bootstrap over persons (intervals.cluster_mean_boot), not a t
+        interval: ranks are only positions, bounded by 1 and k and tied to each other within a person (Ralf
+        2026-12-15). In a loop every pass counts, but each draw takes persons with all their passes: passes and the
+        entries of one person in a diary study (persons: owner per row) are no independent cases (audit storage and
+        calculations 2026-10-28, M2)."""
         import statistics
 
         from app import intervals
@@ -213,24 +215,56 @@ class Ranking(_Choice):
             values, groups = [], {}
             for n, r in enumerate(table):
                 for c in cols:
-                    v = r.get(c)
-                    if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
-                        v = float(v)
-                    elif isinstance(v, str) and is_whole(v) and int(v) > 0:
-                        v = float(v)
-                    else:
+                    v = _rank(r.get(c))
+                    if v is None:
                         continue
                     values.append(v)
                     groups.setdefault(persons[n] if persons is not None else n, []).append(v)
             mean = statistics.fmean(values) if values else None
             out.append({"label": plain(o["label"]) or o["code"], "code": o["code"], "n": len(values), "mean": mean,
                         "persons": len(groups),
-                        "ci": intervals.cluster_mean_ci(list(groups.values())) if mean is not None else None,
+                        "ci": intervals.cluster_mean_boot(list(groups.values())) if mean is not None else None,
                         "top": sum(1 for v in values if v == 1) / len(values) if values else None})
         return sorted(out, key=lambda r: (r["mean"] is None, r["mean"] or 0))
+
+    def pairs(self, item: Any, table: Iterable[Any], order: Sequence[dict[str, Any]],
+              passes: Iterable[int] = ()) -> dict[str, Any] | None:
+        """Results page, under the mean ranks: the paired comparisons, which use only the order and no distances
+        between places (Ralf 2026-12-15). Per row option a and column option b the share of the answers (in a loop:
+        passes) that put a before b, among those that ranked both; options in the order of `order` (the mean ranks,
+        best first). {"labels", "rows": [[{"share", "n"} or None on the diagonal]]}, None below two options."""
+        codes = [r["code"] for r in order]
+        if len(codes) < 2:
+            return None
+        k = len(codes)
+        before = [[0] * k for _ in range(k)]
+        both = [[0] * k for _ in range(k)]
+        sfx = [f"_{n}" for n in passes] or [""]
+        for row in table:
+            for s in sfx:
+                ranks = [_rank(row.get(f"{item.code}_{c}{s}")) for c in codes]
+                for i, a in enumerate(ranks):
+                    if a is None:
+                        continue
+                    for j, b in enumerate(ranks):
+                        if j != i and b is not None:
+                            both[i][j] += 1
+                            before[i][j] += a < b
+        return {"labels": [r["label"] for r in order],
+                "rows": [[None if i == j else {"share": before[i][j] / both[i][j] if both[i][j] else None,
+                                               "n": both[i][j]} for j in range(k)] for i in range(k)]}
 
     def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         rank = {code: n for n, code in enumerate(answer or [], start=1)}
         # a ranking holds every option the person saw: a carried option that is not in it was not shown
         return {f"{item.code}_{o['code']}": rank.get(o["code"], rows.NOT_SHOWN if rank and rows.partial(o) else None)
                 for o in item.config.get("options", [])}
+
+
+def _rank(v: Any) -> float | None:
+    """A rank as a number (1 = top), None for no answer, "not shown" and anything else."""
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+        return float(v)
+    if isinstance(v, str) and is_whole(v) and int(v) > 0:
+        return float(v)
+    return None
