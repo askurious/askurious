@@ -6,10 +6,12 @@ the dashboard. Surveys whose researchers keep them out of the admins' overview (
 never named. Breakdowns of participations show a number under MIN_CELL as "< 5" (small_cell), the totals stay exact.
 The figures are kept for CACHE_SECONDS per period, so several admins do not make the database count them anew."""
 import time
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
 from markupsafe import Markup, escape
 
+from app import timeline
 from app.lang import de_en, english
 from app.models import Response
 from app.researcher_activity import KEEP_DAYS as WORK_KEEP_DAYS  # noqa: F401 - shown in "Was zählt hier?" (stats_mod)
@@ -20,6 +22,8 @@ CACHE_SECONDS = 60    # the page asks again every minute (app.js, data-admin-das
 ACTIVE_MINUTES = 5    # "gerade aktiv": a participation with a page in the last five minutes
 QUIET_DAYS = 14       # a running survey without a new participation for this long is counted as quiet
 ABANDON_HOURS = Response.ABANDON_HOURS  # the one rule of abandoned (Response.abandoned), as in the timeline
+CHART_PARTS = ("done", "running", "abandoned", "ended")  # the bars over time, from the bottom
+CHART_CLASSES = {"done": "tl-bar", "running": "tl-bar-running", "abandoned": "tl-bar-other", "ended": "tl-bar-ended"}
 PERIODS = ("24h", "7", "30", "365", "since")  # also the switch of Administration > KI (app/ai_stats.py)
 DEFAULT = "30"
 WEEKDAYS = (("Mo", "Mon"), ("Di", "Tue"), ("Mi", "Wed"), ("Do", "Thu"), ("Fr", "Fri"), ("Sa", "Sat"), ("So", "Sun"))
@@ -175,8 +179,11 @@ def compute(key=DEFAULT, since=None, now=None, org_id=None):
     buckets = []
     for b_start, b_end in _buckets(w):
         done = sum(1 for r in completed if b_start <= r.completed_at < b_end)
-        open_ = sum(1 for r in started if r.status != Response.COMPLETED and b_start <= r.started_at < b_end)
-        buckets.append({"start": b_start, "end": b_end, "done": done, "open": open_})
+        # the rest in the parts of the timeline (app/timeline.py): still running, abandoned, ended by the flow
+        rest = Counter(timeline.kind_of(r.status, r.started_at, r.last_active_at, now) for r in started
+                       if r.status != Response.COMPLETED and b_start <= r.started_at < b_end)
+        buckets.append({"start": b_start, "end": b_end, "done": done, "running": rest["running"],
+                        "abandoned": rest["abandoned"], "ended": rest["ended"]})
 
     # how the participations begun in the period ended so far
     outcome = {"completed": 0, "abandoned": 0, "active": 0, Response.SCREENOUT: 0, Response.QUOTAFULL: 0,
@@ -266,37 +273,40 @@ def _small_text(n):
 
 
 def chart(data, width=1000, height=200):
-    """Stacked bars: completed (dark blue) under begun and not completed (light blue), per bucket; the numbers in the
+    """Stacked bars per bucket in the parts and looks of the timeline on Datenerhebung (app/timeline.py): completed
+    (blue), still running (light blue), abandoned (hatched), ended by the flow (grey-blue dots); the numbers in the
     tooltip, small ones as "< 5"."""
     buckets, step = data["buckets"], data["window"]["step"]
-    top = max([b["done"] + b["open"] for b in buckets] + [0])
+    top = max([sum(b[k] for k in CHART_PARTS) for b in buckets] + [0])
     if not top:
         return Markup('<p class="muted">{}</p>').format(de_en("Im gewählten Zeitraum kamen keine Teilnahmen an.",
                                                              "No participations came in during the chosen period."))
     n, left, bottom = len(buckets), 44, height - 22
     bw = (width - left - 4) / n
     every = max(1, round(n / 12))
-    parts = [f'<line x1="{left}" y1="{bottom}" x2="{width - 4}" y2="{bottom}" class="aic-axis"/>',
+    parts = [timeline.PATTERNS, f'<line x1="{left}" y1="{bottom}" x2="{width - 4}" y2="{bottom}" class="aic-axis"/>',
              f'<text x="{left - 6}" y="14" text-anchor="end" class="aic-tick">{escape(_small_text(top) if top >= MIN_CELL else "")}</text>',
              f'<text x="{left - 6}" y="{bottom}" text-anchor="end" class="aic-tick">0</text>']
-    done_label, open_label = de_en("abgeschlossen", "completed"), de_en("begonnen, nicht abgeschlossen", "begun, not completed")
+    names = {"done": de_en("abgeschlossen", "completed"), "running": de_en("läuft noch", "still running"),
+             "abandoned": de_en("abgebrochen", "broken off"), "ended": de_en("vom Ablauf beendet", "ended by the flow")}
     for i, b in enumerate(buckets):
         x = left + i * bw + 1
         label = _bucket_label(b, step)
         y = bottom
-        for value, cls in ((b["done"], "adash-done"), (b["open"], "adash-open")):
-            if not value:
+        tip = escape(f"{label}: " + ", ".join(f"{_small_text(b[k])} {names[k]}" for k in CHART_PARTS))
+        for k in CHART_PARTS:
+            if not b[k]:
                 continue
-            h = value / top * (bottom - 10)
+            h = b[k] / top * (bottom - 10)
             y -= h
-            parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{max(bw - 2, 1):.1f}" height="{h:.1f}" class="{cls}">'
-                         f'<title>{escape(label)}: {escape(_small_text(b["done"]))} {escape(done_label)}, '
-                         f'{escape(_small_text(b["open"]))} {escape(open_label)}</title></rect>')
+            parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{max(bw - 2, 1):.1f}" height="{h:.1f}" '
+                         f'class="{CHART_CLASSES[k]}"><title>{tip}</title></rect>')
         if i % every == 0:
             parts.append(f'<text x="{left + (i + 0.5) * bw:.1f}" y="{height - 6}" text-anchor="middle" class="aic-tick">{escape(label)}</text>')
     course = escape(de_en("Eingehende Teilnahmen im Verlauf", "Incoming participations over time"))
-    legend = (f'<span class="aic-key"><i class="adash-done"></i>{escape(done_label)}</span>'
-              f'<span class="aic-key"><i class="adash-open"></i>{escape(open_label)}</span>')
+    abandoned = de_en("abgebrochen ({h} Std. ohne neue Seite)", "broken off ({h} hours without a new page)", h=ABANDON_HOURS)
+    legend = "".join(f'<span class="aic-key"><i class="tl-key {CHART_CLASSES[k]}"></i>'
+                     f'{escape(abandoned if k == "abandoned" else names[k])}</span>' for k in CHART_PARTS)
     return Markup(f'<svg viewBox="0 0 {width} {height}" class="aic-chart" role="img" aria-label="{course}">{"".join(parts)}</svg>'
                   f'<p class="aic-legend">{legend}</p>')
 

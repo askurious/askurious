@@ -32,6 +32,7 @@ from app import (
     results_store,
     results_tables,
     study_plan,
+    timeline,
 )
 from app import results as res
 from app.extensions import db
@@ -137,7 +138,18 @@ def field(survey):
     return {"status": survey.status, "opened_at": when(survey.opened_at), "closed_at": when(survey.closed_at),
             "close_reason": survey.close_reason or None, "field_end": when(survey.field_end),
             "max_responses": survey.max_responses, "completed": real.get(Response.COMPLETED, 0),
-            "counts": counts(survey), "quotas": quota_state(survey), "stopped_on_page": stopped_on_page(survey)}
+            "counts": counts(survey), "parts": parts(survey), "quotas": quota_state(survey),
+            "stopped_on_page": stopped_on_page(survey)}
+
+
+def parts(survey):
+    """The real participations in the parts of the timeline's day bars (app/timeline.py): completed, running (a page
+    in the last Response.ABANDON_HOURS), abandoned (none for that long), ended by the flow per status; a number under
+    MIN_CELL as "< 5"."""
+    found = timeline.part_counts(survey, utcnow())
+    return {"completed": small_cell(found["completed"]), "running": small_cell(found["running"]),
+            "abandoned": small_cell(found["abandoned"]),
+            "ended": {status: small_cell(found[status]) for status in timeline.ENDED_BY_FLOW}}
 
 
 def quota_state(survey):

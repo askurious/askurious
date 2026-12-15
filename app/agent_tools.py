@@ -950,7 +950,8 @@ def get_codebook(agent, args):
 
 
 @tool("get_field", "Read the state of fieldwork of a survey in numbers: status, period, participations per origin and "
-      "state, the target, the quotas per cell and on which page unfinished participations stopped (small numbers as "
+      "state, the real ones in the parts of the timeline (`parts`: completed, running with a page in the last 24 hours, "
+      "abandoned without one for 24 hours, ended by the flow per screenout, quotafull, excluded, declined), the target, the quotas per cell and on which page unfinished participations stopped (small numbers as "
       "\"< 5\"). No answers and no people.", {"survey_id": SURVEY_ID}, ["survey_id"], api="api.field",
       scope="surveys:read")
 def get_field(agent, args):
@@ -2539,7 +2540,7 @@ OUTPUTS = {
     "get_codebook": answer({"survey_id": INT, "columns": ARR, **NEXT}),
     "get_field": answer({"survey_id": INT, "status": STR, "opened_at": TEXT_OR_NONE, "closed_at": TEXT_OR_NONE,
                          "close_reason": TEXT_OR_NONE, "field_end": TEXT_OR_NONE, "max_responses": INT_OR_NONE,
-                         "completed": INT, "counts": OBJ, "quotas": ARR, "stopped_on_page": ARR}),
+                         "completed": INT, "counts": OBJ, "parts": OBJ, "quotas": ARR, "stopped_on_page": ARR}),
     "check_survey": answer({"survey_id": INT, "can_start": BOOL_OR_NONE, "findings": ARR}),
     "get_results": answer({"survey_id": INT, "computed": BOOL, "computed_at": TEXT_OR_NONE, "items": ARR, **NEXT},
                           {"job": STR, "retry_after": INT_OR_NONE}),
