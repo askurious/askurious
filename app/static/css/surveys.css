@@ -302,3 +302,12 @@ p.start-check { margin: 0 0 12px; }
 .pfiles-name { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
 .pfiles-text { font-size: .85rem; overflow-wrap: anywhere; }
 .pfiles-pages { display: flex; gap: 16px; align-items: center; margin-top: 16px; }
+/* brand and price trade-off (surveys/_brand_price_results.html): one line per brand, six colours, then dashed */
+.bp-line-1 { stroke: var(--chart-1); }
+.bp-line-2 { stroke: var(--chart-2); }
+.bp-line-3 { stroke: var(--chart-3); }
+.bp-line-4 { stroke: var(--chart-4); }
+.bp-line-5 { stroke: var(--chart-5); }
+.bp-line-6 { stroke: var(--chart-6); }
+.bp-dashed { stroke-dasharray: 6 4; }
+.bp-label { text-anchor: start; }

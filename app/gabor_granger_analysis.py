@@ -142,7 +142,7 @@ def cases(table: Iterable[Mapping[str, Any]], code: str, n: int, answer_kind: st
     return out
 
 
-def _share(values: Sequence[tuple[float, float]], binary: bool, weighted: bool) -> Result:
+def share(values: Sequence[tuple[float, float]], binary: bool, weighted: bool) -> Result:
     """Weighted mean of (value, weight) pairs with its 95 % interval."""
     n = len(values)
     whole = sum(w for _, w in values)
@@ -207,7 +207,7 @@ def analyse(found: Sequence[Case], prices: Sequence[float], answer_kind: str, we
         row: Result = {"price": price, "asked": n_asked, "inferred": n_inferred, "share": None, "n": len(values),
                        "n_eff": 0.0, "ci": None}
         if values:
-            row.update(_share(values, binary, weighted))
+            row.update(share(values, binary, weighted))
         row["revenue"] = price * row["share"] if row["share"] is not None else None
         row["profit"] = ((price - unit_cost) * row["share"]
                          if unit_cost is not None and row["share"] is not None else None)

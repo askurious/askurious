@@ -1476,6 +1476,12 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 .p-gg-row { margin-top: 14px; }
 .p-gg-row[hidden] { display: none; }
 .p-gg-done { margin: 14px 0 0; color: var(--muted); }
+/* brand and price trade-off (items/brand_price.py): one round at a time; participant-brand-price.js redraws the offers */
+.p-bp-count { font-weight: 400; color: var(--muted); font-size: 0.9rem; margin-left: 6px; }
+.p-bp-price { font-weight: 600; margin-left: 4px; }
+.p-bp-done { margin: 14px 0 0; color: var(--muted); }
+.p-bp-undo { margin-top: 12px; }
+.p-bp-undo[hidden], .p-bp-round[hidden] { display: none; }
 .p-psm-order { color: var(--on-nudge, var(--fg)); background: var(--nudge-soft); border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; margin: 4px 0 0; }
 
 /* 2D positioning (items/position2d.py) */

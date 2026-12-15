@@ -170,6 +170,14 @@ Dieselben Texte zeigt die Seite „Elementtypen“ (`/itemtypes`), auf Deutsch u
   - Passt nicht für: Wie Merkmale und Preis gegeneinander abgewogen werden (dann Conjoint); Eine Rangfolge vieler Aussagen nach Wichtigkeit (dann MaxDiff).
   - Designs: Querschnittsbefragung, Wahlexperiment.
   - Beispiele: Wie fänden Sie es, wenn die App ohne Internetverbindung funktioniert?
+- **Marke und Preis im Wechsel** (`brand_price`)
+  - 2 bis 10 Marken mit je 3 bis 10 Preisstufen, gemeinsam oder je Marke.
+  - Runden ohne Neuladen; die gewählte Marke wird teurer.
+  - Erste Wahl, Wahl je Preisstufe, Preisschwellen, Wechselmatrix, Langformat.
+  - Passt für: Wie Marken bei steigenden Preisen Käufe aneinander abgeben.
+  - Passt nicht für: Genaue Zahlungsbereitschaft (Preise steigen nur, das überschätzt die Preisempfindlichkeit); Weitere Merkmale neben Marke und Preis (dann Conjoint mit markenspezifischem Preis).
+  - Designs: Querschnittsbefragung, Wahlexperiment.
+  - Beispiele: Drei Kaffeemarken zu je fünf Preisen von 4,49 € bis 6,49 €.
 
 ## Wahlexperimente
 

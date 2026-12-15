@@ -91,6 +91,14 @@ Teilnehmende sehen zuerst den mittleren Preis; nach „würde kaufen“ (bei fü
 
 Auf der Ergebnisseite zeigt das Element je Preis die Nachfrage (Anteil „ja“ oder mittlere Kaufwahrscheinlichkeit) mit 95-%-Intervall, den Umsatzindex (Preis × Nachfrage) mit dem Preis des höchsten Umsatzes und die Bogenelastizität zum nächsten Preis. Mit Stückkosten unter „Auswertung“ im Editor kommt die Gewinnkurve dazu. Die Ansicht „gewichtet“ gewichtet die Nachfrage. Direkte Kauffragen überschätzen die Kaufbereitschaft: Die Höhe der Kurven ist eine Obergrenze, ihr Verlauf ist aussagekräftiger.
 
+### Preisfragen: Marke und Preis im Wechsel
+
+Im Element **Marke und Preis im Wechsel** wählen Teilnehmende in Runden zwischen 2 bis 10 Marken oder Produkten (Jedidi & Jagpal, 2009). Alle Marken starten bei ihrem niedrigsten Preis; die gewählte Marke wird eine Preisstufe teurer, eine Marke, die auf ihrer höchsten Stufe gewählt wurde, scheidet aus. Die Runden enden, wenn nur noch eine Marke übrig ist, bei der Rundengrenze (Einstellung; 0 = keine) oder, wenn angeboten, mit „keines davon“. Im Editor stehen die Marken, gemeinsame oder je Marke eigene Preisstufen (je 3 bis 10), Währung oder eigene Einheit und die Frage je Runde. Bilder der Marken stehen als Element „Bild“ darüber.
+
+Mit JavaScript laufen die Runden auf der Seite ohne Neuladen, und „Letzte Wahl zurücknehmen“ korrigiert einen Fehlgriff. Ohne JavaScript ist jede Runde ein Absenden der Seite mit „Weiter“: Die Seite kommt mit der nächsten Runde zurück, bis die Runden zu Ende sind. Die Daten sind in beiden Fällen dieselben. Im Datensatz stehen die erste Wahl (`_erste`), je Marke der höchste gewählte Preis (`_m1_preis` …), wie die Runden endeten (`_ende`), die Zahl der Runden und die gewählten Codes der Reihe nach (`_folge`); das Langformat hat eine Zeile je Runde und gezeigtem Angebot.
+
+Auf der Ergebnisseite zeigt das Element die Wahl je Preisstufe und Marke als Kurven und Tabelle mit 95-%-Intervallen, die Preisschwelle je Marke (Median der Stufe, bei der gewechselt wurde) und die Wechselmatrix. Erste Wahl und höchster gewählter Preis stehen als Variablen darüber und lassen sich mit „Nach Gruppen aufteilen“ vergleichen; die Ansicht „gewichtet“ gewichtet alles. Das Verfahren überschätzt Preisempfindlichkeit und Wechselbereitschaft, weil Preise nur steigen und die Personen das Muster lernen; genauer ist meist ein Wahlexperiment mit markenspezifischem Preis.
+
 ---
 
 ## 14. Dashboards
