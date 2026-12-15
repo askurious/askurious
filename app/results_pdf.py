@@ -1249,8 +1249,10 @@ def _item(rep, e, number, root=None):
     item = e["item"]
     question = _q(e.get("question")) or item.code
     title = question if len(question) <= 90 else question[:88].rstrip() + "…"
-    out = [Paragraph(_safe(f"{number} {title}"), rep.styles["h2"]),
-           Paragraph(_safe(rep.say("Variable {c} · {k} · beantwortet von {n}", "Variable {c} · {k} · answered by {n}",
+    out = [Paragraph(_safe(f"{number} {title}"), rep.styles["h2"])]
+    if e.get("statement"):  # the one row of a matrix, which the question above does not name (results.compute)
+        out.append(Paragraph(_safe(e["statement"]), rep.styles["body"]))
+    out += [Paragraph(_safe(rep.say("Variable {c} · {k} · beantwortet von {n}", "Variable {c} · {k} · answered by {n}",
                                    c=item.code, k=getattr(item.kind, "label", None) or item.type, n=e.get("answered", 0))), rep.styles["muted"])]
     body = []
     short = item.code
