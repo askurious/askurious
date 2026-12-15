@@ -63,6 +63,9 @@
         update(true, true);
       }
     });
+    // a pointer after arrow keys in the same row: the click counts at once (arrow keys fire "click" on radios too,
+    // so the pointer is told apart by pointerdown)
+    root.addEventListener("pointerdown", function () { keyed = null; });
     root.addEventListener("change", function (e) {
       var row = e.target.closest("[data-gg-row]");
       if (!row || keyed === row) return;
