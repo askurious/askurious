@@ -28,6 +28,7 @@
   <p class="muted small">{{ de_en("Ordinal ausgewertet: Median, Quartile und Verteilung je Aussage. Cronbachs α und Skalenmittelwert setzen metrische Antworten voraus; dafür im Editor das Messniveau auf „metrisch“ stellen.", "Analysed as ordinal: median, quartiles and distribution per statement. Cronbach's α and the scale mean need metric answers; for them set the level of measurement to “metric” in the editor.") }}</p>
   {% endif %}
   {% if e.psm %}{% include "surveys/_psm_results.html" %}{% endif %}
+  {% if e.gabor_granger %}{% include "surveys/_gabor_granger_results.html" %}{% endif %}
   {% if e.map %}{% include "surveys/_map_results.html" %}{% endif %}
   {% if e.pos2d %}{% include "surveys/_pos2d_results.html" %}{% endif %}
   {% if e.terms %}{% include "surveys/_terms_results.html" %}{% endif %}

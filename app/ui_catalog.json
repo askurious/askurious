@@ -19689,5 +19689,92 @@
   "pt": "Responda às perguntas sobre cada característica (por responder: {n}).",
   "ar": "يُرجى الإجابة عن الأسئلة المتعلقة بكل خاصية (المتبقي: {n}).",
   "de-du": "Bitte beantworte die Fragen zu jedem Merkmal (noch offen: {n})."
+ },
+ "Please answer the question for each price.": {
+  "es": "Responda a la pregunta para cada precio.",
+  "fr": "Veuillez répondre à la question pour chaque prix.",
+  "it": "Risponda alla domanda per ogni prezzo.",
+  "pl": "Prosimy odpowiedzieć na pytanie dla każdej ceny.",
+  "ru": "Пожалуйста, ответьте на вопрос для каждой цены.",
+  "tr": "Lütfen soruyu her fiyat için yanıtlayın.",
+  "zh-Hans": "请针对每个价格回答该问题。",
+  "nl": "Beantwoord de vraag voor elke prijs.",
+  "pt": "Responda à pergunta para cada preço.",
+  "ar": "يُرجى الإجابة عن السؤال لكل سعر.",
+  "de-du": "Bitte beantworte die Frage für jeden Preis."
+ },
+ "Done: all the prices needed are answered.": {
+  "es": "Listo: todos los precios necesarios están respondidos.",
+  "fr": "Terminé : tous les prix nécessaires ont une réponse.",
+  "it": "Fatto: tutti i prezzi necessari hanno una risposta.",
+  "pl": "Gotowe: odpowiedziano na wszystkie potrzebne ceny.",
+  "ru": "Готово: на все нужные цены получены ответы.",
+  "tr": "Tamam: gerekli tüm fiyatlar yanıtlandı.",
+  "zh-Hans": "完成：所有需要的价格都已回答。",
+  "nl": "Klaar: alle benodigde prijzen zijn beantwoord.",
+  "pt": "Concluído: todos os preços necessários foram respondidos.",
+  "ar": "تم: أُجيب عن كل الأسعار المطلوبة."
+ },
+ "Please answer the question for each price shown.": {
+  "es": "Responda a la pregunta para cada precio mostrado.",
+  "fr": "Veuillez répondre à la question pour chaque prix affiché.",
+  "it": "Risponda alla domanda per ogni prezzo mostrato.",
+  "pl": "Prosimy odpowiedzieć na pytanie dla każdej wyświetlonej ceny.",
+  "ru": "Пожалуйста, ответьте на вопрос для каждой показанной цены.",
+  "tr": "Lütfen soruyu gösterilen her fiyat için yanıtlayın.",
+  "zh-Hans": "请针对显示的每个价格回答该问题。",
+  "nl": "Beantwoord de vraag voor elke getoonde prijs.",
+  "pt": "Responda à pergunta para cada preço apresentado.",
+  "ar": "يُرجى الإجابة عن السؤال لكل سعر معروض.",
+  "de-du": "Bitte beantworte die Frage zu jedem gezeigten Preis."
+ },
+ "[Purchase question at fixed prices, adaptive from the middle: {prices}]": {
+  "es": "[Pregunta de compra a precios fijos, adaptativa desde el centro: {prices}]",
+  "fr": "[Question d’achat à prix fixes, adaptative à partir du milieu : {prices}]",
+  "it": "[Domanda di acquisto a prezzi fissi, adattiva a partire dal centro: {prices}]",
+  "pl": "[Pytanie o zakup przy stałych cenach, adaptacyjne od środka: {prices}]",
+  "ru": "[Вопрос о покупке при фиксированных ценах, адаптивно с середины: {prices}]",
+  "tr": "[Sabit fiyatlarda satın alma sorusu, ortadan başlayarak uyarlamalı: {prices}]",
+  "zh-Hans": "[固定价格下的购买问题，从中间价格开始自适应：{prices}]",
+  "nl": "[Aankoopvraag bij vaste prijzen, adaptief vanaf het midden: {prices}]",
+  "pt": "[Pergunta de compra a preços fixos, adaptativa a partir do meio: {prices}]",
+  "ar": "[سؤال الشراء بأسعار ثابتة، تكيفي بدءًا من السعر الأوسط: {prices}]"
+ },
+ "Would you buy the product at a price of {price}?": {
+  "es": "¿Compraría el producto a un precio de {price}?",
+  "fr": "Achèteriez-vous le produit au prix de {price} ?",
+  "it": "Acquisterebbe il prodotto al prezzo di {price}?",
+  "pl": "Czy kupił(a)by Pan/Pani produkt w cenie {price}?",
+  "ru": "Купили бы вы этот продукт по цене {price}?",
+  "tr": "Ürünü {price} fiyatına satın alır mıydınız?",
+  "zh-Hans": "您会以 {price} 的价格购买该产品吗？",
+  "nl": "Zou u het product kopen voor een prijs van {price}?",
+  "pt": "Compraria o produto ao preço de {price}?",
+  "ar": "هل ستشتري المنتج بسعر {price}؟",
+  "de-du": "Würdest du das Produkt zum Preis von {price} kaufen?"
+ },
+ "No, I would not buy it": {
+  "es": "No, no lo compraría",
+  "fr": "Non, je ne l’achèterais pas",
+  "it": "No, non lo acquisterei",
+  "pl": "Nie, nie kupił(a)bym go",
+  "ru": "Нет, я бы его не купил(а)",
+  "tr": "Hayır, satın almazdım",
+  "zh-Hans": "不，我不会购买",
+  "nl": "Nee, ik zou het niet kopen",
+  "pt": "Não, não o compraria",
+  "ar": "لا، لن أشتريه"
+ },
+ "Yes, I would buy it": {
+  "es": "Sí, lo compraría",
+  "fr": "Oui, je l’achèterais",
+  "it": "Sì, lo acquisterei",
+  "pl": "Tak, kupił(a)bym go",
+  "ru": "Да, я бы его купил(а)",
+  "tr": "Evet, satın alırdım",
+  "zh-Hans": "是，我会购买",
+  "nl": "Ja, ik zou het kopen",
+  "pt": "Sim, comprá-lo-ia",
+  "ar": "نعم، سأشتريه"
  }
 }

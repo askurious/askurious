@@ -14,7 +14,8 @@ from app.models import Block, Item, Survey
 # a picture or in a grid, ids from the researcher's table (drill_down), sizes of the comparison group shown (feedback).
 # A new type is either added here or names its columns in open_columns().
 NO_FREE_TEXT = {
-    "aca", "acbc", "assign", "calc", "conjoint", "consent", "crosswise", "cva", "discounting", "drill_down", "guide_question", "highlight", "iat",
+    "aca", "acbc", "assign", "calc", "conjoint", "consent", "crosswise", "cva", "discounting", "drill_down", "gabor_granger", "guide_question",
+    "highlight", "iat",
     "iat_feedback", "image", "image_mark", "info", "likert", "maxdiff", "media", "page_break", "paired", "psm", "rating", "sample_compare",
     "kano", "sample_crowd", "sample_map", "scale_profile", "score_band", "semantic", "slider", "topic_map", "topic_profile",
 }

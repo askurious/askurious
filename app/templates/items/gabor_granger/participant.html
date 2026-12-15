@@ -1,0 +1,27 @@
+{% set shown = answers.get(item.id) %}
+{% set picked_all = shown if shown is mapping else {} %}
+{% include "items/_question.html" %}
+{% set product = item.text("product", lang) %}
+{% if product %}<div class="p-psm-product">{{ product|rich(variables) }}</div>{% endif %}
+{# all prices as a list without JavaScript; participant-gabor.js asks them one after the other (binary search) #}
+<div class="p-gg" data-gg="{{ item.id }}">
+  <script type="application/json" data-gg-config>{{ kind.client_config(item)|tojson }}</script>
+  <p class="p-hint" data-gg-list>{{ ui("Bitte beantworten Sie die Frage für jeden Preis.", "Please answer the question for each price.") }}</p>
+  {% set labels = kind.labels(item, lang) %}
+  {% for price in kind.prices(item) %}
+  {% set pos = loop.index %}
+  {% set picked = picked_all.get(pos|string) %}
+  <fieldset class="p-fieldset p-gg-row" data-gg-row="{{ loop.index0 }}" aria-labelledby="ggq{{ item.id }}_{{ pos }}">
+    <legend class="p-psm-q" id="ggq{{ item.id }}_{{ pos }}">{{ kind.ask(item, loop.index0, lang, variables) }}</legend>
+    <div class="p-options">
+      {% for code, label in labels.items() %}
+      <label class="p-option p-radio">
+        <input type="radio" name="i{{ item.id }}_p{{ pos }}" value="{{ code }}" {% if picked == code %}checked{% endif %}>
+        <span>{{ label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <p class="p-gg-done" data-gg-done aria-live="polite" hidden>{{ ui("Fertig: Alle nötigen Preise sind beantwortet.", "Done: all the prices needed are answered.") }}</p>
+</div>

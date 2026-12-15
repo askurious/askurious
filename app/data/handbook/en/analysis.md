@@ -83,6 +83,14 @@ The **structural equation model** (without hypotheses: the measurement model of 
 
 Addresses of the results page that used to lead to a place in these sections (for example `#sem-versions`) are forwarded to the new page.
 
+### Price questions: purchase intention (Gabor-Granger)
+
+The element **Purchase intention (Gabor-Granger)** asks whether the person would buy a product at a given price (Gabor & Granger, 1966). In the editor you set the product description, 3 to 10 prices (the price ladder, sorted in ascending order), the currency or an own unit, the question per price with the placeholder `{price}` and the answer: five-point purchase intention (as the follow-up questions at Van Westendorp, with the same weights 0, 10, 30, 50 and 70%) or yes / no. A product image goes above it as an element “Image”.
+
+Participants see the middle price first; after “would buy” (on five levels: answer 4 or 5) a higher one follows on the same page, otherwise a lower one, until no price is left in between. Answers given stay visible and can be changed. Without JavaScript all prices stand one below the other. In the data set each price has two columns: `_p1`, `_p2` … with the asked answers and `_p1_erschlossen` … with the inferred ones (who buys at a price also buys at every lower one; who refuses also refuses every higher one).
+
+On the results page the element shows per price the demand (share of “yes” or mean purchase probability) with its 95% interval, the revenue index (price × demand) with the price of the highest revenue and the arc elasticity to the next price. With unit costs under “Analysis” in the editor the profit curve is added. The “weighted” view weights the demand. Direct purchase questions overestimate the willingness to buy: the level of the curves is an upper bound, their course says more.
+
 ---
 
 ## 14. Dashboards

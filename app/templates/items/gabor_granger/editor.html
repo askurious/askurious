@@ -1,0 +1,77 @@
+{% set t = item.lang_texts(lang) %}
+{% set c = item.cfg %}
+{% set question_label = de_en("Einleitung", "Introduction") %}
+{% set question_hint = de_en("optional, z. B. „Stellen Sie sich vor, Sie möchten das folgende Produkt kaufen.“", "optional, e.g. “Imagine you want to buy the following product.”") %}
+{% include "items/_question_field.html" %}
+<p class="muted small">{{ de_en("Die Quelle steht am Ende der Ergebnisseite und im Export (README). Ein Produktbild steht als Element „Bild“ auf derselben Seite darüber.", "The source appears at the end of the results page and in the export (README). A product image goes above it on the same page as an element “Image”.") }}</p>
+<fieldset>
+  <legend>{{ de_en("Produkt", "Product") }}</legend>
+  <label><span class="label-title">{{ de_en("Produktbeschreibung", "Product description") }} <span class="hint">{{ de_en("auf {l}", "in {l}", l=languages[lang]) }}; {{ de_en("alle Preisfragen beziehen sich darauf", "all price questions refer to it") }}</span></span>
+    <textarea name="product" rows="5" data-var-target data-rich="block" placeholder="{{ item.text('product') or '' }}">{{ t.get('product', '') }}</textarea>
+  </label>
+</fieldset>
+<fieldset>
+  <legend>{{ de_en("Preise", "Prices") }}</legend>
+  <div class="stack">
+    <div class="row-fields">
+      <label>{{ de_en("Währung", "Currency") }}
+        <select name="currency" data-show-for {% if not structural %}disabled{% endif %}>
+          {% for code, sym in kind.currencies.items() %}<option value="{{ code }}" {% if c.currency == code %}selected{% endif %}>{{ code }} ({{ sym }})</option>{% endfor %}
+          <option value="unit" {% if c.currency not in kind.currencies %}selected{% endif %}>{{ de_en("eigene Einheit", "own unit") }}</option>
+        </select>
+      </label>
+      <label data-when="unit">{{ de_en("Einheit", "Unit") }} <span class="hint">{{ de_en("auf {l}", "in {l}", l=languages[lang]) }}</span> <input name="unit" value="{{ t.get('unit', '') }}" maxlength="30" placeholder="{{ de_en('z. B. Punkte, € / Monat', 'e.g. points, € / month') }}" class="narrow"></label>
+      <label>{{ de_en("Nachkommastellen", "Decimal places") }} <input type="number" name="decimals" min="0" max="4" class="narrow" value="{{ c.get('decimals', 2) }}" {% if not structural %}disabled{% endif %}></label>
+    </div>
+    {% set prices = kind.prices(item) %}
+    <div class="row-fields">
+      {% for n in range(10) %}
+      <label>{{ de_en("Preis {n}", "Price {n}", n=n + 1) }} <input name="price" class="narrow" inputmode="decimal" value="{{ fmt_num(prices[n]) if n < prices|length else '' }}" {% if not structural %}disabled{% endif %}></label>
+      {% endfor %}
+    </div>
+    <p class="muted small">{{ de_en("3 bis 10 verschiedene Preise; leere Felder zählen nicht, die Preise werden aufsteigend sortiert. Gefragt wird zuerst der mittlere Preis, nach einem Kauf ein höherer, sonst ein niedrigerer. Export je Preis: {code}_p1 … (gefragt) und {code}_p1_erschlossen … (aus den anderen Antworten erschlossen).", "3 to 10 different prices; empty fields do not count, the prices are sorted in ascending order. The middle price is asked first, after a purchase a higher one, otherwise a lower one. Export per price: {code}_p1 … (asked) and {code}_p1_erschlossen … (inferred from the other answers).", code=item.code) }}</p>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>{{ de_en("Frage und Antwort", "Question and answer") }} <span class="hint">{{ de_en("Texte auf {l}", "texts in {l}", l=languages[lang]) }}</span></legend>
+  <div class="stack">
+    <label><span class="label-title">{{ de_en("Frage je Preis", "Question per price") }} <span class="hint">{{ de_en("{price} wird durch den Preis ersetzt", "{price} is replaced by the price") }}</span></span>
+      <textarea name="ask" rows="2" data-var-target placeholder="{{ item.text('ask') or '' }}">{{ t.get('ask', '') }}</textarea>
+    </label>
+    <label>{{ de_en("Antwort", "Answer") }}
+      <select name="answer" {% if not structural %}disabled{% endif %}>
+        {% for key, label in kind.answer_kinds.items() %}<option value="{{ key }}" {% if kind.answer_kind(item) == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <div>
+      <p class="label-title">{{ de_en("Fünfstufige Kaufabsicht", "Five-point purchase intention") }}</p>
+      {% set labels = kind.scale_labels(item, lang) %}
+      {% set weights = kind.weights(item) %}
+      <div class="table-scroll" role="region" tabindex="0" aria-label="{{ de_en('Bearbeitungstabelle, bei Bedarf seitlich scrollen', 'Editing table, scroll horizontally if needed') }}"><table class="list-table is-edit">
+        <thead><tr><th class="narrow-col">Code</th><th>{{ de_en("Antwort", "Answer") }}</th><th class="narrow-col">{{ de_en("Kaufwahrscheinlichkeit in %", "Purchase probability in %") }}</th></tr></thead>
+        <tbody>
+        {% for n in range(5, 0, -1) %}
+          <tr><td>{{ n }}</td>
+            <td><input name="label" aria-label="{{ de_en('Antwort {n}', 'Answer {n}', n=n) }}" value="{{ labels[n - 1] }}" maxlength="80"></td>
+            <td><input name="weight" aria-label="{{ de_en('Kaufwahrscheinlichkeit in % für Antwort {n}', 'Purchase probability in % for answer {n}', n=n) }}" class="narrow" inputmode="decimal" value="{{ fmt_num(weights[n - 1]) }}" {% if not structural %}disabled{% endif %}></td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <p class="muted small">{{ de_en("„Kauf“ heißt in der Abfolge: Antwort 4 oder 5 (die beiden oberen Stufen). Die Auswertung rechnet jede Antwort mit ihrer Kaufwahrscheinlichkeit; Festlegung von Askurious: verbreitete Praxisgewichte für die fünfstufige Kaufabsicht (0, 10, 30, 50, 70 %), wie bei Van Westendorp.", "“Buy” in the sequence means answer 4 or 5 (the top two levels). The analysis counts each answer with its purchase probability; Askurious default: common practice weights for the five-point purchase intention (0, 10, 30, 50, 70%), as at Van Westendorp.") }}</p>
+    </div>
+    <div>
+      <p class="label-title">{{ de_en("Ja / nein", "Yes / no") }}</p>
+      {% set yn = kind.yesno_labels(item, lang) %}
+      <div class="row-fields">
+        <label>{{ de_en("Ja (Code 1)", "Yes (code 1)") }} <input name="yesno_label" value="{{ yn[1] }}" maxlength="80"></label>
+        <label>{{ de_en("Nein (Code 0)", "No (code 0)") }} <input name="yesno_label" value="{{ yn[0] }}" maxlength="80"></label>
+      </div>
+    </div>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>{{ de_en("Auswertung", "Analysis") }}</legend>
+  <label>{{ de_en("Stückkosten", "Unit costs") }} <span class="hint">{{ de_en("optional, in derselben Währung; ergibt die Gewinnkurve in den Ergebnissen; jederzeit änderbar", "optional, in the same currency; gives the profit curve in the results; can be changed at any time") }}</span>
+    <input name="unit_cost" class="narrow" inputmode="decimal" value="{{ fmt_num(c.get('unit_cost')) }}" placeholder="{{ de_en('keine', 'none') }}"></label>
+  <p class="muted small">{{ de_en("Direkte Kauffragen überschätzen die Kaufbereitschaft: Angaben kosten nichts. Die Höhe der Kurve ist daher eine Obergrenze; aussagekräftiger ist ihr Verlauf über die Preise.", "Direct purchase questions overestimate the willingness to buy: stating costs nothing. The level of the curve is therefore an upper bound; its course over the prices says more.") }}</p>
+</fieldset>

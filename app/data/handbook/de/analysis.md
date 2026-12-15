@@ -83,6 +83,14 @@ Auch das **Strukturgleichungsmodell** (ohne Hypothesen: das Messmodell aller Ska
 
 Adressen der Ergebnisseite, die früher an eine Stelle dieser Abschnitte führten (zum Beispiel `#sem-versions`), leiten auf die neue Seite weiter.
 
+### Preisfragen: Kaufbereitschaft (Gabor-Granger)
+
+Das Element **Kaufbereitschaft (Gabor-Granger)** fragt zu einem Produkt, ob die Person es zu einem vorgegebenen Preis kaufen würde (Gabor & Granger, 1966). Im Editor stehen die Produktbeschreibung, 3 bis 10 Preise (die Preisleiter, aufsteigend sortiert), Währung oder eigene Einheit, die Frage je Preis mit dem Platzhalter `{price}` und die Antwort: fünfstufige Kaufabsicht (wie die Zusatzfragen bei Van Westendorp, mit denselben Gewichten 0, 10, 30, 50 und 70 %) oder ja / nein. Ein Produktbild steht als Element „Bild“ darüber.
+
+Teilnehmende sehen zuerst den mittleren Preis; nach „würde kaufen“ (bei fünf Stufen: Antwort 4 oder 5) kommt auf derselben Seite ein höherer, sonst ein niedrigerer, bis kein Preis mehr dazwischen liegt. Gegebene Antworten bleiben sichtbar und lassen sich ändern. Ohne JavaScript stehen alle Preise untereinander. Im Datensatz hat jeder Preis zwei Spalten: `_p1`, `_p2` … mit den gefragten Antworten und `_p1_erschlossen` … mit den erschlossenen (wer zu einem Preis kauft, kauft auch zu jedem niedrigeren; wer ablehnt, lehnt auch jeden höheren ab).
+
+Auf der Ergebnisseite zeigt das Element je Preis die Nachfrage (Anteil „ja“ oder mittlere Kaufwahrscheinlichkeit) mit 95-%-Intervall, den Umsatzindex (Preis × Nachfrage) mit dem Preis des höchsten Umsatzes und die Bogenelastizität zum nächsten Preis. Mit Stückkosten unter „Auswertung“ im Editor kommt die Gewinnkurve dazu. Die Ansicht „gewichtet“ gewichtet die Nachfrage. Direkte Kauffragen überschätzen die Kaufbereitschaft: Die Höhe der Kurven ist eine Obergrenze, ihr Verlauf ist aussagekräftiger.
+
 ---
 
 ## 14. Dashboards
