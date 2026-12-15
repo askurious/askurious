@@ -19,6 +19,7 @@ import random
 from typing import Any
 
 from app import listexp, rrt
+from app.digits import whole
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
     AnswerError,
@@ -180,7 +181,8 @@ class ListExperiment(ItemType):
         order = [k for k in (form.get(f"i{item.id}_o") or "").split(",") if k]
         top = self.size(item) + treated
         valid = set(order) == {str(n) for n in range(1, self.size(item) + 1)} | ({SENSITIVE} if treated else set())
-        count = int(raw) if raw.isdigit() and int(raw) <= top else None
+        count = whole(raw, most=2)  # ASCII digits only (app/digits.py)
+        count = count if count is not None and count <= top else None
         if count is None:
             if item.required:
                 raise AnswerError(tr(lang, "Bitte wählen Sie eine Anzahl.", "Please choose a number."))
@@ -192,8 +194,8 @@ class ListExperiment(ItemType):
         if form.get(f"i{item.id}_arm") == "direct":
             return {"arm": "direct", "d": int(raw)} if raw in ("0", "1") else {"arm": "direct"}
         out: dict[str, Any] = {"arm": "list", "t": 1 if form.get(f"i{item.id}_t") == "1" else 0}
-        if raw.isdigit():
-            out["n"] = int(raw)
+        if whole(raw, most=2) is not None:
+            out["n"] = whole(raw, most=2)
         return out
 
     def is_missing(self, item: Any, answer: Any) -> bool:

@@ -383,3 +383,19 @@ def test_mean_planner_uses_t_like_the_results_page():
 
     for n, sd, e in ((18, 1, 0.5), (27, 10, 4), (64, 1, 0.25)):     # n keeps the margin, n − 1 does not
         assert intervals.t_quantile(0.975, n - 1) * sd / n ** 0.5 <= e < intervals.t_quantile(0.975, n - 2) * sd / (n - 1) ** 0.5
+
+
+@needs_node
+def test_sensitive_questions_plan_as_the_estimators():
+    """The crosswise model and the list experiment on the page give the numbers of app/rrt.crosswise_n and
+    app/listexp.list_n (E1, 2026-12-15): π = .40, p = .25, ±5 points: 1,523; π = .20, σ₀² = .8, ±10 points: two
+    lists of 677."""
+    from app import listexp, rrt
+
+    base = {"conf": 0.95, "pop": None, "dropout": 0}
+    got = js(["plan", "crosswise", {**base, "p": 40, "cwp": 25, "margin": 5, "cwgoal": "margin"}],
+             ["plan", "listexp", {**base, "p": 20, "margin": 10, "levar": 0.8}],
+             ["plan", "listexp", {**base, "p": 20, "margin": 10, "levar": None}])
+    assert got[0]["total"] == rrt.crosswise_n(0.4, 0.25, 0.05) == 1523
+    assert got[1]["total"] == listexp.list_n(0.2, 0.8, 0.1) == 1354 and "je 677" in got[1]["detail"]
+    assert not got[2]["ok"]
