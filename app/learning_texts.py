@@ -671,6 +671,16 @@ TERMS = {
           "gibt. Unter ,05 gilt er meist als „signifikant“; über seine Größe sagt p nichts, dafür gibt es d oder r.",
           "p = ,002: Ein solcher Unterschied wäre ohne echten Unterschied sehr selten.",
           (("app.compare", "TOMCZAK"),)),
+    "mahalanobis": ("D²", "Mahalanobis-Distanz", "Wie weit das ganze Antwortmuster einer Person von dem der übrigen "
+                    "abweicht, über alle Skalenaussagen zugleich und mit ihren Zusammenhängen. Sehr große Werte "
+                    "(p < ,001) sprechen für zufälliges Ankreuzen.",
+                    "D² = 41 bei 12 Aussagen, p < ,001: Das Muster passt kaum zu dem der anderen.",
+                    (("app.careless", "MEADE_CRAIG"),)),
+    "synonyms": ("r", "Psychometrische Synonyme", "Aussagen, die in der Stichprobe stark zusammenhängen (r > ,60), "
+                 "sollten auch bei einer Person ähnlich beantwortet sein. Die Korrelation über diese Paare je Person; "
+                 "um 0 oder negativ ist widersprüchlich.",
+                 "r = −0,20 über 8 Paare: Die Person beantwortet ähnliche Aussagen gegensätzlich.",
+                 (("app.careless", "MEADE_CRAIG"),)),
     "rsi": ("RSI", "Relative Speed Index", "Wie viel schneller eine Person als üblich war, über alle Seiten gemittelt "
             "und je Seite am Median gemessen. Über 2 heißt: doppelt so schnell wie typisch.",
             "RSI = 2,6: Die Person war deutlich zu schnell, um die Fragen zu lesen.", (("app.quality", "LEINER"),)),
@@ -1134,7 +1144,7 @@ SECTIONS = (
     ("Reliabilität", "", ("alpha", "omega")),
     ("Itemanalyse", "", ("difficulty", "rit", "loading", "efa", "parallel")),
     ("Unterschiede und Zusammenhänge", "", ("d", "g", "r", "p", "omega2", "chi2", "cramer_v", "u", "bf10", "tost")),
-    ("Datenqualität", "", ("rsi", "speeder", "screen_out")),
+    ("Datenqualität", "", ("rsi", "speeder", "screen_out", "mahalanobis", "synonyms")),
     ("Gewichtung und Versuchsplan", "", ("n_eff", "d_eff")),
     ("Preis", "", ("psm_points",)),
     # concept "Lernhilfen: fünfte Runde", H2: the choice models and SEM in smaller sections
@@ -1616,6 +1626,14 @@ TERMS_EN = {
     "p": ("p", "p-value", "How likely a difference at least this large would be if there were in truth none. Below "
           ".05 it is usually called “significant”; p says nothing about its size, d or r do that.",
           "p = .002: such a difference would be very rare without a real difference."),
+    "mahalanobis": ("D²", "Mahalanobis distance", "How far a person's whole answer pattern lies from that of the "
+                    "others, over all statements of the scales at once and with their relations. Very large values "
+                    "(p < .001) suggest random ticking.",
+                    "D² = 41 with 12 statements, p < .001: the pattern hardly fits that of the others."),
+    "synonyms": ("r", "Psychometric synonyms", "Statements that are closely related in the sample (r > .60) should also "
+                 "be answered alike by a person. The correlation over these pairs per person; around 0 or negative is "
+                 "contradictory.",
+                 "r = −0.20 over 8 pairs: the person answers similar statements in opposite ways."),
     "rsi": ("RSI", "Relative Speed Index", "How much faster than usual a person was, averaged over all pages and "
             "measured against the median of each page. Above 2 means: twice as fast as typical.",
             "RSI = 2.6: the person was clearly too fast to read the questions."),

@@ -27,6 +27,12 @@ variability from MIN_ROWS answered rows on; shorter ones say little (two equal a
                    halved length (Spearman-Brown). Reversed statements are recoded first. From MIN_UNITS scales on
                    (a correlation of fewer pairs is mostly chance); high = consistent, around 0 or negative =
                    answers that do not fit each other.
+    qc_mahal       Mahalanobis distance D² of the answers to all statements of the scales from the means of the pool
+                   (Meade & Craig, 2012; app/careless.py): conspicuous at p < .001 of χ² with df = number of statements;
+                   only persons with every statement answered, from that number + 10 such persons on
+    qc_synonym     psychometric synonyms (Meade & Craig, 2012): the person's correlation over the pairs of statements
+                   that correlate above .60 in the pool, from 5 such pairs on; conspicuous below 0. Both need the whole
+                   pool (index_scales()), like qc_text_same
     qc_text_chars  characters typed into the open questions shown (free text without number validation)
     qc_text_same   open answers of at least TEXT_MIN characters and TEXT_WORDS words that another participation of
                    the same data pool gave word for word (Storozuk et al., 2020); shorter ones are common phrases
@@ -80,8 +86,10 @@ import math
 import statistics
 import threading
 
+from app import careless, units
 from app.cva_design import GREEN_SRINIVASAN  # the fit per person of a ratings-based conjoint
 from app.digits import is_whole
+from app.lang import de_en, english
 from app.paired_analysis import KENDALL  # circular triads of a paired comparison
 from app.tempo import CONRAD as TEMPO_SOURCE  # the pages sent too fast are counted by the tempo hint
 
@@ -122,6 +130,12 @@ MIN_UNITS = 6
 # "Ich habe keine Anmerkungen", "Alles gut, danke!")
 TEXT_MIN = 30   # characters
 TEXT_WORDS = 5  # words
+CARELESS_COLUMNS = [
+    ("qc_mahal", "Antwortmuster: Mahalanobis-Distanz D² über alle Skalenaussagen (auffällig bei p < ,001 der χ²-Verteilung, "
+                 "df = Zahl der Aussagen; nur bei allen Aussagen beantwortet)"),
+    ("qc_synonym", "Antwortmuster: Korrelation über die psychometrischen Synonyme (Aussagepaare mit r > ,60 in der "
+                   "Stichprobe; auffällig unter 0)"),
+]
 EVENODD_COLUMN = ("qc_evenodd", "Antwortmuster: Konsistenz gerade/ungerade über die Skalen (Spearman-Brown-korrigierte Korrelation)")
 TEXT_COLUMNS = [
     ("qc_text_chars", "Offene Antworten: Zahl der getippten Zeichen in den gezeigten offenen Fragen"),
@@ -249,6 +263,64 @@ def text_index(responses, ctx):
         for entry in mine:
             found[entry] = found.get(entry, 0) + 1
     return found
+
+
+def statements(items):
+    """[(item id, statement id, reversed, points)] of the statements of the scales (scale_units) in the order of the
+    questionnaire, for the indices over the pool (app/careless.py)."""
+    return [(i.id, sid, reverse, i.config.get("points", 0)) for i in items for group in scale_units(i)
+            for sid, reverse in group]
+
+
+def _statement_row(response, cols):
+    """The answers of a participation to the statements, reversed ones recoded; None where not answered."""
+    answers = response.answers or {}
+    row = []
+    for item_id, sid, reverse, points in cols:
+        given = answers.get(str(item_id))
+        v = given.get(sid) if isinstance(given, dict) else None
+        row.append(float(points + 1 - v if reverse else v) if type(v) is int else None)
+    return row
+
+
+def index_scales(ctx, responses):
+    """The Mahalanobis distance and the synonyms of every participation of the pool: into ctx for values(). Found
+    once per request and pool, like index_texts."""
+    import hashlib
+
+    cols = ctx["statements"]
+    if len(cols) < 2 or not responses:
+        return
+    rows = [_statement_row(r, cols) for r in responses]
+    digest = hashlib.sha1(repr([(r.id, row) for r, row in zip(responses, rows, strict=True)]).encode()).hexdigest()
+    memo = _memo("_qc_scales")
+    key = (memo_key(ctx["survey"], ctx), digest)
+    if key not in memo:
+        memo[key] = careless_index([r.id for r in responses], rows, len(cols))
+    found = memo[key]
+    ctx["careless"], ctx["careless_mahal"], ctx["careless_syn"] = found, found["mahal"], found["syn"]
+
+
+def careless_index(ids, rows, k):
+    """{"values": {response id: {...}}, "mahal", "syn", "df", "crit", "complete", "needed", "pairs"} over the pool."""
+    out = {"values": {rid: {} for rid in ids}, "mahal": False, "syn": False, "df": None, "crit": None,
+           "complete": sum(all(v is not None for v in row) for row in rows), "needed": k + careless.MIN_EXTRA, "pairs": 0}
+    found = careless.mahalanobis(rows)
+    if found is not None:
+        per_row, df, _complete = found
+        out.update(mahal=True, df=df, crit=careless.chi2_critical(df, careless.MAHAL_P))
+        for rid, value in zip(ids, per_row, strict=True):
+            if value is not None:
+                out["values"][rid].update(qc_mahal=round(value[0], 2), mahal_hit=value[1] < careless.MAHAL_P)
+    syn = careless.synonyms(rows)
+    out["pairs"] = len(careless.synonym_pairs(rows))
+    if syn is not None:
+        per_row, _pairs = syn
+        out["syn"] = True
+        for rid, value in zip(ids, per_row, strict=True):
+            if value is not None:
+                out["values"][rid].update(qc_synonym=value, syn_hit=value < careless.SYNONYM_LOW)
+    return out
 
 
 def even_odd(pairs):
@@ -439,6 +511,9 @@ FLAGS = [
                "zirkulär (A vor B, B vor C, C vor A), so viele wie bei reinem Raten", "paired"),
     ("cva", "Bewertungs-Conjoint ohne Muster: überall dieselbe Antwort oder die Teilnutzen erklären weniger als 30 % der "
             "eigenen Bewertungen (R² unter 0,3)", "cva"),
+    ("mahal", "Ungewöhnliches Antwortmuster: Mahalanobis-Distanz über die Skalenaussagen bei p < ,001", "careless_mahal"),
+    ("synonym", "Widersprüchliche Synonyme: Aussagen, die in der Stichprobe stark zusammenhängen, passen bei der Person nicht "
+                "zusammen (Korrelation unter 0)", "careless_syn"),
 ]
 # the labels of FLAGS on the page in English (researcher pages in English, app/lang.py); the codebook keeps German
 FLAGS_EN = {
@@ -458,10 +533,13 @@ FLAGS_EN = {
               "circular (A over B, B over C, C over A), as many as random choices give",
     "cva": "Ratings-based conjoint without a pattern: the same answer everywhere, or the part-worths explain less than 30% "
            "of the person's own ratings (R² under 0.3)",
+    "mahal": "Unusual answer pattern: Mahalanobis distance over the statements of the scales at p < .001",
+    "synonym": "Contradictory synonyms: statements that are closely related in the sample do not fit together for the "
+               "person (correlation below 0)",
 }
 # flags that came later: counted only where they were ticked, also in surveys whose rule was never saved (these count
 # every older flag); a new criterion must not mark people in a running survey by itself
-OPT_IN = ("ai", "paste", "typed", "stimulus", "background", "paired", "cva")
+OPT_IN = ("ai", "paste", "typed", "stimulus", "background", "paired", "cva", "mahal", "synonym")
 # several hurdles: one conspicuous thing alone marks nobody (Curran, 2016). Speeders are the exception: they are
 # marked alone, the completion time being the best single indicator (Leiner, 2019; marked())
 DEFAULT_MIN = 2
@@ -490,12 +568,15 @@ SOURCES = {
     "qc_background": [],
     "qc_paired": [KENDALL],  # the quarter is what random choices give, no limit of its own
     "qc_cva": [GREEN_SRINIVASAN],  # the fit per person; the limit 0.3 is a setting of Askurious
+    "qc_mahal": [careless.MEADE_CRAIG],
+    "qc_synonym": [careless.MEADE_CRAIG],  # the pairs above .60 as in the paper; the limit 0 is a choice of Askurious
 }
 FLAG_SOURCES = {"straight": SOURCES["qc_straight"], "missing": SOURCES["qc_missing"],
                 "attention": SOURCES["attention_failed"], "self": SOURCES["self"], "bot": SOURCES["qc_bot"], "same": SOURCES["qc_text_same"],
                 "tempo": SOURCES["qc_tempo"], "ai": SOURCES["qc_ai"], "paste": [DIEDENHOFEN_PD],
                 "typed": SOURCES["qc_untyped"], "stimulus": [], "background": [],
-                "paired": SOURCES["qc_paired"], "cva": SOURCES["qc_cva"]}
+                "paired": SOURCES["qc_paired"], "cva": SOURCES["qc_cva"], "mahal": SOURCES["qc_mahal"],
+                "synonym": SOURCES["qc_synonym"]}
 OWN_LIMIT = "Der Grenzwert ist eine vorsichtige Festlegung von Askurious, kein Wert aus der Quelle."
 OWN_LIMIT_EN = "The limit is a cautious choice of Askurious, not a value from the source."
 
@@ -692,6 +773,7 @@ def columns(items, tempo=False, ai=False, inputs=False):
     AI systems; inputs: the input steps in text fields are counted (survey.focus_inputs)."""
     return ((MATRIX_COLUMNS if has_matrix(items) else [])
             + ([EVENODD_COLUMN] if sum(len(scale_units(i)) for i in items) >= MIN_UNITS else [])
+            + (CARELESS_COLUMNS if len(statements(items)) >= 2 else [])
             + [MISSING_COLUMN] + ([TEMPO_COLUMN] if tempo else [])
             + (TEXT_COLUMNS if any(is_open(i) for i in items) else [])
             + ([UNTYPED_COLUMN] if inputs and any(is_open(i) for i in items) else []) + [BOT_COLUMN] + ([BAIT_COLUMN] if ai else [])
@@ -802,8 +884,13 @@ def context(survey, items, responses=None):
     ctx["memo"] = None
     ctx["pool"] = None
     ctx["survey"] = survey
+    # the statements of the scales for the Mahalanobis distance and the synonyms (index_scales over the pool)
+    ctx["statements"] = statements(items)
+    ctx["careless"], ctx["careless_mahal"], ctx["careless_syn"] = None, False, False
     if responses is not None and ctx["open"]:
         index_texts(ctx, responses)
+    if responses is not None:
+        index_scales(ctx, responses)
     return ctx
 
 
@@ -865,7 +952,8 @@ def left_out(item, answer):
 
 
 def values(survey, response, ctx, detail=False):
-    """{column: value} of one response. detail: also "_notable", {column: True/False} for qc_straight and qc_missing,
+    """{column: value} of one response. detail: also "_notable", {column: True/False} for qc_straight, qc_missing,
+    qc_mahal and qc_synonym (the last two judged by their p and limit over the pool),
     which count as conspicuous only from MIN_MATRICES matrices and MIN_OPTIONAL questions on (summary())."""
     answers = response.answers or {}
     orders = (response.layout or {}).get("stmt") or {}
@@ -923,6 +1011,7 @@ def values(survey, response, ctx, detail=False):
         loose = cva_values(answers, ctx["cva"])
         if loose is not None:
             out["qc_cva"] = loose
+    pooled = pooled_values(response, ctx, out)
     out["qc_bot"] = int(bool((response.paradata or {}).get("_bot")))
     if ctx.get("ai_bait"):
         out["qc_ai"] = int(bool((response.paradata or {}).get("_ai")))
@@ -941,12 +1030,22 @@ def values(survey, response, ctx, detail=False):
              "paste": (pasted_chars or 0) >= PASTE_MIN, "typed": bool(out.get("qc_untyped")),
              "stimulus": out.get("qc_stimulus") is not None and out["qc_stimulus"] < STIMULUS_SEEN,
              "background": (out.get("qc_background") or 0) > STIMULUS_HIDDEN, "paired": bool(out.get("qc_paired")),
-             "cva": bool(out.get("qc_cva"))}
+             "cva": bool(out.get("qc_cva")), "mahal": bool(pooled.get("mahal_hit")),
+             "synonym": bool(pooled.get("syn_hit"))}
     shows["same"] = shows["same"] or notable("qc_text_near", out.get("qc_text_near"))
     out["qc_flags"] = sum(shows[key] for key in ctx["rules"]["flags"])
     if detail:
-        out["_notable"] = {"qc_straight": shows["straight"], "qc_missing": shows["missing"]}
+        out["_notable"] = {"qc_straight": shows["straight"], "qc_missing": shows["missing"], "qc_mahal": shows["mahal"],
+                           "qc_synonym": shows["synonym"]}
     return out
+
+
+def pooled_values(response, ctx, out):
+    """What the pool of the scales says of a participation (index_scales): qc_mahal and qc_synonym into out; gives
+    the whole entry, with whether each is conspicuous ({} without a pool)."""
+    pooled = ((ctx.get("careless") or {}).get("values") or {}).get(response.id) or {}
+    out.update({column: pooled[column] for column in ("qc_mahal", "qc_synonym") if pooled.get(column) is not None})
+    return pooled
 
 
 def stimulus_values(answers, ids):
@@ -1052,8 +1151,10 @@ def _pool_part(response, ctx):
     for each of its open answers how many in the pool gave it and whether another one is nearly the same. Not the
     whole pool (ctx["pool"]): another participation's new answer then left every participation's kept values unused,
     and a lecture hall dashboard computed all of them anew with every answer (2026-10-10: 6.5 s at 2000)."""
+    pooled = ((ctx.get("careless") or {}).get("values") or {}).get(response.id)
+    scales = tuple(sorted(pooled.items())) if pooled else None  # what it takes from the pool of the scales
     if ctx.get("texts") is None:
-        return None
+        return None if scales is None else (None, scales)
     texts, near = ctx["texts"], ctx.get("near") or ()
     part = []
     for key, answer in (response.answers or {}).items():
@@ -1061,7 +1162,7 @@ def _pool_part(response, ctx):
         if is_whole(base) and int(base) in ctx["open"] and isinstance(answer, str):
             entry = (int(base), normal(answer))
             part.append((key, texts.get(entry, 0), entry in near))
-    return tuple(sorted(part))
+    return tuple(sorted(part)) if scales is None else (tuple(sorted(part)), scales)
 
 
 def request_values(survey, response, ctx):
@@ -1344,6 +1445,15 @@ def codebook_notes(items, survey=None, lang=None):
                           f"leer = kein solcher Paarvergleich beantwortet. {KENDALL}")
     notes["qc_cva"] = ("1 = in einer Bewertungs-Conjoint überall dieselbe Antwort oder ein R² der Regression je Person unter "
                        f"0,3; leer = keine mit genug Aufgaben für eine Regression beantwortet. {GREEN_SRINIVASAN} {OWN_LIMIT}")
+    notes["qc_mahal"] = ("Mahalanobis-Distanz D² der Antworten auf alle Skalenaussagen (Likert-Fragen mit metrischem "
+                         "Messniveau, umgepolte rekodiert) vom Mittel der Stichprobe; leer = nicht alle Aussagen beantwortet "
+                         f"oder weniger vollständige Teilnahmen als Aussagen + {careless.MIN_EXTRA}. Auffällig (in qc_flags, "
+                         "wo angekreuzt) bei p < ,001 der χ²-Verteilung mit df = Zahl der Aussagen. "
+                         f"{careless.MEADE_CRAIG}")
+    notes["qc_synonym"] = ("Korrelation der Person über die psychometrischen Synonyme: Aussagepaare, die in der Stichprobe mit "
+                           f"r > ,60 zusammenhängen (mindestens {careless.MIN_PAIRS} Paare); leer = zu wenige Paare oder "
+                           "keine Streuung. Auffällig (in qc_flags, wo angekreuzt) unter 0; dieser Grenzwert ist eine "
+                           f"Festlegung von Askurious. {careless.MEADE_CRAIG}")
     return notes
 
 
@@ -1418,6 +1528,15 @@ def _codebook_notes_en(items, survey=None):
                           f"such paired comparison answered. {KENDALL}")
     notes["qc_cva"] = ("1 = in a ratings-based conjoint the same answer everywhere or an R² of the regression per person under "
                        f"0.3; empty = none answered with enough tasks for a regression. {GREEN_SRINIVASAN} {OWN_LIMIT_EN}")
+    notes["qc_mahal"] = ("Mahalanobis distance D² of the answers to all statements of the scales (Likert questions with "
+                         "metric level of measurement, reversed ones recoded) from the mean of the sample; empty = not every "
+                         f"statement answered or fewer complete participations than statements + {careless.MIN_EXTRA}. "
+                         "Conspicuous (in qc_flags, where ticked) at p < .001 of the χ² distribution with df = number of "
+                         f"statements. {careless.MEADE_CRAIG}")
+    notes["qc_synonym"] = ("correlation of the person over the psychometric synonyms: pairs of statements related at r > .60 in "
+                           f"the sample (at least {careless.MIN_PAIRS} pairs); empty = too few pairs or no spread. "
+                           "Conspicuous (in qc_flags, where ticked) below 0; this limit is a choice of Askurious. "
+                           f"{careless.MEADE_CRAIG}")
     return notes
 
 
@@ -1469,7 +1588,9 @@ SHORT = {"qc_longstring": "Längste Folge gleicher Antworten in einer Matrix (Ze
          "qc_stimulus": "Kleinster Anteil eines Videos oder einer Tonaufnahme, der gesehen bzw. gehört wurde",
          "qc_background": "Anteil der Abspielzeit von Video oder Audio, in der das Fenster im Hintergrund war",
          "qc_paired": "Paarvergleich nicht besser als Raten (zirkuläre Triaden)",
-         "qc_cva": "Bewertungs-Conjoint ohne Muster (gleiche Antwort oder R² unter 0,3)"}
+         "qc_cva": "Bewertungs-Conjoint ohne Muster (gleiche Antwort oder R² unter 0,3)",
+         "qc_mahal": "Mahalanobis-Distanz D² über die Skalenaussagen",
+         "qc_synonym": "Korrelation über die psychometrischen Synonyme (1 = stimmig, unter 0 = widersprüchlich)"}
 SHORT_EN = {"qc_longstring": "Longest run of the same answer in a matrix (rows)",
             "qc_straight": f"Share of matrices answered the same all along (from {MIN_ROWS} rows)",
             "qc_irv": "Spread of the answers within a matrix (0 = always the same answer)",
@@ -1487,7 +1608,9 @@ SHORT_EN = {"qc_longstring": "Longest run of the same answer in a matrix (rows)"
             "qc_stimulus": "Smallest share of a video or audio recording that was seen or heard",
             "qc_background": "Share of the playing time of video or audio while the window was in the background",
             "qc_paired": "Paired comparison no better than guessing (circular triads)",
-            "qc_cva": "Ratings-based conjoint without a pattern (same answer or R² under 0.3)"}
+            "qc_cva": "Ratings-based conjoint without a pattern (same answer or R² under 0.3)",
+            "qc_mahal": "Mahalanobis distance D² over the statements of the scales",
+            "qc_synonym": "Correlation over the psychometric synonyms (1 = consistent, below 0 = contradictory)"}
 # the two shares of video and audio (MEDIA_COLUMNS): conspicuous below or above their limit, as the flags count them
 MEDIA_RULES = {
     "qc_stimulus": (lambda v: v < STIMULUS_SEEN, f"weniger als {STIMULUS_SEEN:.0%} gesehen bzw. gehört".replace("%", " %"),
@@ -1495,6 +1618,41 @@ MEDIA_RULES = {
     "qc_background": (lambda v: v > STIMULUS_HIDDEN, f"mehr als {STIMULUS_HIDDEN:.0%} der Abspielzeit im Hintergrund".replace("%", " %"),
                       f"more than {STIMULUS_HIDDEN:.0%} of the playing time in the background"),
 }
+
+
+CARELESS_RULES = ("qc_mahal", "qc_synonym")
+
+
+def careless_row(column, given, ctx, per_person):
+    """The row of the Mahalanobis distance or the synonyms on the page: its limit, or why it was not computed."""
+    pool = ctx.get("careless") or {}
+    lang = "en" if english() else "de"
+    row = {"column": column, "label": _say(SHORT, SHORT_EN, column), "n": len(given),
+           "median": statistics.median(given) if given else None, "max": max(given) if given else None,
+           "notable": None, "rule": "", "sources": SOURCES[column], "note": "", "own_limit": False}
+    if column == "qc_mahal":
+        if pool.get("mahal"):
+            row["notable"] = sum(1 for v in per_person if v["_notable"]["qc_mahal"])
+            row["rule"] = de_en("p < ,001 der χ²-Verteilung mit df = {df} (D² ab {crit}); nur Teilnahmen mit allen "
+                                "Aussagen beantwortet", "p < .001 of the χ² distribution with df = {df} (D² from {crit}); "
+                                "only participations with every statement answered", df=pool["df"],
+                                crit=units.decimal_text(pool["crit"], 1, lang=lang))
+        else:
+            row["note"] = de_en("Zu wenige: nötig sind mindestens so viele vollständige Teilnahmen wie Aussagen + {extra} "
+                                "({needed}), vorhanden {complete}.", "Too few: at least as many complete participations as "
+                                "statements + {extra} are needed ({needed}), there are {complete}.", extra=careless.MIN_EXTRA,
+                                needed=pool.get("needed") or len(ctx["statements"]) + careless.MIN_EXTRA,
+                                complete=pool.get("complete") or 0)
+    elif pool.get("syn"):
+        row["notable"] = sum(1 for v in per_person if v["_notable"]["qc_synonym"])
+        row["rule"] = de_en("Korrelation unter 0 über {k} Aussagepaare mit r > ,60", "correlation below 0 over {k} pairs of "
+                            "statements with r > .60", k=pool["pairs"])
+        row["own_limit"] = True
+    else:
+        row["note"] = de_en("Zu wenige: nötig sind mindestens {least} Aussagepaare mit r > ,60 in der Stichprobe, "
+                            "vorhanden {k}.", "Too few: at least {least} pairs of statements with r > .60 in the sample are "
+                            "needed, there are {k}.", least=careless.MIN_PAIRS, k=pool.get("pairs") or 0)
+    return row
 
 
 # why an indicator has no fixed limit, in the words of the page
@@ -1551,6 +1709,9 @@ def summary(survey, sources=("real",), include_incomplete=False, responses=None)
         if column in MEDIA_RULES:
             test, de, _ = MEDIA_RULES[column]
             flagged, rule = sum(test(v) for v in given), (None, de)
+        if column in CARELESS_RULES:
+            rows.append(careless_row(column, given, ctx, per_person))
+            continue
         rows.append({"column": column, "label": _say(SHORT, SHORT_EN, column), "n": len(given),
                      "median": statistics.median(given) if given else None, "max": max(given) if given else None,
                      "notable": flagged if rule else None,

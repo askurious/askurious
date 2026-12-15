@@ -290,6 +290,7 @@ def marked_ids(survey, sources=("real",)):
     speed = Speed(survey, sources, responses=responses)
     if ctx["open"]:
         quality.index_texts(ctx, responses)
+    quality.index_scales(ctx, responses)  # Mahalanobis distance and synonyms over the pool
     least = ctx["rules"]["min"]
     return {r.id for r in responses
             if quality.marked({"speeder": int(speed.speeder(r)),
@@ -1091,6 +1092,8 @@ class _RowPlan:
         self.marking = quality.can_mark(self.patterns)
         if (self.with_quality or self.marking) and self.patterns["open"]:  # open answers several participations gave
             quality.index_texts(self.patterns, self.responses)
+        if self.with_quality or self.marking:  # Mahalanobis distance and synonyms over the pool
+            quality.index_scales(self.patterns, self.responses)
         self.random_pages = _randomized_pages(survey)
         self.hb_values = [(module.export_values(i, res), [c for c, _ in module.export_columns(i, res)])
                           for i in items for module, res in model_columns(i, with_hb, sources)]

@@ -46,6 +46,7 @@ Checks of data quality, each with the participations it marks:
   The same basis applies to results, dashboards, exports and the methods section.
 - **Completion times and speeders**: a histogram of completion times with an adjustable threshold, by total duration (faster than a share of the median, default 50 %; Leiner, 2019) or by Relative Speed Index (per page).
 - **Response patterns**: straightlining, long strings of identical answers, low variation within a person.
+- **Patterns over the sample** (after Meade & Craig, 2012), as soon as the questionnaire has scales: the **Mahalanobis distance** over all statements of the scales (conspicuous at p < .001; only participations with every statement answered, and only from as many such participations as statements + 10) and the **psychometric synonyms** (pairs of statements related at r > .60 in the sample; conspicuous when they do not fit together for a person, only from 5 such pairs). Where the data are not enough it says “too few”. Both count only when you tick them under “Marking”.
 - **Attention checks**, **bots and AI agents**, **speed per page**.
 - A paragraph **for the methods section**.
 

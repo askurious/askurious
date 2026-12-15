@@ -46,6 +46,7 @@ Prüfungen der Datenqualität, jede mit den Teilnahmen, die sie markiert:
   Dieselbe Grundlage gilt für Ergebnisse, Dashboards, Exporte und den Methodenteil.
 - **Bearbeitungszeiten und Speeder**: ein Histogramm der Bearbeitungszeiten mit einstellbarer Schwelle, nach Gesamtdauer (schneller als ein Anteil des Medians, Vorgabe 50 %; Leiner, 2019) oder nach Relative Speed Index (je Seite).
 - **Antwortmuster**: immer gleiche Antworten, lange Reihen gleicher Antworten, geringe Streuung innerhalb einer Person.
+- **Muster über die Stichprobe** (nach Meade & Craig, 2012), sobald der Fragebogen Skalen hat: die **Mahalanobis-Distanz** über alle Skalenaussagen (auffällig bei p < ,001; nur Teilnahmen mit allen Aussagen beantwortet und erst ab so vielen solchen Teilnahmen wie Aussagen + 10) und die **psychometrischen Synonyme** (Aussagepaare, die in der Stichprobe mit r > ,60 zusammenhängen; auffällig, wenn sie bei einer Person nicht zusammenpassen, erst ab 5 solchen Paaren). Reichen die Daten nicht, steht dort „zu wenige“. Beide zählen nur, wenn Sie sie unter „Markierung“ ankreuzen.
 - **Aufmerksamkeitsprüfungen**, **Bots und KI-Agenten**, **Tempo je Seite**.
 - Ein Absatz **für den Methodenteil**.
 

@@ -2,6 +2,7 @@
    (quality.summary), mark_form (id of the form that saves the rule), mark_edit (may this person change it). #}
 {% from "_macros.html" import num %}
 {% from "_sources.html" import cite %}
+{% from "_learn.html" import term %}
 <section class="panel" id="patterns">
   <h2>{{ de_en("Antwortmuster und Prüfungen", "Response patterns and checks") }} <span class="hint">{{ de_en("Teilnahmen im gespeicherten Datenpool", "participations in the saved data pool") }}</span></h2>
   {% if patterns.n %}
@@ -13,7 +14,7 @@
       {% set d = 0 if row.column in ("qc_longstring", "attention_failed", "attention_skipped", "qc_bot", "qc_text_chars", "qc_text_same", "qc_text_near", "qc_ai", "qc_untyped", "focus_lost", "pasted") else 2 %}
       {# shares in percent, "kein Wert" and "kein Grenzwert" as words: "–" had two meanings here (V74) #}
       {% set share = row.column in ("qc_straight", "qc_missing", "qc_tempo") %}
-      <tr><td>{{ row.label }} <code>{{ row.column }}</code></td><td>{{ row.n }}</td>
+      <tr><td>{{ row.label }}{% if row.column == "qc_mahal" %} {{ term("mahalanobis", "") }}{% elif row.column == "qc_synonym" %} {{ term("synonyms", "") }}{% endif %} <code>{{ row.column }}</code></td><td>{{ row.n }}</td>
         {% for v in (row.median, row.max) %}<td>{% if v is none %}<span class="muted">{{ de_en("kein Wert", "no value") }}</span>{% elif share %}{{ v|percent }}{% else %}{{ num(v, d) }}{% endif %}</td>{% endfor %}
         <td>{% if row.rule %}<span title="{{ row.rule }}">{{ row.notable }}</span>{% else %}<span class="muted" title="{{ row.note }}">{{ de_en("kein Grenzwert", "no limit") }}</span>{% endif %}</td></tr>
     {% endfor %}
