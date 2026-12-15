@@ -444,10 +444,17 @@ def grouped(services):
     return services
 
 
+# the bars kept free of a clock after "vor 24 Std." and before "jetzt" (6 and 4 hours of quarter hours)
+AXIS_CLEAR_START = 24
+AXIS_CLEAR_END = 16
+
+
 def axis(services):
     """The labels of the one time axis above the bars (Ralf, 2026-12-14: once for all services, not under each):
     one cell per bar, "vor 24 Std." in the first, "jetzt" in the last, the clock in the bars of 06:00, 12:00 and
-    18:00. Cells and not positions: the page's CSP refuses style attributes."""
+    18:00. Cells and not positions: the page's CSP refuses style attributes. A clock too near either end is left
+    out, so it does not lie over "vor 24 Std." or "jetzt" (Ralf, 2026-12-15): AXIS_CLEAR_START and AXIS_CLEAR_END
+    bars, enough on a phone of 320 px, where a bar is about 3 px wide."""
     if not services:
         return []
     bars = services[0]["bars"]
@@ -457,7 +464,8 @@ def axis(services):
             out.append({"label": de_en("vor 24 Std.", "24 h ago"), "kind": "start"})
         elif i == len(bars) - 1:
             out.append({"label": de_en("jetzt", "now"), "kind": "end"})
-        elif b["at"] in ("06:00", "12:00", "18:00"):
+        elif (b["at"] in ("06:00", "12:00", "18:00") and i >= AXIS_CLEAR_START
+              and len(bars) - 1 - i >= AXIS_CLEAR_END):
             out.append({"label": b["at"], "kind": "tick"})
         else:
             out.append({"label": "", "kind": ""})
