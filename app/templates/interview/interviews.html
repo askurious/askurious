@@ -98,7 +98,10 @@
       <td><strong>{{ m.label }}</strong>{% if r.source == "test" %} <span class="badge">{{ de_en("Probe", "Trial") }}</span>{% endif %}</td>
       <td>{{ day(m.date) }}</td>
       <td>{{ modes.get(m.mode, "") }}</td>
-      <td>{% set from_audio = audio_minutes(r) if (m.elapsed or 0) < 60 and audio else None %}{% if from_audio is not none %}{{ de_en("{n} Min.", "{n} min", n=from_audio) }} <span class="muted small" title="{{ de_en('Länge der Aufnahme; die Interview-Uhr lief kürzer als eine Minute', 'length of the recording; the interview clock ran for less than a minute') }}">{{ de_en("(Aufnahme)", "(recording)") }}</span>{% else %}{{ de_en("{n} Min.", "{n} min", n=(m.elapsed // 60) if m.elapsed else 0) }}{% endif %}</td>
+      {# the duration that counts: corrected in the dialog "Angaben ändern" or as the interview clock measured it (Ralf 2026-12-16) #}
+      <td class="nowrap">{% set fix = correction(r) %}{% set from_audio = audio_minutes(r) if not fix and (m.elapsed or 0) < 60 and audio else None %}{% if from_audio is not none %}{{ de_en("{n} Min.", "{n} min", n=from_audio) }} <span class="muted small" title="{{ de_en('Länge der Aufnahme; die Interview-Uhr lief kürzer als eine Minute', 'length of the recording; the interview clock ran for less than a minute') }}">{{ de_en("(Aufnahme)", "(recording)") }}</span>{% else %}{{ de_en("{n} Min.", "{n} min", n=minutes(duration(r))) }}{% endif %}
+        {%- if fix %} <span class="badge" title="{{ de_en('gemessen {n} Min. · korrigiert von {name} am {at}', 'measured {n} min · corrected by {name} on {at}', n=minutes(measured(r)), name=fix.by_name or '–', at=fix.when|localdt) }}">{{ de_en("korrigiert", "corrected") }}</span>{% endif %}
+        {%- if may_edit %} <button type="button" class="icon-btn" data-dialog-open="iv-details-{{ r.id }}" aria-haspopup="dialog" title="{{ de_en('Angaben ändern …', 'Change details …') }}" aria-label="{{ de_en('Angaben von {label} ändern', 'Change the details of {label}', label=m.label) }}">{{ icon("edit", 14) }}</button>{% endif %}</td>
       <td>{{ m.by_name or "–" }}{% if m.access %} <span class="badge" title="{{ de_en('mit einem Interviewlink geführt', 'conducted with an interviewer link') }}">{{ de_en("Link", "Link") }}</span>{% endif %}</td>
       <td>{% if r.status == "completed" %}{{ de_en("beendet", "ended") }}{% elif left_open(r) %}<span class="danger-text" title="{{ de_en('Seit Tagen unverändert und nicht beendet: bitte fortsetzen und beenden oder löschen. Die Frist zählt ab der letzten Bearbeitung.', 'Unchanged for days and not ended: please continue and end it or delete it. The period counts from the last edit.') }}">{{ de_en("nicht beendet", "not ended") }}</span>{% else %}{{ de_en("läuft", "running") }}{% endif %}</td>
       <td class="small">
@@ -157,6 +160,24 @@
     {% endfor %}
     </tbody>
   {% endcall %}
+  {% if may_edit %}{% for r in rows %}{% set m = r.interview %}{% set fix = correction(r) %}
+  {# date, mode and duration afterwards, e.g. for an interview whose window stayed open or whose notes were typed in
+     later (Ralf 2026-12-16); the measured duration stays and comes back with "Gemessene Dauer wiederherstellen" #}
+  {% call dialog("iv-details-" ~ r.id, de_en("Angaben ändern – {label}", "Change details – {label}", label=m.label)) %}
+  <form method="post" action="{{ url_for('interview_data.details', code=survey.code, rid=r.id) }}" class="stack">
+    {{ csrf() }}{{ keep() }}
+    <label>{{ de_en("Datum", "Date") }} <input type="date" name="date" value="{{ (m.date or '')[:10] }}"></label>
+    <label>{{ de_en("Form", "Mode") }}
+      <select name="mode">{% for key, name in modes.items() %}<option value="{{ key }}" {% if m.mode == key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    <label>{{ de_en("Dauer in Minuten", "Duration in minutes") }} <input type="number" name="minutes" min="1" max="{{ max_minutes }}" step="1" inputmode="numeric" class="narrow" value="{{ minutes(duration(r)) or '' }}"></label>
+    <p class="muted small">{{ de_en("Gemessen von der Interview-Uhr: {n} Min.", "Measured by the interview clock: {n} min", n=minutes(measured(r))) }}{% if fix %} · {{ de_en("korrigiert von {name} am {at}", "corrected by {name} on {at}", name=fix.by_name or "–", at=fix.when|localdt) }}{% endif %}</p>
+    <div class="form-actions">
+      <button class="button">{{ de_en("Speichern", "Save") }}</button>
+      {% if fix %}<button class="button button-secondary" name="measured" value="1">{{ de_en("Gemessene Dauer wiederherstellen", "Restore measured duration") }}</button>{% endif %}
+    </div>
+  </form>
+  {% endcall %}
+  {% endfor %}{% endif %}
   {{ pager(listing) }}
   {% elif every %}<p class="muted">{{ de_en("Kein Interview passt zu diesen Filtern.", "No interview matches these filters.") }}</p>
   {% else %}<p class="muted">{{ de_en("Noch kein Interview. Oben unter „Interview beginnen“ das erste anlegen.", "No interview yet. Create the first one above under “Start interview”.") }}</p>{% endif %}

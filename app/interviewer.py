@@ -374,12 +374,12 @@ def row_for(code, rid, need="editor", right=None):
 
     survey = guide(code)
     if current_user.is_authenticated and survey.can(current_user, need):
-        return survey, interview_data_web._interview(survey, rid)
+        return survey, interview_data_web.interview_row(survey, rid)
     access = current(survey) if need != "admin" else None
     if access is None:
         if current_user.is_authenticated:
             survey = interview_data.survey_of(code, need=need)  # the refusal a researcher got before
-            return survey, interview_data_web._interview(survey, rid)
+            return survey, interview_data_web.interview_row(survey, rid)
         abort(404)
     row = db.session.get(Response, rid)
     if (row is None or row.survey_id != survey.id or row.interview is None or not mine(access, row) or not access.may_interview

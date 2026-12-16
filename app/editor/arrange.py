@@ -304,6 +304,8 @@ def _to_step(survey, step, lang):
         return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang))
     if data.get("page") == "interviewers":  # the rights of the interviewer links (app/interviewer.py, rights)
         return redirect(url_for("interview_data.index", code=survey.code) + "#interviewende")
+    if data.get("page") == "interviews":  # date, mode or duration of an interview (app/interview/data.change_details)
+        return redirect(url_for("interview_data.index", code=survey.code) + f"#iv-{data.get('node') or ''}")
     if data.get("page") == "coding":  # who of them codes in an analysis (app/transcript_coding/base.py, interviewers)
         return redirect(url_for("transcript_coding.project", code=survey.code, pid=int(data.get("node") or 0),
                                 view="settings") + "#mitglieder")

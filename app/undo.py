@@ -21,6 +21,8 @@ before and after and stores the parts that differ as one EditStep, each with its
     linked:<key> a linked element the questions use (app/linked.py): its Fassung, template and name. A step that
                  made one ("verknüpfbar gemacht") takes it away again when it is taken back, and redoing makes it anew.
     access:<id>  the rights of an interviewer link (app/interviewer.py); tcassign:<id> who codes in an analysis
+    ivmeta:<id>  what the dialog "Angaben ändern" of an interview changes: date, mode and the corrected duration
+                 (app/interview/data.change_details), read without the rest of the interview
     blocked:<id> whether an interviewer link is blocked, apart from its rights: taking a change of rights back never
                  opens a link that was blocked since. Putting "blocked" back signs its devices out again.
 
@@ -59,12 +61,12 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, english
-from app.models import Asset, Block, EditStep, Item, Quota, QuotaCell, utcnow
+from app.models import Asset, Block, EditStep, Item, Quota, QuotaCell, Response, utcnow
 from app.timeutil import fmt, to_local
 
 KEEP = 20
 # what a running or closed survey may still change, and so take back: the structure is fixed from the start on
-FIELD_PARTS = ("settings:", "board:", "quota:", "item:", "plan:layout", "access:", "blocked:", "tcassign:")
+FIELD_PARTS = ("settings:", "board:", "quota:", "item:", "plan:layout", "access:", "blocked:", "tcassign:", "ivmeta:")
 # the rights of an interviewer link (app/interviewer.py); a step from before may_interview was kept leaves it as it is
 ACCESS_FIELDS = ("may_interview", "may_record", "may_transcribe", "may_code", "show_learning", "may_see")
 DAYS = 7
@@ -186,6 +188,7 @@ def _state(survey):
         parts[f"linked:{c.key}"] = {f: getattr(c, f) for f in LINKED_FIELDS}
     if survey.interview is not None:  # an interview guide: rights of its interviewer links, who codes in an analysis
         parts.update(_interviewer_parts(survey))
+        parts.update(_interview_parts(survey))
     return {k: _dump(v) for k, v in parts.items()}
 
 
@@ -206,6 +209,29 @@ def _interviewer_parts(survey):
             parts[f"tcassign:{p.id}"] = {"mode": (p.settings or {}).get("interviewers"),
                                          "ids": sorted(aid for pid, aid in rows if pid == p.id and aid)}
     return parts
+
+
+IV_FIELDS = ("date", "mode", "duration")  # the part ivmeta:<id> of an interview
+
+
+def _interview_parts(survey):
+    """ivmeta:<id> per interview of the guide: date, mode and the corrected duration, read out of the JSON without
+    the rest of it (a transcript can be long)."""
+    rows = db.session.execute(db.select(Response.id, *(Response.interview[f] for f in IV_FIELDS)).filter(
+        Response.survey_id == survey.id, Response.interview.is_not(None), Response.is_preview.is_(False))).all()
+    return {f"ivmeta:{rid}": dict(zip(IV_FIELDS, values, strict=True)) for rid, *values in rows}
+
+
+def _apply_interview_meta(survey, target):
+    """Put date, mode and the corrected duration of interviews back (part ivmeta:); a field that was not there
+    leaves again."""
+    for key, state in target.items():
+        if not key.startswith("ivmeta:") or state is None:
+            continue
+        row = db.session.get(Response, int(key.partition(":")[2]))
+        if row is not None and row.survey_id == survey.id and row.interview is not None:
+            meta = {k: v for k, v in row.interview.items() if k not in IV_FIELDS}
+            row.interview = {**meta, **{f: copy.deepcopy(state[f]) for f in IV_FIELDS if state.get(f) is not None}}
 
 
 def _apply_interviewers(survey, target):
@@ -517,6 +543,10 @@ def _what(survey, key, parts):
         return de_en("der Interviewlink von „{name}“", "the interviewer link of “{name}”", name=access.name if access is not None else "")
     if kind == "tcassign":
         return de_en("die Zuweisung zum Kodieren", "the assignment for coding")
+    if kind == "ivmeta":
+        row = db.session.get(Response, int(ident))
+        return de_en("die Angaben von Interview „{label}“", "the details of interview “{label}”",
+                     label=((row.interview or {}).get("label") if row is not None else "") or ident)
     if kind == "linked":
         return de_en("das verknüpfte Element „{name}“", "the linked element “{name}”", name=(known or {}).get("name", ""))
     if kind == "board":
@@ -769,6 +799,7 @@ def _apply(survey, step, undoing):
             survey.flow = copy.deepcopy(target["flow"])
             flag_modified(survey, "flow")
         _apply_interviewers(survey, target)
+        _apply_interview_meta(survey, target)
         from app import study_plan
 
         # the plan followed the renaming in the editor (study_plan.rename_code): it follows the step back too,

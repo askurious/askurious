@@ -95,14 +95,18 @@ def coverage(survey: Any, interviews: Sequence[Any]) -> list[dict[str, Any]]:
 
 
 def durations(survey: Any, interviews: Iterable[Any]) -> list[dict[str, Any]]:
-    """Per Themenblock: planned minutes, median and range of the minutes spent."""
+    """Per Themenblock: planned minutes, median and range of the minutes spent. Interviews with a corrected duration stay out: their times per block belong to the clock as it ran (a window
+    left open puts hours into the last block); "left_out" counts them."""
+    interviews = list(interviews)
+    measured = [r for r in interviews if interview_data.correction(r) is None]
     out = []
     for block in interview.guide_blocks(survey):
-        spent: list[Any] = [((r.interview or {}).get("blocks") or {}).get(str(block.id)) for r in interviews]
+        spent: list[Any] = [((r.interview or {}).get("blocks") or {}).get(str(block.id)) for r in measured]
         spent = [s / 60 for s in spent if s]
         out.append({"block": block, "planned": interview.planned_minutes(block), "n": len(spent),
                     "median": statistics.median(spent) if spent else None,
-                    "low": min(spent) if spent else None, "high": max(spent) if spent else None})
+                    "low": min(spent) if spent else None, "high": max(spent) if spent else None,
+                    "left_out": len(interviews) - len(measured)})
     return out
 
 
@@ -146,7 +150,9 @@ def overview_columns(survey: Any, used: bool | None = None) -> list[tuple[str, s
     """The columns of the case overview: meta data, per Leitfrage its state and its aspects (0/1), the tasks and the
     forms with the export columns of their types (a ranking: <code>_<option> = rank)."""
     cols = [("kennung", "Kennung"), ("probe", "Probeinterview (1 = ja)"), ("datum", "Datum"), ("form", "Interviewform"),
-            ("dauer_min", "Dauer in Minuten"), ("interviewt_von", "interviewt von"), ("einwilligung", "Einwilligung"),
+            ("dauer_min", "Dauer in Minuten (korrigiert, sonst gemessen)"),
+            ("dauer_gemessen_min", "Dauer in Minuten, wie die Interview-Uhr sie gemessen hat"),
+            ("dauer_korrigiert", "Dauer korrigiert (1 = ja)"), ("interviewt_von", "interviewt von"), ("einwilligung", "Einwilligung"),
             ("tonaufnahme", "Tonaufnahme erlaubt (1 = ja)"), ("beendet", "beendet (1 = ja)")]
     for _, items in questions(survey):
         for item in items:
@@ -190,7 +196,9 @@ def overview_row(survey: Any, r: Any, used: bool | None = None) -> dict[str, Any
 
     meta: Any = r.interview or {}  # a dict; a missing mode reads as ""
     row = {"kennung": meta.get("label", ""), "probe": int(r.source == "test"), "datum": meta.get("date", ""),
-           "form": MODES.get(meta.get("mode"), ""), "dauer_min": round_half_up((meta.get("elapsed") or 0) / 60, 1),
+           "form": MODES.get(meta.get("mode"), ""), "dauer_min": round_half_up(interview_data.duration_seconds(r) / 60, 1),
+           "dauer_gemessen_min": round_half_up(interview_data.measured_seconds(r) / 60, 1),
+           "dauer_korrigiert": int(interview_data.correction(r) is not None),
            "interviewt_von": meta.get("by_name", ""), "einwilligung": (meta.get("consent") or {}).get("form", ""),
            "tonaufnahme": int(bool((meta.get("consent") or {}).get("audio"))), "beendet": int(r.status == "completed")}
     for _, items in questions(survey):
@@ -244,7 +252,7 @@ def notes_text(survey: Any, r: Any, ui: str | None = None) -> str:
     modes, words = (interview.MODES_EN if ui == "en" else interview.MODES), state_words(ui)
     lines = [f"Interview {meta.get('label', '')} · {meta.get('date', '')} · {modes.get(meta.get('mode'), '')}"
              + in_lang(ui, " · Dauer ca. {n} Min. · ", " · duration approx. {n} min · ",
-                       n=round_half_up((meta.get('elapsed') or 0) / 60)) + f"{meta.get('by_name', '')}", ""]
+                       n=interview_data.minutes(interview_data.duration_seconds(r))) + f"{meta.get('by_name', '')}", ""]
     if meta.get("note"):  # the note on the whole interview (Ralf 2026-10-30)
         lines += [in_lang(ui, "== Notizen zum ganzen Interview ==", "== Notes on the whole interview =="), meta["note"], ""]
     for block, items in questions(survey):

@@ -23,6 +23,7 @@ from app.digits import is_whole
 from app.extensions import db, json_given
 from app.lang import de_en, english
 from app.models import Response, new_pid, utcnow
+from app.units import round_half_up
 
 PREFIXES = {"I": "I (Interview)", "E": "E (Expertin, Experte)", "P": "P (Person)", "B": "B (befragte Person)"}
 CONSENT_FORMS = {"schriftlich": "schriftlich (unterschrieben)", "muendlich": "mündlich, auf der Aufnahme"}
@@ -290,7 +291,7 @@ def sorts(survey, modes):
     return {"label": lambda r: text_key((r.interview or {}).get("label") or ""),
             "date": (lambda r: ((r.interview or {}).get("date") or "", r.id), "desc"),
             "mode": lambda r: text_key(modes.get((r.interview or {}).get("mode"), "")),
-            "duration": (lambda r: int((r.interview or {}).get("elapsed") or 0), "desc"),
+            "duration": (duration_seconds, "desc"),
             "by": lambda r: text_key((r.interview or {}).get("by_name") or ""),
             "status": status,
             "audio": (lambda r: sum(int(p.get("bytes") or 0) for p in (r.interview or {}).get("audio") or []) or None, "desc"),
@@ -308,6 +309,77 @@ def begin(survey, interview, trial=False):
         survey.erase_code = True
     db.session.add(row)
     return row
+
+
+# --- the duration (Ralf 2026-12-16) -----------------------------------------------------------------------------
+# The interview clock measures the duration (interview.js, "elapsed" in seconds, at most a day). A window left open
+# lets it run on; notes taken by hand and typed in afterwards make it too short. The duration can therefore be
+# corrected under "Geführte Interviews" (dialog "Angaben ändern"): the correction stands beside the clock in
+# Response.interview["duration"] = {"seconds", "by" (account id), "by_name", "at"}; the clock's value stays as it was
+# measured, and "Gemessene Dauer wiederherstellen" removes the correction. Nothing corrects by itself.
+MAX_MINUTES = 1440
+
+
+def measured_seconds(row):
+    """Seconds of the interview clock, as measured."""
+    return int((row.interview or {}).get("elapsed") or 0)
+
+
+def correction(row):
+    """The correction of the duration ({"seconds", "by", "by_name", "at"}, with "when": "at" as a datetime), or None."""
+    from datetime import datetime
+
+    found = (row.interview or {}).get("duration")
+    if not isinstance(found, dict) or not isinstance(found.get("seconds"), int):
+        return None
+    try:
+        when = datetime.fromisoformat(str(found.get("at") or ""))
+    except ValueError:
+        when = None
+    return {**found, "when": when}
+
+
+def duration_seconds(row):
+    """The duration that counts: the corrected one, else the measured one."""
+    found = correction(row)
+    return found["seconds"] if found else measured_seconds(row)
+
+
+def minutes(seconds):
+    """Whole minutes of a duration, rounded half up, as the list, the results and the exports show it."""
+    return int(round_half_up((seconds or 0) / 60))
+
+
+def change_details(row, values, user, modes):
+    """The dialog "Angaben ändern" of an interview: date, mode and duration (values: the form, with "date"
+    YYYY-MM-DD, "mode" a key of `modes` (app/interview/base.MODES), "minutes" 1 to MAX_MINUTES, "measured" to remove the correction). Returns
+    an error text, or None after changing the row; the caller commits. A duration equal to the one shown changes
+    nothing, one equal to the measured minutes removes the correction."""
+    from datetime import date
+
+    meta = dict(row.interview or {})
+    day = str(values.get("date") or "").strip()[:10]
+    if day:
+        try:
+            date.fromisoformat(day)
+        except ValueError:
+            return de_en("Das Datum ist ungültig.", "The date is not valid.")
+    mode = values.get("mode") if values.get("mode") in modes else meta.get("mode")
+    meta.update(date=day, mode=mode)
+    if values.get("measured"):
+        meta.pop("duration", None)
+    else:
+        given = str(values.get("minutes") or "").strip()
+        if not is_whole(given) or not 1 <= int(given) <= MAX_MINUTES:
+            return de_en("Die Dauer muss eine ganze Zahl von 1 bis {n} Minuten sein.",
+                         "The duration must be a whole number from 1 to {n} minutes.", n=MAX_MINUTES)
+        if int(given) == minutes(measured_seconds(row)):
+            meta.pop("duration", None)
+        elif int(given) != minutes(duration_seconds(row)):
+            meta["duration"] = {"seconds": int(given) * 60, "by": user.id, "by_name": (user.name or "")[:200],
+                                "at": utcnow().isoformat(timespec="seconds")}
+    row.interview = meta
+    return None
 
 
 def complete(row):

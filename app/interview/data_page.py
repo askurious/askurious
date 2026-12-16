@@ -4,8 +4,9 @@ review 2026-11-29, E5)."""
 from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import transcribe_jobs
+from app import transcribe_jobs, undo
 from app.extensions import db
+from app.interview import base as interview
 from app.interview import case_vars as interview_case_vars
 from app.interview import data as interview_data
 from app.interview import data_web as interview_data_web
@@ -22,7 +23,6 @@ bp = Blueprint("interview_data", __name__, url_prefix="/guide")
 @login_required
 def index(code):
     from app import ai_access, erasure, interviewer
-    from app.interview import base as interview
     from app.interview import offline as interview_offline
 
     survey = interview_data.survey_of(code, need="editor")
@@ -47,7 +47,9 @@ def index(code):
                            case_rows=[r for r in rows if r.source == "real"],  # as the filters above the list chose
                            chosen=chosen, used_modes=sorted({(r.interview or {}).get("mode") or "" for r in every} - {""}),
                            stages=interview_data.transcript_stages(), st=interview.state(survey),
-                           audio_minutes=audio_minutes,
+                           audio_minutes=audio_minutes, duration=interview_data.duration_seconds,
+                           measured=interview_data.measured_seconds, correction=interview_data.correction,
+                           minutes=interview_data.minutes, max_minutes=interview_data.MAX_MINUTES,
                            accesses=interviewer.accesses(survey),
                            see_choices=interviewer.see_choices(),
                            new_link=interviewer.show_once(survey), access_state=interviewer.state,
@@ -69,8 +71,6 @@ def index(code):
 @login_required
 def new(code):
     """A new interview after the consent step: no interview begins without the tick (concept I10)."""
-    from app.interview import base as interview
-
     survey = interview_data.survey_of(code, need="editor")
     back = redirect(url_for("interview_data.index", code=survey.code))
     if not request.form.get("consent"):
@@ -222,13 +222,34 @@ def reopen(code, rid):
     return redirect(url_for("interview.conduct", code=survey.code, interview=row.id))
 
 
+@bp.route("/<code>/interviews/<int:rid>/details", methods=["POST"])
+@login_required
+def details(code, rid):
+    """The dialog "Angaben ändern" of an interview: date, mode and the duration, corrected or measured again
+    (Ralf 2026-12-16). One step of "Rückgängig"."""
+    survey = interview_data.survey_of(code, need="editor")
+    row = interview_data_web.interview_row(survey, rid)
+    step = undo.begin(survey)
+    problem = interview_data.change_details(row, request.form, current_user, interview.MODES)
+    label = (row.interview or {}).get("label", "")
+    if problem:
+        flash(problem, "error")
+        return redirect(interview_data_web.back_url(survey, row.id))
+    kept = step.done(undo.both("Angaben von Interview „{label}“ geändert", "Details of interview “{label}” changed",
+                               label=label), page="interviews", node=str(row.id))
+    db.session.commit()
+    flash(de_en("Angaben von {label} gespeichert.", "Details of {label} saved.", label=label),
+          "undo" if kept is not None else "success")
+    return redirect(interview_data_web.back_url(survey, row.id))
+
+
 @bp.route("/<code>/interviews/<int:rid>/delete", methods=["POST"])
 @login_required
 def delete(code, rid):
     from app import erasure
 
     survey = interview_data.survey_of(code, need="admin")
-    row = interview_data_web._interview(survey, rid)
+    row = interview_data_web.interview_row(survey, rid)
     label = (row.interview or {}).get("label", "")
     erasure.erase(survey, [row], "request")
     flash(de_en("Interview {label} gelöscht. Eine Tonaufnahme außerhalb von Askurious bitte ebenfalls löschen.",

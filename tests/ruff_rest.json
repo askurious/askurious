@@ -449,9 +449,6 @@
   "B007": 1,
   "SLF001": 1
  },
- "app/interview/data_page.py": {
-  "SLF001": 1
- },
  "app/interview/data_web.py": {
   "SLF001": 2
  },
@@ -462,7 +459,7 @@
   "SLF001": 12
  },
  "app/interview/pages.py": {
-  "SLF001": 15
+  "SLF001": 14
  },
  "app/interview/results.py": {
   "B007": 1
@@ -477,8 +474,7 @@
   "SIM905": 1
  },
  "app/interview/summaries.py": {
-  "SIM102": 1,
-  "SLF001": 1
+  "SIM102": 1
  },
  "app/interview/transcribe.py": {
   "B023": 1,
@@ -487,9 +483,6 @@
  },
  "app/interview/transcribe_page.py": {
   "SLF001": 19
- },
- "app/interviewer.py": {
-  "SLF001": 2
  },
  "app/interviewer_page.py": {
   "SLF001": 18
@@ -1026,9 +1019,6 @@
   "B905": 2,
   "SIM108": 1,
   "SLF001": 4
- },
- "app/transcript_coding/cases_page.py": {
-  "SLF001": 1
  },
  "app/transcript_coding/double.py": {
   "B905": 5

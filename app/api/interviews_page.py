@@ -24,8 +24,9 @@ def _send_back(response):
 
 @bp.get("/surveys/<sid:survey_id>/interviews")
 @doc("interviews", "interviews:read", "Die Interviews eines Leitfadens, seitenweise: Nummer, Kürzel, Art, Stand, Zeiten, "
-     "Stand des Transkripts, Zahl der Aufnahmeteile", "The interviews of a guide, page by page: number, label, mode, "
-     "state, times, state of the transcript, number of recorded parts", (SURVEY_ID, *PAGING), paged=True)
+     "Dauer in Minuten (korrigiert, sonst gemessen, dazu die gemessene), Stand des Transkripts, Zahl der Aufnahmeteile",
+     "The interviews of a guide, page by page: number, label, mode, state, times, duration in minutes (corrected, "
+     "else measured, with the measured one), state of the transcript, number of recorded parts", (SURVEY_ID, *PAGING), paged=True)
 def interviews(survey_id):
     every = api_queries.interviews(api.survey(survey_id))
     position, size = api.cursor(), api.limit()

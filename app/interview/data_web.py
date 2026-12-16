@@ -6,7 +6,8 @@ from app.interview import data
 from app.models import Response, utcnow
 
 
-def _interview(survey, rid):
+def interview_row(survey, rid):
+    """The interview `rid` of the guide, or 404."""
     row = db.session.get(Response, rid)
     if row is None or row.survey_id != survey.id or row.interview is None:
         abort(404)
