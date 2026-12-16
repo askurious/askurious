@@ -144,7 +144,7 @@ class World:
                     "nginx/askurious.conf.template", "nginx/self-signed.sh", "nginx/participant-upstream.sh",
                     "nginx/brand-stack.sh", "nginx/servers.sh", "nginx/locations/researcher.conf",
                     "nginx/locations/participant.conf", "nginx/locations/status.conf", "nginx/locations/interviewer.conf",
-                    "nginx/locations/wartung.conf"):
+                    "nginx/locations/wartung.conf", "nginx/locations/static-br.conf"):
             os.makedirs(os.path.dirname(os.path.join(r, "deploy", "docker", rel)), exist_ok=True)
             shutil.copy(os.path.join(DOCKER, rel), os.path.join(r, "deploy", "docker", rel))
         shutil.copytree(Path(DOCKER) / "isolation", Path(r) / "deploy/docker/isolation")
