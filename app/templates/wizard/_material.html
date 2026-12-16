@@ -6,7 +6,7 @@
   <div class="material-groups">
     {% for gkey, gname, kinds in material_groups %}
     <fieldset class="bare"><legend class="small muted">{{ gname }}</legend>
-      {% for key, name in kinds %}<label class="check"><input type="checkbox" name="kind" value="{{ key }}"{% if key in (m.kinds or []) %} checked{% endif %}> {{ name }}</label>{% endfor %}
+      {% for key, name in kinds %}<label class="check"><input type="checkbox" name="kind" value="{{ key }}"{% if key in (m.kinds or []) %} checked{% endif %}> <span>{{ name }}</span></label>{% endfor %}
     </fieldset>
     {% endfor %}
     <fieldset class="bare"><legend class="small muted">{{ de_en("Sonstiges", "Other") }}</legend>
