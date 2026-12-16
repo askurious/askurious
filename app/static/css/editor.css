@@ -1,3 +1,22 @@
+/* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
+   Regeln dieser Datei, wie zuvor in app.css. */
+.editor-grid.dragging-block .block > .item-list { display: none; }
+.sidebar-toggle .icon { transition: transform 0.15s; }
+.editor-grid.left-collapsed { --left-w: 64px; }
+.editor-grid.right-collapsed { --right-w: 64px; }
+.vig-stats strong { font-size: 1.35rem; }
+.palette-group.is-collapsed .pg-chevron { transform: rotate(-90deg); }
+.left-collapsed .palette-group.is-collapsed .pg-body { display: block; }
+@media (min-width: 801px) and (max-width: 1000px) {
+  .editor-grid { --left-shown: min(var(--left-w), 34vw); grid-template-columns: var(--left-shown) minmax(320px, 1fr); }
+}
+.ai-ideas .ai-idea-actions button.link { font-size: 0.85rem; }
+@media (max-width: 800px) {
+  .editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .canvas .sidebar-left { margin: 12px 0 20px; }  /* shown under a block by "+ Element" (X29) */
+}
+.use-elsewhere-mode legend { padding: 0; margin-bottom: 4px; }
+
 .needs-off { opacity: 0.6; }  /* fields that count only while a tick is set (data-needs, app.js) */
 input.field-name-wide { min-width: min(100%, 50ch); }
 .page-break-row { padding: 4px 8px; }

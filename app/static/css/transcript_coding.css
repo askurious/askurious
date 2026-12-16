@@ -1,5 +1,19 @@
 /* coding interview transcripts (app/transcript_coding/base.py): the category system as a tree; a candidate for a new main
    category is drawn dashed until the team takes it on */
+/* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
+   Regeln dieser Datei, wie zuvor in app.css. */
+.tc-map .tc-map-node.is-dragged { opacity: 0.45; }
+.tc-map .tc-map-node.is-before rect.tc-hit { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 0; }
+.tc-map .tc-map-node.is-after rect.tc-hit { stroke: var(--accent); stroke-width: 2; }
+.tc-text-body p[data-pos] { position: relative; }
+.tc-side.is-dragging .tc-side-row { outline: 1px dashed var(--border); outline-offset: -1px; }
+.tc-side-list li.is-context > .tc-side-line { opacity: 0.6; }  /* above a hit of "Meine" or the search: where it hangs */
+.tc-pop-list li.is-new { background: none; }
+.tc-dl-panel a:hover, .tc-dl-panel a:focus-visible { background: var(--surface-3); }
+.tc-map .tc-map-node[data-tc-passages]:not([data-tc-grab]) { cursor: pointer; }
+.tc-map .tc-map-node[data-tc-passages]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tc-passages-dialog .tc-passages p { overflow-wrap: anywhere; }
+
 .tc-tree { display: grid; gap: 14px; }
 .tc-head { margin-bottom: 14px; }  /* the head row (views, "Hauptkategorie") keeps its distance to the buttons and categories below */
 .tc-head:last-child { margin-bottom: 0; }

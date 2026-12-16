@@ -1,3 +1,9 @@
+/* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
+   Regeln dieser Datei, wie zuvor in app.css. */
+@media (max-width: 600px) {
+  .live-run form.inline { flex-wrap: wrap; }
+}
+
 .live-break { padding: 2px 4px; }
 .live-break-line { flex: 1; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .live-break-line::before, .live-break-line::after { content: ""; flex: 1; border-top: 1px dashed var(--border-strong); }
