@@ -202,7 +202,8 @@ GROUPS = {
     "interviews": (("Interviews", "Interviews"), "gespraeche",
                    ("list_interviews", "list_audio_parts", "list_codings", "upload_transcript",
                     "upload_audio_piece", "get_transcript", "get_transcript_text", "get_transcript_docx",
-                    "get_audio_part", "get_coding", "get_coding_qdpx", "get_category_system_qdc")),
+                    "get_audio_part", "get_coding", "get_coding_qdpx", "get_category_system_qdc", "upload_text",
+                    "create_coding", "create_coding_from_qdc")),
 }
 
 
@@ -1597,6 +1598,8 @@ def _new_of_kind(agent, kind, args, lang):
     if kind == "live_poll":
         return live_base.create_vote(agent.user, title, lang or ("en" if first == "en" else "de-du"))
     if kind == "interview_guide":
+        if args.get("texts"):  # "Vorhandene Texte auswerten": no guide, texts to upload (upload_text)
+            form["texts"] = "1"
         return interview.create_guide(agent.user, title, lang or first, form)
     form.update({"demographics": "1", "exit": "1"})  # both ticks of the page are on (Ralf, 2026-10-11)
     return diary_base.create_study(agent.user, title, lang or first, form)[0]
@@ -1605,12 +1608,15 @@ def _new_of_kind(agent, kind, args, lang):
 @tool("create_survey", "Create a new draft under your account. kind survey (default): a questionnaire with the consent "
       "block, the standard demographics and one empty block, as the button \"New survey\" makes it; diary: a diary "
       "study with entry survey, the short survey \"Moment\" and exit survey; interview_guide: an empty interview guide "
-      "(get_guide, add_guide_topic); live_poll: a live poll with one empty block (add_item with the types "
+      "(get_guide, add_guide_topic), with texts true one to analyse existing texts without a guide (upload_text, "
+      "create_coding); live_poll: a live poll with one empty block (add_item with the types "
       "list_element_types names for it). Returns its number. Needs a token with the scope surveys:create that is not "
       "limited to a list of surveys, and the right to create that kind.",
       {"title": {"type": "string"}, "kind": {"type": "string", "enum": list(KINDS)},
        "description": {"type": "string"}, "research_question": {"type": "string"},
-       "language": {"type": "string", "description": "Language of the survey, e.g. de or en; default: yours."}},
+       "language": {"type": "string", "description": "Language of the survey, e.g. de or en; default: yours."},
+       "texts": {"type": "boolean", "description": "With kind interview_guide: analyse existing texts (transcripts, "
+                 "documents) without a guide."}},
       ["title"], read_only=False, scope="surveys:create", title=("Befragung anlegen", "Create survey"),
       rest=("POST", "/drafts"))
 def create_survey(agent, args):

@@ -12,8 +12,12 @@ from app.api import base as api
 from app.api.base import bp
 from app.api.registry import SURVEY_ID, Mcp, Param, doc
 from app.extensions import db
+from app.interview import texts as interview_texts
+from app.interview import transcribe as interview_transcribe
 from app.lang import de_en
 from app.surveys import LANGUAGE_NAMES
+from app.transcript_coding import base as transcript_coding
+from app.transcript_coding import qdc_import as transcript_coding_qdc
 
 LANG = Param("lang", "path", "string", "Sprachcode der Übersetzung, z. B. en", "language code of the translation, "
              "e.g. en", required=True)
@@ -156,8 +160,6 @@ def _translation_file_back(survey_id, lang):
      "des Interviews, wie „Transkript hochladen“", "A transcript (text, Word or subtitles, as form field “file”) replaces "
      "the text of the interview, as “Upload transcript”", (SURVEY_ID, RID), methods=("POST",), body="multipart/form-data")
 def transcript_upload(survey_id, rid):
-    from app.interview import transcribe as interview_transcribe
-
     found, row = api.interview(survey_id, rid)
     f = request.files.get("file")
     try:
@@ -169,6 +171,83 @@ def transcript_upload(survey_id, rid):
         raise api.Problem(422, de_en("Die Datei enthält keinen Text.", "The file contains no text."))
     lost = interview_transcribe.take_upload(found, row, f.filename, text)
     return _send_back(jsonify({"id": row.id, "transcript": "done", "passages_lost": lost}), 201)
+
+
+@bp.post("/surveys/<sid:survey_id>/interviews/texts")
+@doc("interviews", "interviews:write", "Einen Text aus einem früheren Projekt hochladen (PDF mit Text, Word, Text oder "
+     "Untertitel, als Formularfeld „file“), wie „Texte hochladen“: ein neues Interview mit geprüftem Transkript, die "
+     "Kennung aus dem Dateinamen. basis=confirmed bestätigt, dass eine Rechtsgrundlage vorliegt und der Text "
+     "pseudonymisiert ist", "Upload a text from an earlier project (PDF with text, Word, plain text or subtitles, as "
+     "form field “file”), as “Upload texts”: a new interview with a checked transcript, its identifier from the file "
+     "name. basis=confirmed confirms that there is a legal basis and that the text is pseudonymised",
+     (SURVEY_ID, Param("basis", "query", "string", "Rechtsgrundlage und Pseudonymisierung bestätigt",
+                       "legal basis and pseudonymisation confirmed", required=True, enum=("confirmed",))),
+     methods=("POST",), body="multipart/form-data")
+def text_upload(survey_id):
+    found = api.survey(survey_id)
+    if found.interview is None:
+        raise api.Problem(404, de_en("Kein Interviewleitfaden.", "Not an interview guide."))
+    if request.args.get("basis") != "confirmed":
+        raise api.Problem(403, de_en("Bitte mit basis=confirmed bestätigen, dass eine Rechtsgrundlage vorliegt und der "
+                                     "Text pseudonymisiert ist.", "Please confirm with basis=confirmed that there is a "
+                                     "legal basis and that the text is pseudonymised."))
+    f = request.files.get("file")
+    added, refused = interview_texts.add(found, api.token_user(),
+                                         [(f.filename or "", f.read(interview_transcribe.UPLOAD_MAX + 1))] if f else [],
+                                         True)
+    if refused:
+        raise api.Problem(422, refused[0][1])
+    db.session.commit()
+    interview_transcribe.transcript_ready(found.id)  # after the commit: a program told may fetch it at once
+    return _send_back(jsonify({"id": added[0].id, "label": (added[0].interview or {}).get("label"),
+                               "transcript": "done"}), 201)
+
+
+CODING_NAME = Param("name", "query", "string", "Name der Auswertung", "name of the analysis", required=True)
+CODING_QUESTION = Param("question", "query", "string", "Forschungsfrage", "research question")
+
+
+@bp.post("/surveys/<sid:survey_id>/codings")
+@doc("interviews", "interviews:write", "Eine neue Auswertung „Interviews kodieren“ anlegen, wie „Neue Auswertung“: "
+     "start=guide mit den Themenblöcken des Leitfadens als Hauptkategorien, start=empty leer", "Create a new analysis "
+     "“Coding interviews”, as “New analysis”: start=guide with the topic blocks of the guide as main categories, "
+     "start=empty empty", (SURVEY_ID, CODING_NAME, CODING_QUESTION,
+                           Param("start", "query", "string", "womit sie beginnt", "what it starts with",
+                                 enum=("guide", "empty"))), methods=("POST",))
+def coding_create(survey_id):
+    found = api.survey(survey_id)
+    if found.interview is None:
+        raise api.Problem(404, de_en("Kein Interviewleitfaden.", "Not an interview guide."))
+    start = "empty" if request.args.get("start") == "empty" else "guide"
+    project, problem = transcript_coding.create_project(found, request.args.get("name", ""),
+                                                        request.args.get("question", ""), start, by=api.token_user())
+    return _coding_made(project, problem)
+
+
+@bp.post("/surveys/<sid:survey_id>/codings/qdc")
+@doc("interviews", "interviews:write", "Eine neue Auswertung mit dem Kategoriensystem einer REFI-QDA-Datei (.qdc, als "
+     "Formularfeld „file“) anlegen, etwa aus MAXQDA, ATLAS.ti oder NVivo", "Create a new analysis with the category "
+     "system of a REFI-QDA file (.qdc, as form field “file”), e.g. from MAXQDA, ATLAS.ti or NVivo",
+     (SURVEY_ID, CODING_NAME, CODING_QUESTION), methods=("POST",), body="multipart/form-data")
+def coding_create_qdc(survey_id):
+    found = api.survey(survey_id)
+    if found.interview is None:
+        raise api.Problem(404, de_en("Kein Interviewleitfaden.", "Not an interview guide."))
+    f = request.files.get("file")
+    project, problem = transcript_coding_qdc.create_from(found, request.args.get("name", ""),
+                                                        request.args.get("question", ""),
+                                                        f.read(transcript_coding_qdc.MAX_BYTES + 1) if f else b"",
+                                                        api.token_user())
+    return _coding_made(project, problem)
+
+
+def _coding_made(project, problem):
+    """The answer to a new analysis: its number and name, or the reason it was not made."""
+    if problem:
+        db.session.rollback()
+        raise api.Problem(422, problem)
+    return _send_back(jsonify({"id": project.id, "name": project.name,
+                               "categories": len(transcript_coding.live(project))}), 201)
 
 
 @bp.post("/surveys/<sid:survey_id>/interviews/<int:rid>/audio")

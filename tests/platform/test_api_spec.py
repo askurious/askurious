@@ -153,6 +153,11 @@ VERSIONS = {
     (1, 20): {  # the results of the hypotheses (same concept, E7)
         ("get", "/surveys/{survey_id}/results/hypotheses"): ("get_hypothesis_results", ("survey_id",)),
     },
+    (1, 23): {  # "Vorhandene Texte auswerten": texts uploaded, analyses created (textauswertung-konzept.md, 2026-12-16)
+        ("post", "/surveys/{survey_id}/interviews/texts"): ("text_upload", ("survey_id", "basis")),
+        ("post", "/surveys/{survey_id}/codings"): ("coding_create", ("survey_id", "name", "question", "start")),
+        ("post", "/surveys/{survey_id}/codings/qdc"): ("coding_create_qdc", ("survey_id", "name", "question")),
+    },
 }
 
 

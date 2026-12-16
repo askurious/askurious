@@ -260,6 +260,9 @@ NAMES = {
     "api.create_survey": ("import_survey_file", "Befragungsdatei einlesen", "Read in a survey file"),
     "api.transcript_upload": ("upload_transcript", "Transkript hochladen", "Upload a transcript"),
     "api.audio_upload": ("upload_audio_piece", "Stück einer Tonaufnahme hochladen", "Upload a piece of a recording"),
+    "api.text_upload": ("upload_text", "Text hochladen", "Upload a text"),
+    "api.coding_create": ("create_coding", "Auswertung anlegen", "Create an analysis"),
+    "api.coding_create_qdc": ("create_coding_from_qdc", "Auswertung aus .qdc anlegen", "Create an analysis from a .qdc file"),
 }
 
 NAMES["data_access.api_codebook"] = ("get_codebook_csv", "Codebuch als CSV lesen", "Read the codebook as CSV")
@@ -320,6 +323,12 @@ BODIES = {
     "api.transcript_upload": {"content_base64": {"type": "string", "description": "The transcript file, base64."},
                               "file_name": {"type": "string", "description": "Its name with extension (.txt, .docx, "
                                             ".srt, .vtt …), which says its format."}},
+    "api.text_upload": {"content_base64": {"type": "string", "description": "The text file, base64."},
+                        "file_name": {"type": "string", "description": "Its name with extension (.pdf, .docx, .txt, "
+                                      ".srt, .vtt), which says its format and gives the identifier."}},
+    "api.coding_create_qdc": {"content_base64": {"type": "string", "description": "The REFI-QDA codebook (.qdc), "
+                                                 "base64."},
+                              "file_name": {"type": "string", "description": "Its name, e.g. categories.qdc."}},
     "api.audio_upload": {"content_base64": {"type": "string", "description": "This piece of the recording, base64, "
                                             "at most 4 MB."},
                          "content_type": {"type": "string", "description": "audio/webm, audio/mp4, audio/mpeg, "
