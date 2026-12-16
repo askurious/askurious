@@ -635,7 +635,7 @@ def estimate(person_sets: Sequence[Sequence[ChoiceSet]], k: int, burn: int = 100
             shift_cov = np.linalg.inv(shift_prec)
             shift_chol = np.linalg.cholesky((shift_cov + shift_cov.T) / 2)
             if kf:
-                f_cov = np.linalg.inv(Hf + f_prec)
+                f_cov = np.linalg.inv(cast(Array, Hf) + f_prec)  # Hf is set whenever kf
                 f_chol = np.linalg.cholesky((f_cov + f_cov.T) / 2)
         # lower level: one preconditioned Langevin step per person
         half = (0.5 * eps ** 2)[:, None]
@@ -662,7 +662,7 @@ def estimate(person_sets: Sequence[Sequence[ChoiceSet]], k: int, burn: int = 100
         f, b = delta - toward, -delta - back
         log_moved = (ll_shift.sum() - ll.sum() - 0.5 * (mu_shift @ mu_prec @ mu_shift - mu @ mu_prec @ mu)
                      - 0.5 * (b @ shift_prec @ b - f @ shift_prec @ f) / shift ** 2)
-        moved = math.log(rng.random()) < log_moved
+        moved = bool(math.log(rng.random()) < log_moved)
         if moved:
             B, mu, ll, G = B + delta, mu_shift, ll_shift, G_shift
         # joint scaling of the deviations beta_n - mu and of Sigma, per parameter by c_j: the density of the betas
@@ -674,7 +674,7 @@ def estimate(person_sets: Sequence[Sequence[ChoiceSet]], k: int, burn: int = 100
         Si_scaled = Si / np.outer(c, c)
         log_scaled = (loglik(B_scaled).sum() - ll.sum() - df0 * logc.sum()
                       - 0.5 * (np.sum(S0 * Si_scaled) - np.sum(S0 * Si)))
-        scaled = math.log(rng.random()) < log_scaled
+        scaled = bool(math.log(rng.random()) < log_scaled)
         if scaled:
             B, Sigma = B_scaled, Sigma * np.outer(c, c)
             ll, G = loglik_grad(B)
@@ -683,7 +683,7 @@ def estimate(person_sets: Sequence[Sequence[ChoiceSet]], k: int, burn: int = 100
             g_prop = gam[0] + f_step * (f_chol @ rng.standard_normal(kf))
             log_f = (loglik(B, g_prop).sum() - ll.sum()
                      - 0.5 * (g_prop @ f_prec @ g_prop - gam[0] @ f_prec @ gam[0]))
-            f_moved = math.log(rng.random()) < log_f
+            f_moved = bool(math.log(rng.random()) < log_f)
             if f_moved:
                 gam[0] = g_prop
                 ll, G = loglik_grad(B)

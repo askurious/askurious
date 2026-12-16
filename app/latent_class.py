@@ -291,7 +291,7 @@ def _m_step(data: Data, B: Array, tau: Array, P: Array) -> Array:
     cand = B + steps
     new = penalised(data.values(cand, tau), cand)
     out = cand.copy()
-    for c in np.flatnonzero(new < old - 1e-12):  # rare: halve the step of that class until it does not fall
+    for c in np.flatnonzero(new < old - 1e-12).tolist():  # rare: halve the step of that class until it does not fall
         w, t = tau[:, c], 0.5
         out[c] = B[c]
         for _ in range(30):
