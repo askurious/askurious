@@ -50,7 +50,7 @@ def index():
     q = request.args.get("q", "").strip()
     selected = constructs.clean_tags(request.args.getlist("tag"))  # only tags that exist (D-03)
     own_only = request.args.get("eigene") == "1"  # only the linked elements of the person and those shared with them
-    rows = [] if own_only else constructs.search(q, selected)
+    rows = [] if own_only else constructs.search(q, selected, with_tags=True)
     if english() and not q:  # by the name as shown (the database orders by the German one)
         rows.sort(key=lambda c: constructs.shown_text(c, "name").lower())
     survey = _context_survey()
