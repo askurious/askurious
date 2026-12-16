@@ -1,4 +1,3 @@
-/* the QR code of an interviewer link, shown once (app/interviewer.py) */
 /* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
    Regeln dieser Datei, wie zuvor in app.css. */
 .guide-form-head > form { grid-column: 2; grid-row: 1; }
@@ -6,6 +5,7 @@
 .coverage-sub td:first-child { padding-left: 26px; color: var(--muted); }
 .guide-print-lead, .guide-print-k { font-variant-numeric: tabular-nums; }
 
+/* the QR code of an interviewer link, shown once (app/interviewer.py) */
 .interviewer-qr { width: min(220px, 100%); height: auto; display: block; margin: 12px 0; background: #fff; }
 .guide-total { margin: 0; }
 .interview-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }

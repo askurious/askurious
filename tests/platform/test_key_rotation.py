@@ -297,26 +297,6 @@ def test_the_log_says_when_the_sides_are_not_separated(app):
         assert 'WORKER_ONLY: "1"' in block and "RESEARCHER_SESSION_KEY" not in block
 
 
-def test_rotation_reaches_the_token_of_the_monitoring_feed(app):
-    """The token of the monitoring feed lies locked in site_setting: a new TOKEN_KEY locks it anew like the other
-    stored secrets, and a token no key opens any more is counted."""
-    from app import key_rotation, monitoring_feed
-
-    app.config.update(TOKEN_KEY=OLD, TOKEN_KEY_FALLBACKS=[])
-    with app.app_context():
-        token = monitoring_feed.make_token(None)
-    app.config.update(TOKEN_KEY=NEW)
-    with app.app_context():
-        assert monitoring_feed.token() == "" and key_rotation.unreadable()["site_settings"] == 1
-    app.config.update(TOKEN_KEY_FALLBACKS=[OLD])
-    with app.app_context():
-        assert key_rotation.unreadable()["site_settings"] == 0
-        assert key_rotation.rotate()["site_settings"] == 1 and key_rotation.rotate()["site_settings"] == 0
-    app.config.update(TOKEN_KEY_FALLBACKS=[])
-    with app.app_context():
-        assert monitoring_feed.token() == token
-
-
 def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
     """A secret locked with secrets_box and kept in the database has to be locked anew by app/key_rotation.py; one
     kept only in the session cookie ends with the session; one that only goes out in the answer of a call and is never
@@ -328,7 +308,7 @@ def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
     rotated = {  # module: what key_rotation.rotate covers
         "account_jobs.py": "account_jobs", "ai_access.py": "ai_access", "ai_chat.py": "ai_chat_access",
         "coscine.py": "coscine", "email_confirmation.py": "email_confirmation", "external.py": "surveys",
-        "monitoring_feed.py": "site_settings", "panel/entry.py": "surveys", "shared_tokens.py": "dashboard_links, quota_links",
+        "panel/entry.py": "surveys", "shared_tokens.py": "dashboard_links, quota_links",
         "twofactor_page.py": "totp", "webhooks.py": "webhooks", "webservice.py": "surveys", "zenodo_auth.py": "zenodo",
     }
     session_only = {"accounts_web.py", "admin/pages.py", "interviewer_page.py", "invites_page.py", "joinlinks_web.py",

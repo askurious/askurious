@@ -372,6 +372,24 @@ def test_monitoring_for_site_admins_only(app, client, survey, monkeypatch):
     assert _get(api, "/monitoring", mine).status_code == 403                           # asked at every request
 
 
+def test_monitoring_token_brings_the_app_qr(app, client):
+    """A new token with "Monitoring lesen" shows, this once, the QR code that sets up the Android app "Askurious
+    Dashboard" with the address of /api/v1/monitoring and the token (Ralf 2026-12-16: the monitoring goes through the
+    personal tokens); a token without the scope shows none."""
+    import json
+
+    from app import api_tokens
+
+    r, token = _create(client, name="Display", scopes=("monitoring:read",))
+    page = r.get_data(as_text=True)
+    assert token and 'class="token-qr"' in page and "<svg" in page
+    text = json.loads(api_tokens.app_setup_text("https://askurious.example/api/v1/monitoring", token))
+    assert text == {"askurious": "askurious-dashboard", "v": 2, "url": "https://askurious.example/api/v1/monitoring",
+                    "token": token}
+    r, token = _create(client, name="Skript", scopes=("surveys:read",))
+    assert token and 'class="token-qr"' not in r.get_data(as_text=True)
+
+
 def test_monitoring_answer_without_the_status_page(app, monkeypatch):
     from app import monitoring_feed
 

@@ -108,7 +108,7 @@ def full():
     """Whether a site admin chose detailed messages (names, titles, excerpts); short ones are the default.
 
     The participants' side (complaints, caps of a survey or live vote) always sends short ones and never reads the
-    setting: its database role may not read site_setting, which also keeps the locked token of the monitoring feed."""
+    setting: its database role may not read site_setting, which can keep locked secrets."""
     from flask import has_request_context, request
 
     from app import hosts

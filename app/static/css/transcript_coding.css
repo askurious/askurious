@@ -1,5 +1,3 @@
-/* coding interview transcripts (app/transcript_coding/base.py): the category system as a tree; a candidate for a new main
-   category is drawn dashed until the team takes it on */
 /* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
    Regeln dieser Datei, wie zuvor in app.css. */
 .tc-map .tc-map-node.is-dragged { opacity: 0.45; }
@@ -14,6 +12,8 @@
 .tc-map .tc-map-node[data-tc-passages]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tc-passages-dialog .tc-passages p { overflow-wrap: anywhere; }
 
+/* coding interview transcripts (app/transcript_coding/base.py): the category system as a tree; a candidate for a new main
+   category is drawn dashed until the team takes it on */
 .tc-tree { display: grid; gap: 14px; }
 .tc-head { margin-bottom: 14px; }  /* the head row (views, "Hauptkategorie") keeps its distance to the buttons and categories below */
 .tc-head:last-child { margin-bottom: 0; }

@@ -977,8 +977,6 @@ body.drag-active, body.drag-active * { cursor: grabbing !important; -webkit-user
 .account-facts, .file-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0 0 12px; }
 .account-facts dt, .file-facts dt { color: var(--muted); }
 .account-facts dd, .file-facts dd { margin: 0; }
-.feed-qr { flex: 0 0 200px; margin: 0; }
-.feed-qr .qr { background: #fff; padding: 4px; border-radius: var(--radius); }
 /* the setup assistant after the first sign-in (accounts/setup.html): the steps as a row, the current one marked */
 .setup { max-width: 760px; }
 .setup-steps { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 0; margin: 0 0 16px; list-style: none; counter-reset: setup; }
