@@ -1,5 +1,9 @@
-"""A monitoring feed: the use of the platform in the last days as plain counts, for the operators' own tools (a script on
-their web space polls this address, lays the numbers out as a picture and hands it to a small desk display).
+"""The use of the platform, or of one organisation, as plain counts, for /api/v1/monitoring (app/api/monitoring_page.py):
+a token of the program access with the scope "Monitoring lesen" (monitoring:read), which only admins of the platform or
+of an organisation can give a token of their own, sends it in the header. A desk display (askurious-dashboard-geekmagic)
+or the Android app "Askurious Dashboard" draws from it; the app is set up by the QR code shown once when such a token is
+made (api_tokens.app_setup_qr). The feed with the token in the address, its picture and its block under
+Administration > Server are gone since 2026-12-16 (Ralf: it goes through the personal tokens).
 
 ``now``     the local time of the platform, "2026-10-21T16:35:12"
 ``days``    the last 31 local days, today last: {"date": "2026-10-21", "done": finished participations,
@@ -12,113 +16,29 @@ their web space polls this address, lays the numbers out as a picture and hands 
 ``last_week`` the same day a week ago until the same time: {"done", "opened"}, to compare today with
 
 Only counts of real participations and surveys (the rule of Administration > Befragungen, admin_stats), never answers
-or names. The address holds a long random token that a site admin makes, changes and removes under Administration >
-Server (the block "Monitoring Feed"); it is kept locked in the table site_setting (app/secrets_box.py). Without a
-token, or with a wrong one, the address does not exist (404, as for any other address). The answer is computed once a
-minute whoever asks.
+or names. The answer is computed once a minute whoever asks.
 
-The state of the services is not part of it: it comes from the status page (/status/<token>.json, app/status_node.py),
-which keeps running when the platform does not. That token is a line of the server's .env (STATUS_JSON_TOKEN), because
-the status page cannot read this database; the administration only shows its address.
-
-The same address with ".jpg" gives both as one picture of 240x200 pixels for a small desk display
-(app/monitoring_picture.py): the feed of this minute and the state of the services, which the platform asks the status
-page for from inside (STATUS_INTERNAL_URL, else STATUS_URL, with STATUS_JSON_TOKEN). The picture is drawn at most once
-a minute too; while the status page cannot be asked it says "keine Daten" in place of the services.
-
-/api/v1/monitoring gives the feed and the state of the services as one JSON document to a token of the programme
-access with the scope monitoring:read, which only site admins can make (app/api/monitoring_page.py): the way for a
-display that draws itself, with the token in the header instead of the address."""
+The state of the services comes from the status page (/status/<token>.json, app/status_node.py), which keeps running
+when the platform does not; the platform asks it from inside (STATUS_INTERNAL_URL, else STATUS_URL) with the token of
+the server's .env (STATUS_JSON_TOKEN), because the status page cannot read this database."""
 import json
-import secrets
 import time
 import urllib.request
 from bisect import bisect_right
 from datetime import time as clock
 from datetime import timedelta
 
-from flask import current_app, url_for
-from markupsafe import Markup
+from flask import current_app
 
-from app import monitoring_picture, orgs, secrets_box
+from app import orgs
 from app.admin import stats as admin_stats
-from app.models import Response, SiteSetting, Survey, utcnow
+from app.models import Response, Survey
 from app.timeutil import local_to_utc, to_local
 
-SETTING = "monitoring_feed_token"      # the key in site_setting; the value is the token, locked
 MIN_TOKEN = 24                         # characters of a token the status page accepts (STATUS_JSON_TOKEN)
 DAYS, HOURS, QUARTERS = 31, 7 * 24, 96      # a month of days, a week of hours, a day of quarter hours
 KEPT_SECONDS = 60                      # the answer is computed once a minute whatever the number of requests
-STATUS_SECONDS = 3                     # the status page answers from inside within this, or the picture goes without it
-
-
-# ---- the token ------------------------------------------------------------------------------------------------------
-def token():
-    """The token in clear text, or "" when there is none (never made, removed, or locked with a key that is gone)."""
-    from app.extensions import db
-
-    row = db.session.get(SiteSetting, SETTING)
-    return secrets_box.decrypt(row.value) if row and row.value else ""
-
-
-def _store(value, user_id):
-    from app.extensions import db
-
-    row = db.session.get(SiteSetting, SETTING)
-    if row is None:
-        row = SiteSetting(key=SETTING)
-        db.session.add(row)
-    row.value, row.changed_by_id, row.changed_at = value, user_id, utcnow()
-    db.session.commit()
-    current_app.extensions.pop("monitoring_feed", None)    # an answer kept for a token that no longer counts
-    current_app.extensions.pop("monitoring_picture", None)
-
-
-def make_token(user_id):
-    """A new token, the old one (if any) no longer opens the address. Returns the token."""
-    new = secrets.token_urlsafe(24)
-    _store(secrets_box.encrypt(new), user_id)
-    return new
-
-
-def remove_token(user_id):
-    _store("", user_id)
-
-
-def feed_url():
-    """The address of the feed with its token (for the admins), "" when there is no token."""
-    current = token()
-    return url_for("monitoring_feed.feed", given=current, _external=True) if current else ""
-
-
-def status_json_url():
-    """The address of the services' state on the status page with its token (a line of the .env), "" without either."""
-    base, wanted = (current_app.config.get("STATUS_URL") or "").rstrip("/"), current_app.config.get("STATUS_JSON_TOKEN") or ""
-    return f"{base}/status/{wanted}.json" if base and len(wanted) >= MIN_TOKEN else ""
-
-
-SETUP_KIND = "askurious-dashboard-feeds"
-
-
-def setup_text(feed, status):
-    """What the QR code for the Android widget carries: both addresses with their tokens in one small JSON, so the app
-    sets itself up with one scan. {"askurious": "askurious-dashboard-feeds", "v": 1, "feed": ..., "status": ...}"""
-    return json.dumps({"askurious": SETUP_KIND, "v": 1, "feed": feed, "status": status}, separators=(",", ":"))
-
-
-def setup_qr():
-    """The QR code of both addresses as inline SVG, "" unless both exist (the widget needs both)."""
-    feed, status = feed_url(), status_json_url()
-    if not (feed and status):
-        return ""
-    import segno
-
-    return Markup(segno.make(setup_text(feed, status), error="m").svg_inline(scale=5, border=2, dark="#1c1c1a", omitsize=True))
-
-
-def _allowed(given):
-    wanted = token()
-    return len(wanted) >= MIN_TOKEN and secrets.compare_digest(given.encode(), wanted.encode())
+STATUS_SECONDS = 3                     # the status page answers from inside within this, or the answer goes without it
 
 
 # ---- the answer -----------------------------------------------------------------------------------------------------
@@ -249,12 +169,3 @@ def api_answer(org_id=None):
     found = None if status is None else [{"key": str(s.get("key", "")), "state": s.get("state", "none")}
                                          for s in status["services"] if isinstance(s, dict)]
     return {**figures(org_id), "services": found}
-
-
-def picture():
-    """The feed and the state of the services as a JPEG (app/monitoring_picture.py), drawn at most once a minute."""
-    kept = current_app.extensions.get("monitoring_picture")
-    if kept is None or time.monotonic() - kept[0] > KEPT_SECONDS:
-        kept = current_app.extensions["monitoring_picture"] = (time.monotonic(),
-                                                                monitoring_picture.jpeg(figures(), services_kept()))
-    return kept[1]

@@ -25,3 +25,6 @@
 .feature-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 /* "Zweiten Faktor einrichten": the QR code of the authenticator app at a size a phone reads well */
 .qr-setup { max-width: 220px; }
+/* a new token with "Monitoring lesen": the QR code that sets up the Android app "Askurious Dashboard" */
+.token-qr { max-width: 220px; background: #fff; padding: 4px; border-radius: var(--radius); }
+.token-qr svg { display: block; width: 100%; height: auto; }

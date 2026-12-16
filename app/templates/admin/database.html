@@ -303,67 +303,6 @@ MAIL_FROM=noreply@askurious.de</code></pre>
   </form>
 </section>
 
-<section class="panel" id="monitoring">
-  <h2>{{ de_en("Monitoring Feed", "Monitoring feed") }} <span class="hint">{{ de_en("Zahlen für ein Anzeigegerät, das Android-Widget oder ein eigenes Werkzeug", "numbers for a display, the Android widget or a tool of your own") }}</span></h2>
-  <div class="feed-block">
-    <div class="feed-list">
-      <p class="muted small">{{ de_en("Die Statistik ist ein JSON mit den Zählungen echter Teilnahmen und Befragungen der letzten 31 Tage je Tag, der letzten sieben Tage je Stunde und der letzten 24 Stunden je Viertelstunde, nie mit Antworten oder Namen. Sie lässt sich nur mit dem Token in der Adresse abrufen: Wer die Adresse hat, sieht diese Zahlen. Das Token sehen und ändern nur Site-Admins.",
-        "The statistics are a JSON with the counts of real participations and surveys of the last 31 days by day, of the last seven days by hour and of the last 24 hours by quarter hour, never with answers or names. They can only be fetched with the token in the address: whoever has the address sees these numbers. Only site admins see and change the token.") }}</p>
-      <dl class="account-facts">
-        <dt>{{ de_en("Statistik Teilnahmen und Befragungen", "Statistics of participations and surveys") }}</dt>
-        <dd>
-          {% if monitoring_url %}
-          <code class="break">{{ monitoring_url }}</code>
-          <button type="button" class="button button-small" data-copy-tsv="{{ monitoring_url }}" data-label="{{ de_en('Kopieren', 'Copy') }}">{{ de_en("Kopieren", "Copy") }}</button>
-          {% else %}
-          {{ de_en("Noch kein Token: Der Feed ist aus, seine Adresse gibt es nicht.", "No token yet: the feed is off, its address does not exist.") }}
-          {% endif %}
-        </dd>
-        {% if monitoring_url %}
-        <dt>{{ de_en("Bild für das Tischdisplay", "Picture for the desk display") }}</dt>
-        <dd>
-          <code class="break">{{ monitoring_url }}.jpg</code>
-          <button type="button" class="button button-small" data-copy-tsv="{{ monitoring_url }}.jpg" data-label="{{ de_en('Kopieren', 'Copy') }}">{{ de_en("Kopieren", "Copy") }}</button>
-          <br><small>{{ de_en("Statistik und Zustand der Dienste als ein Bild von 240 × 200 Pixeln, einmal in der Minute neu gezeichnet.", "The statistics and the state of the services as one picture of 240 × 200 pixels, drawn anew once a minute.") }}</small>
-        </dd>
-        {% endif %}
-        <dt>{{ de_en("Zustand der Dienste", "State of the services") }}</dt>
-        <dd>
-          {% if status_json_url %}
-          <code class="break">{{ status_json_url }}</code>
-          <button type="button" class="button button-small" data-copy-tsv="{{ status_json_url }}" data-label="{{ de_en('Kopieren', 'Copy') }}">{{ de_en("Kopieren", "Copy") }}</button>
-          {% else %}
-          {{ de_en("Ohne STATUS_JSON_TOKEN in der .env des Servers (mindestens 24 Zeichen) gibt es diese Adresse der Statusseite nicht.", "Without STATUS_JSON_TOKEN in the server's .env (at least 24 characters) this address of the status page does not exist.") }}
-          {% endif %}
-        </dd>
-      </dl>
-      <form method="post" action="{{ url_for('admin.database') }}#monitoring" class="button-row">
-        {{ csrf() }}
-        {% if monitoring_url %}
-        <button class="button" name="action" value="monitoring_make"
-                data-confirm="{{ de_en('Ein neues Token erzeugen?', 'Make a new token?') }}"
-                data-confirm-note="{{ de_en('Das bisherige Token gilt dann nicht mehr: Werkzeuge mit der alten Adresse bekommen eine Fehlermeldung, bis sie die neue haben.', 'The present token then no longer counts: tools with the old address get an error until they have the new one.') }}"
-                data-confirm-ok="{{ de_en('Neu erzeugen', 'Make anew') }}">{{ de_en("Neues Token erzeugen", "Make a new token") }}</button>
-        <button class="button button-danger" name="action" value="monitoring_remove"
-                data-confirm="{{ de_en('Das Token entfernen?', 'Remove the token?') }}"
-                data-confirm-note="{{ de_en('Der Feed ist danach aus: Seine Adresse gibt es nicht mehr.', 'The feed is off then: its address no longer exists.') }}"
-                data-confirm-ok="{{ de_en('Entfernen', 'Remove') }}" data-confirm-danger>{{ de_en("Token entfernen", "Remove the token") }}</button>
-        {% else %}
-        <button class="button" name="action" value="monitoring_make">{{ de_en("Token erzeugen", "Make a token") }}</button>
-        {% endif %}
-      </form>
-      <p class="muted small">{{ de_en("Die Token-Knöpfe gelten für die Statistik. Die Statusseite läuft unabhängig von der Plattform und liefert den Zustand jedes Dienstes als JSON. Dieser zweite Token steht in der .env des Servers (STATUS_JSON_TOKEN).",
-        "The token buttons are for the statistics. The status page runs independently of the platform and gives the state of every service as JSON. This second token is a line of the server's .env (STATUS_JSON_TOKEN).") }}</p>
-    </div>
-    {% if monitoring_qr %}
-    <figure class="feed-qr">
-      <div class="qr">{{ monitoring_qr }}</div>
-      <figcaption class="muted small">{{ de_en("QR Code zum Einrichten der Android-App „Askurious Dashboard“. Der Code enthält beide Tokens: nicht weitergeben!", "QR code to set up the Android app “Askurious Dashboard”. The code contains both tokens: do not pass it on!") }}</figcaption>
-    </figure>
-    {% endif %}
-  </div>
-</section>
-
 <section class="panel" id="ip-region">
 
   <h2>{{ de_en("IP-Region und Proxy", "IP region and proxy") }} <span class="hint">{{ de_en("Land und Bundesland aus der IP-Adresse; Einstellung je Befragung, Standard aus", "country and federal state from the IP address; setting per survey, off by default") }}</span></h2>

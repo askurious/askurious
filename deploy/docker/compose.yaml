@@ -308,7 +308,7 @@ x-researcher-secrets: &researcher-secrets
   # a researcher's or admin's session with it. Empty: SECRET_KEY as before (BETRIEB.md, "Schlüssel der Forschenden")
   RESEARCHER_SESSION_KEY:
   RESEARCHER_SESSION_KEY_FALLBACKS:
-  # the link of the monitoring feed to the status page's JSON (app/monitoring_feed.py): a researchers' page only
+  # the state of the services in /api/v1/monitoring, asked from the status page (app/monitoring_feed.py)
   STATUS_JSON_TOKEN:
 
 # Hardening of every container built from the app image (audit 2026-10-13, SV-3/DP-5; CIS Docker 5.3, 5.12, 5.25):

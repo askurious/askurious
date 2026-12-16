@@ -766,7 +766,8 @@ def connections_page(new_api_token=None):
     zenodo = [z for z in zenodo if z[2] or zenodo_auth.available(z[0])]
     agent_on = True  # the agent interface is open to everyone since 2026-12-02 (MCP concept E14)
     if new_api_token:
-        new_api_token["setup"] = api_tokens.setup(new_api_token["value"], new_api_token.get("agent"))
+        new_api_token["setup"] = api_tokens.setup(new_api_token["value"], new_api_token.get("agent"),
+                                                   new_api_token.get("monitoring", False))
     ai_row = ai_access.row(current_user)
     offered = api_tokens.offered(current_user)
     return render_template("accounts/connections.html", zenodo=zenodo,

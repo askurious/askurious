@@ -190,6 +190,8 @@ ROLLING_ALLOWED = {
     "0107": {"data": "turns 'up to a limit' of the open sign-up off and drops the settings of the limit; only the "
                      "researchers' sign-in reads them, the participants' side does not (docstring)"},
     "0132": {"unique": "a partial unique index on the new table background_job, which the old code never writes"},
+    "0146": {"data": "deletes the row of the monitoring feed's token in site_setting; the old code reads a missing row "
+                     "as no token yet, the participants' side never reads it (docstring)"},
 }
 
 

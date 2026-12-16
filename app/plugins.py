@@ -10,7 +10,7 @@ a module with init_app(app). There it registers its blueprint and may
 - keep surveys it made for itself out of the lists with hide_surveys() (a predicate on the Survey);
 - show such a survey with fewer tabs and its own way back with add_view() (surveys/_tabs.html);
 - keep such surveys and their participations out of the platform's statistics with exclude_from_statistics()
-  (Administration > Befragungen, the organisations' list, the monitoring feed).
+  (Administration > Befragungen, the organisations' list, /api/v1/monitoring).
 
 Without an installed module nothing changes. A module that fails to load is left out and logged; Askurious starts
 anyway.
