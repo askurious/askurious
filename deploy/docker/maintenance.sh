@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Maintenance window (crontab of the server user, Sunday 04:30; deploy-docker.sh puts it there): the base images as
-# pinned by digest (python 3.12, postgres 17.x, nginx 1.30.x; audit 2026-10-18, CFG-05), images rebuilt, containers
+# pinned by digest (python 3.14, postgres 17.x, nginx 1.30.x; audit 2026-10-18, CFG-05), images rebuilt, containers
 # restarted (restart.sh; a new postgres or nginx image restarts that container, a short gap at this hour). A pinned
 # image gets its security fixes when its digest is raised (tools/image_digests.py --update, a PR, a deploy): this
 # window says in Slack when the registry has a newer state of a pinned tag;

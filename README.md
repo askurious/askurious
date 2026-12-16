@@ -200,7 +200,7 @@ that answers the same question as a request of `/api/v1` is named in that reques
 
 ## Development
 
-Python 3.12, Flask 3.1 with Flask-SQLAlchemy 3.1 (SQLAlchemy 2) and Alembic; SQLite or PostgreSQL (driver in requirements-postgres.txt, a move under Administration › Datenbank).
+Python 3.14, Flask 3.1 with Flask-SQLAlchemy 3.1 (SQLAlchemy 2) and Alembic; SQLite or PostgreSQL (driver in requirements-postgres.txt, a move under Administration › Datenbank).
 
 ```bash
 python -m venv .venv
