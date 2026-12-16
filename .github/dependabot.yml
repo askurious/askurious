@@ -67,6 +67,11 @@ updates:
     groups:
       docker-all:
         patterns: ["*"]
+    # Python bleibt auf 3.12, solange requirements.lock (Hashes der cp312-Räder), die Tests und das Transkriptionsabbild
+    # darauf stehen; ein Wechsel ist ein eigener PR mit neuem Lock und voller Suite, kein Sammel-PR (16.12.2026).
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: "deps"
   - package-ecosystem: "docker"
@@ -80,6 +85,11 @@ updates:
     groups:
       docker-all:
         patterns: ["*"]
+    # Python bleibt auf 3.12, solange requirements.lock (Hashes der cp312-Räder), die Tests und das Transkriptionsabbild
+    # darauf stehen; ein Wechsel ist ein eigener PR mit neuem Lock und voller Suite, kein Sammel-PR (16.12.2026).
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: "deps"
   - package-ecosystem: "docker"
@@ -93,6 +103,11 @@ updates:
     groups:
       docker-all:
         patterns: ["*"]
+    # nur der stabile Zweig (gerade Minor, tests/platform/test_nginx_server.py): ungerade Minor wie 1.31 sind Mainline.
+    # Dependabot kennt den Unterschied nicht, daher nur Patch-Updates; den nächsten stabilen Zweig hebt man von Hand.
+    ignore:
+      - dependency-name: "nginx"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: "deps"
   - package-ecosystem: "npm"
