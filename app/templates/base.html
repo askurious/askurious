@@ -13,7 +13,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
   {# the styles only the pages of one folder need (app/static/css/<folder>.css) #}
   {% block page_css %}{% endblock %}
-  {% if request.blueprint in ('editor', 'live', 'surveys', 'interview') %}<link rel="stylesheet" href="{{ url_for('static', filename='participant.css') }}">{% endif %}
+  {# the participants' styles only where a page draws their elements (a preview, live results, their progress bar): the page says so with {% set participant_css = true %} (performance 2026-12-16; tests/ui/test_page_styles.py) #}
+  {% if participant_css %}<link rel="stylesheet" href="{{ url_for('static', filename='participant.css') }}">{% endif %}
   {% if request.blueprint == 'live' %}<link rel="stylesheet" href="{{ url_for('static', filename='live.css') }}">{% endif %}
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='comment_shot.js') }}" defer></script>{# the image of a feedback and the function search: no page needs them while it is drawn, app.js loads them once the page stands (performance 2026-12-16) #}<meta name="later-scripts" content="{{ url_for('static', filename='feedback_shot.js') }} {{ url_for('static', filename='find.js') }}">{% endif %}
