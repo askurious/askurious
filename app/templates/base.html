@@ -16,7 +16,7 @@
   {% if request.blueprint in ('editor', 'live', 'surveys', 'interview') %}<link rel="stylesheet" href="{{ url_for('static', filename='participant.css') }}">{% endif %}
   {% if request.blueprint == 'live' %}<link rel="stylesheet" href="{{ url_for('static', filename='live.css') }}">{% endif %}
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
-  {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='comment_shot.js') }}" defer></script><script src="{{ url_for('static', filename='feedback_shot.js') }}" defer></script><script src="{{ url_for('static', filename='find.js') }}" defer></script>{% endif %}
+  {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='comment_shot.js') }}" defer></script>{# the image of a feedback and the function search: no page needs them while it is drawn, app.js loads them once the page stands (performance 2026-12-16) #}<meta name="later-scripts" content="{{ url_for('static', filename='feedback_shot.js') }} {{ url_for('static', filename='find.js') }}">{% endif %}
   {# participant.js only on the participants' pages (participant/base.html, the element's preview, the interview): the
      few helpers these pages need are in app.js. The formatting field only on the pages with formatted texts, which
      say so with {% set rich_text = true %} (code review 2026-10-07, F9) #}

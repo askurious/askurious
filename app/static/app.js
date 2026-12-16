@@ -3836,3 +3836,20 @@ document.addEventListener("click", function (e) {
   });
   if (document.querySelector("[data-signed-out]")) dropInterviewPages();
 })();
+
+// Scripts no page needs while it is drawn (base.html, <meta name="later-scripts">: the image of a feedback, the
+// function search): loaded once the page stands, in their order, so they do not hold up the page's own scripts.
+(function () {
+  var meta = document.querySelector('meta[name="later-scripts"]');
+  if (!meta) return;
+  function load() {
+    meta.content.split(/\s+/).filter(Boolean).forEach(function (src) {
+      var script = document.createElement("script");
+      script.src = src;
+      script.async = false;  // one after the other, as written
+      document.head.appendChild(script);
+    });
+  }
+  if (document.readyState === "complete") load();
+  else window.addEventListener("load", load);
+})();
