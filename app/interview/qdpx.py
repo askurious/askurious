@@ -20,6 +20,7 @@ from xml.etree import ElementTree as ET
 
 from app import brand, qdc
 from app.interview import base as interview
+from app.interview import case_vars as interview_case_vars
 from app.interview import data as interview_data
 from app.interview import results as interview_results
 from app.items.base import in_lang, plain, reader
@@ -59,6 +60,8 @@ def variables(survey):
         if item.kind.collects_answer:
             out.append((f"item{item.id}", _short(plain(item.text("question", lang)), item.code),
                         lambda r, item=item: interview_results.answer_text(item, (r.answers or {}).get(str(item.id)), lang)))
+    for v in interview_case_vars.defined(survey):  # the Fallvariablen the researchers named (E9)
+        out.append((f"case{v['key']}", v["name"], lambda r, key=v["key"]: interview_case_vars.value(r, key)))
     return out
 
 

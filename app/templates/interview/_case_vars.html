@@ -1,0 +1,34 @@
+{# Fallvariablen (app/interview/case_vars.py, concept textauswertung-konzept.md E9): columns named by the researchers,
+   a value per interview or text, typed in here or read from a table; they go into the REFI-QDA project as case
+   variables. Needs: case_vars, case_value, case_rows (the interviews the filters chose). #}
+{% set real = case_rows %}
+<details class="panel settings-group" id="fallvariablen" {% if case_vars %}open{% endif %}>
+  <summary><span class="settings-caret" aria-hidden="true">{{ icon("chevron-right", 18) }}</span><h2>{{ de_en("Fallvariablen", "Case variables") }}</h2>
+    <span class="settings-sum">{% if case_vars %}{{ case_vars|map(attribute="name")|join(", ") }}{% else %}{{ de_en("keine", "none") }}{% endif %}</span></summary>
+  <div class="settings-body stack">
+  <p class="muted small flush">{{ de_en("Merkmale je Interview oder Text, etwa Altersgruppe, Jahr oder Standort; sie stehen im REFI-QDA-Projekt (.qdpx) als Fallvariablen.", "Characteristics per interview or text, such as age group, year or site; they appear in the REFI-QDA project (.qdpx) as case variables.") }}</p>
+  <form method="post" action="{{ url_for('interview_data.case_variables', code=survey.code) }}" class="stack">
+    {{ csrf() }}
+    <div class="table-scroll">
+    <table class="case-vars">
+      <thead><tr><th scope="col">{{ de_en("Kennung", "Identifier") }}</th>
+        {% for v in case_vars %}<th scope="col"><input name="var_{{ v.key }}" value="{{ v.name }}" maxlength="60" aria-label="{{ de_en('Name der Fallvariable', 'Name of the case variable') }}"></th>{% endfor %}
+        <th scope="col"><input name="var_new" maxlength="60" placeholder="{{ de_en('+ neue Fallvariable', '+ new case variable') }}" aria-label="{{ de_en('Neue Fallvariable', 'New case variable') }}"></th></tr></thead>
+      <tbody>
+      {% for r in real %}<tr><th scope="row">{{ r.interview.label }}</th>
+        {% for v in case_vars %}<td><input name="val_{{ r.id }}_{{ v.key }}" value="{{ case_value(r, v.key) }}" maxlength="200" aria-label="{{ v.name }}, {{ r.interview.label }}"></td>{% endfor %}<td></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="hint flush">{{ de_en("Einen Namen leeren entfernt die Fallvariable mit ihren Werten.", "Clearing a name removes the case variable with its values.") }}</p>
+    <div class="form-actions"><button class="button">{{ de_en("Speichern", "Save") }}</button></div>
+  </form>
+  <form method="post" action="{{ url_for('interview_data.case_variables_import', code=survey.code) }}" enctype="multipart/form-data" class="row-fields">
+    {{ csrf() }}
+    <label>{{ de_en("Aus einer Tabelle einlesen", "Read from a table") }} <span class="hint">{{ de_en(".xlsx oder .csv: links die Kennungen, oben die Namen", ".xlsx or .csv: identifiers on the left, names at the top") }}</span>
+      <input type="file" name="table" accept=".xlsx,.csv" required></label>
+    <div class="form-actions"><button class="button button-secondary">{{ icon("upload", 16) }} {{ de_en("Einlesen", "Read in") }}</button></div>
+  </form>
+  </div>
+</details>

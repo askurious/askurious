@@ -6,6 +6,7 @@ from flask_login import current_user, login_required
 
 from app import transcribe_jobs
 from app.extensions import db
+from app.interview import case_vars as interview_case_vars
 from app.interview import data as interview_data
 from app.interview import data_web as interview_data_web
 from app.interview import texts as interview_texts
@@ -42,6 +43,8 @@ def index(code):
         return round(sum(found) / 60) if found else None
 
     return render_template("interview/interviews.html", survey=survey, rows=listing.items, every=every, listing=listing,
+                           case_vars=interview_case_vars.defined(survey), case_value=interview_case_vars.value,
+                           case_rows=[r for r in rows if r.source == "real"],  # as the filters above the list chose
                            chosen=chosen, used_modes=sorted({(r.interview or {}).get("mode") or "" for r in every} - {""}),
                            stages=interview_data.transcript_stages(), st=interview.state(survey),
                            audio_minutes=audio_minutes,
@@ -113,6 +116,42 @@ def add_texts(code):
     if request.form.get("back") == "wizard":  # the step "Texte" of the setup wizard
         return redirect(url_for("wizard.step", survey_id=survey.id, key="texte"))
     return redirect(url_for("interview_data.index", code=survey.code) + "#gefuehrt")
+
+
+@bp.route("/<code>/interviews/case-variables", methods=["POST"])
+@login_required
+def case_variables(code):
+    """The grid "Fallvariablen" of the page: names and values (app/interview/case_vars.py)."""
+    survey = interview_data.survey_of(code, need="editor")
+    problem = interview_case_vars.save(survey, request.form, interview_data.interviews(survey, source="real"))
+    if problem:
+        db.session.rollback()
+        flash(problem, "error")
+    else:
+        db.session.commit()
+        flash(de_en("Fallvariablen gespeichert.", "Case variables saved."), "success")
+    return redirect(url_for("interview_data.index", code=survey.code) + "#fallvariablen")
+
+
+@bp.route("/<code>/interviews/case-variables/import", methods=["POST"])
+@login_required
+def case_variables_import(code):
+    """Values of the case variables from a table: identifiers on the left, names in the first row."""
+    survey = interview_data.survey_of(code, need="editor")
+    f = request.files.get("table")
+    try:
+        table = interview_case_vars.read_table(f.filename if f else "", f.read(interview_case_vars.TABLE_BYTES + 1) if f else b"")
+        n, missing = interview_case_vars.take_table(survey, table, interview_data.interviews(survey, source="real"))
+    except interview_case_vars.Refused as e:
+        db.session.rollback()
+        flash(str(e), "error")
+        return redirect(url_for("interview_data.index", code=survey.code) + "#fallvariablen")
+    db.session.commit()
+    flash(de_en("{n} Werte übernommen.", "{n} values taken.", n=n), "success")
+    if missing:
+        flash(de_en("Keine Kennung gefunden für: {labels}", "No identifier found for: {labels}",
+                    labels=", ".join(missing[:20]) + (" …" if len(missing) > 20 else "")), "error")
+    return redirect(url_for("interview_data.index", code=survey.code) + "#fallvariablen")
 
 
 @bp.route("/<code>/interviews/<int:rid>/save", methods=["POST"])

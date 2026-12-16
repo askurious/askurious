@@ -161,6 +161,7 @@
   {% elif every %}<p class="muted">{{ de_en("Kein Interview passt zu diesen Filtern.", "No interview matches these filters.") }}</p>
   {% else %}<p class="muted">{{ de_en("Noch kein Interview. Oben unter „Interview beginnen“ das erste anlegen.", "No interview yet. Create the first one above under “Start interview”.") }}</p>{% endif %}
 </section>
+{% if may_edit and every %}{% include "interview/_case_vars.html" %}{% endif %}
 
 {% if may_edit %}
 {# interviewers without an account (app/interviewer.py, concept konzept-interviewer-zugang-2026-10-15.md) #}

@@ -29,6 +29,7 @@ from flask import g, render_template
 from app import study_plan, surveys
 from app.diary import base as diary_base
 from app.extensions import db
+from app.interview import case_vars as interview_case_vars
 from app.interview import material as interview_material
 from app.lang import de_en, english
 from app.models import Block, Item, Survey
@@ -63,7 +64,8 @@ DEFAULTS = {"template": "leer", "target": "", "mode": "praesenz", "order": "free
             # the codes of the Kurzfragebogen questions that fill "Befragte(r)" (occupation, age, gender)
             "head_title": "", "head_job": "", "head_age": "", "head_gender": "",
             # "Vorhandene Texte auswerten" (app/interview/material.py): no guide shown, texts instead of interviews
-            "texts": False, "material": None}
+            "texts": False, "material": None,
+            "case_vars": []}  # Fallvariablen named by the researchers (app/interview/case_vars.py)
 # the same lists in English for the researchers' pages (app/lang.py), shown through the functions below; the German
 # ones stay what the documents and the templates' content use
 PARTS_EN = {"guide": "Topic block", "short": "Short questionnaire", "post": "Postscript"}
@@ -196,6 +198,7 @@ def state(survey):
     for key in ("head_title", "head_job", "head_age", "head_gender"):
         out[key] = out[key][:120] if isinstance(out[key], str) else ""
     out["texts"] = bool(out["texts"])
+    out["case_vars"] = interview_case_vars.clean(out["case_vars"])
     out["material"] = interview_material.clean(out["material"]) if out["texts"] or out["material"] else None
     out["versions"] = [{k: v.get(k) for k in VERSION_KEYS} for v in out["versions"] if isinstance(v, dict)]         if isinstance(out["versions"], list) else []
     return out
