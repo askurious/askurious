@@ -828,6 +828,12 @@ def _add(project, who, kind, name, definition, delimitation, parent=None, guid=N
     return cat
 
 
+def add_category(project, who, kind, name, definition, parent=None, guid=None, colour=""):
+    """A category read from a file (app/transcript_coding/qdc_import.py), without an event of its own: the analysis
+    is new. The caller commits."""
+    return _add(project, who, kind, name, definition, "", parent=parent, guid=guid, colour=colour, event=False)
+
+
 def create(project, who, kind, name, definition="", delimitation="", parent_id=None, after=None):
     """A new category; returns (category, problem). Whoever may not add a main category adds a candidate instead.
     `after` places it among its siblings ("Einordnen nach …", _place); "Rückgängig" takes it out again, and the others

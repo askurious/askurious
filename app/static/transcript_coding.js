@@ -53,6 +53,11 @@ window.tcAfterOptions = function (select, rows, preset) {
     var sync = function () {
       var start = projectForm.querySelector("[data-tc-start]:checked");
       if (blocks) blocks.hidden = !start || start.value !== "guide";
+      var file = projectForm.querySelector("[data-tc-qdc]");
+      if (file) {
+        file.hidden = !start || start.value !== "qdc";
+        file.required = !file.hidden;
+      }
     };
     projectForm.addEventListener("change", sync);
     sync();

@@ -33,12 +33,13 @@
 </section>
 
 {% call dialog("tc-new", de_en("Neue Auswertung", "New analysis")) %}
-<form method="post" action="{{ url_for('transcript_coding.new', code=survey.code) }}" class="stack" data-tc-new-project>
+<form method="post" action="{{ url_for('transcript_coding.new', code=survey.code) }}" class="stack" enctype="multipart/form-data" data-tc-new-project>
   {{ csrf() }}
   <label>{{ de_en("Name", "Name") }} <input name="name" maxlength="120" required placeholder="{{ de_en('z. B. Seminar Pflege WS 2026/27', 'e.g. Seminar care, winter term 2026/27') }}"></label>
   <label>{{ de_en("Forschungsfrage", "Research question") }} <textarea name="question" rows="2" maxlength="2000"></textarea></label>
   <fieldset class="stack">
     <legend>{{ de_en("Beginnen mit", "Start with") }}</legend>
+    {% if not texts_only %}{# "Vorhandene Texte auswerten" has no guide to start from #}
     <label class="check"><input type="radio" name="start" value="guide" checked data-tc-start> {{ de_en("dem Leitfaden", "the guide") }} <span class="hint">{{ de_en("Themenblöcke als Hauptkategorien, ihre Leitfragen als Unterkategorien (deduktiv)", "topic blocks as main categories, their guide questions as subcategories (deductive)") }}</span></label>
     {% if blocks %}
     <div class="stack tc-blocks" data-tc-blocks>
@@ -47,7 +48,10 @@
       {% for b in blocks %}<label class="check tc-indent"><input type="checkbox" name="blocks" value="{{ b.id }}"> {{ b.title() }}</label>{% endfor %}
     </div>
     {% endif %}
-    <label class="check"><input type="radio" name="start" value="empty" data-tc-start> {{ de_en("einem leeren Kategoriensystem", "an empty category system") }} <span class="hint">{{ de_en("induktiv, die Kategorien entstehen beim Kodieren", "inductive, the categories arise while coding") }}</span></label>
+    {% endif %}
+    <label class="check"><input type="radio" name="start" value="empty" data-tc-start{% if texts_only %} checked{% endif %}> {{ de_en("einem leeren Kategoriensystem", "an empty category system") }} <span class="hint">{{ de_en("induktiv, die Kategorien entstehen beim Kodieren", "inductive, the categories arise while coding") }}</span></label>
+    <label class="check"><input type="radio" name="start" value="qdc" data-tc-start> {{ de_en("einem Kategoriensystem aus einer Datei", "a category system from a file") }} <span class="hint">{{ de_en("REFI-QDA (.qdc), etwa aus MAXQDA, ATLAS.ti oder NVivo", "REFI-QDA (.qdc), e.g. from MAXQDA, ATLAS.ti or NVivo") }}</span></label>
+    <input type="file" name="qdc" accept=".qdc,.xml" class="tc-indent" data-tc-qdc aria-label="{{ de_en('Kategoriensystem (.qdc)', 'Category system (.qdc)') }}">
     {% if projects %}
     <label class="check"><input type="radio" name="start" value="copy" data-tc-start> {{ de_en("einer Kopie von", "a copy of") }}
       <select name="copy_of" aria-label="{{ de_en('Auswertung, die kopiert wird', 'Analysis to copy') }}">{% for p in projects %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>

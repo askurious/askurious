@@ -33,7 +33,7 @@ def _saved(survey, key, form, lang):
     """A step's values saved (wizard._save); the steps of "Vorhandene Texte auswerten" by app/interview/texts.py.
     Returns an error or None."""
     if key in wizard.TEXT_KEYS:
-        return interview_texts.save_step(survey, key, form, current_user)
+        return interview_texts.save_step(survey, key, form, current_user, request.files)
     return wizard._save(survey, key, form, lang)
 
 
