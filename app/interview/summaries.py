@@ -110,7 +110,7 @@ def matrix_docx(survey, ui=None):
 
 
 def _survey(code):
-    return interview_data._survey(code, need="editor")
+    return interview_data.survey_of(code, need="editor")
 
 
 @bp.route("/<code>/interviews/summaries")

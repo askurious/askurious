@@ -16,7 +16,7 @@ def page(code):
     from app.interview.results import DRESING_PEHL
     from app.qdc import KUCKARTZ
 
-    survey = interview_data._survey(code, need="editor")
+    survey = interview_data.survey_of(code, need="editor")
     query = " ".join(request.args.get("q", "").split())[:120]
     speaker = request.args.get("sprecher", "") if request.args.get("sprecher", "") in interview_search.SPEAKERS else ""
     texts = interview_search.transcripts(survey)  # read once for the search, the word counts and their number (I10)

@@ -52,7 +52,7 @@ from flask import current_app
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm.exc import StaleDataError
 
-from app import interviewer, transcribe_jobs
+from app import interviewer, transcribe_jobs, upload_check
 from app.extensions import db, json_given
 from app.lang import de_en
 from app.models import Response, utcnow
@@ -594,7 +594,7 @@ def work(app, survey_id, rid, run=None):
                 return out
 
             if _store(rid, finish) is not None:
-                _transcript_ready(survey_id)
+                transcript_ready(survey_id)
         except _Cancelled:
             return
         except _ShuttingDown:
@@ -749,7 +749,7 @@ DOCX_MAX_DOCUMENT = 10 * 1024 * 1024  # word/document.xml unpacked; a transcript
 DOCX_MAX_ELEMENTS = 500_000           # XML elements read; a transcript of two hours with heavy formatting has ~100 000
 DOCX_MAX_RATIO = 100                  # unpacked to packed size of a larger part; text and XML pack some 5 to 20 times
 DOCX_MAX_PARTS = 1000
-UPLOAD_TYPES = {"txt": "Text", "docx": "Word", "srt": "Untertitel (SRT)", "vtt": "Untertitel (WebVTT)"}
+UPLOAD_TYPES = {"txt": "Text", "docx": "Word", "pdf": "PDF", "srt": "Untertitel (SRT)", "vtt": "Untertitel (WebVTT)"}
 CUE_TIME = r"(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})"
 SPEAKER = r"[^\W\d_][\w.]{0,11}:(?:\s|$)"           # "I:", "B1:", "Interviewer:" at the start of a turn
 TABLE_TIME = r"#?(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.,-](\d{1,3}))?#?"
@@ -1012,6 +1012,26 @@ def _docx_read(data):
         raise ValueError(de_en("Die Word-Datei ließ sich nicht lesen.", "The Word file could not be read.")) from e
 
 
+def _pdf_read(data):
+    """The text of a PDF (bytes); ValueError with the reason. Only the text is kept, never the file
+    (upload_check.pdf_text): line breaks inside a paragraph stay as the PDF has them."""
+    try:
+        text = upload_check.pdf_text(data)
+    except upload_check.Refused as e:
+        if e.reason == "scan":
+            raise ValueError(de_en("Das PDF enthält keinen Text, nur Bilder (etwa eine eingescannte Seite). Bitte eine Datei "
+                                   "mit Text hochladen.", "The PDF holds no text, only pictures (such as a scanned page). "
+                                   "Please upload a file with text.")) from e
+        if e.reason == "encrypted":
+            raise ValueError(de_en("Das PDF ist verschlüsselt und lässt sich nicht lesen.",
+                                   "The PDF is encrypted and cannot be read.")) from e
+        if e.reason == "busy":
+            raise ValueError(de_en("Gerade werden viele Dateien gelesen. Bitte gleich noch einmal versuchen.",
+                                   "Many files are being read right now. Please try again in a moment.")) from e
+        raise ValueError(de_en("Das PDF ließ sich nicht lesen.", "The PDF could not be read.")) from e
+    return text.replace("\r\n", "\n")
+
+
 def read_upload(name, data):
     """The text of an uploaded transcript (raises ValueError with a readable reason), without control characters
     like the values of forms (app/request_values.py; audit 2026-10-13, DA-8)."""
@@ -1019,12 +1039,14 @@ def read_upload(name, data):
 
     ext = (name or "").rsplit(".", 1)[-1].lower()
     if ext not in UPLOAD_TYPES:
-        raise ValueError(de_en("Bitte eine Datei vom Typ .txt, .docx, .srt oder .vtt hochladen.",
-                               "Please upload a file of type .txt, .docx, .srt or .vtt."))
+        raise ValueError(de_en("Bitte eine Datei vom Typ .txt, .docx, .pdf, .srt oder .vtt hochladen.",
+                               "Please upload a file of type .txt, .docx, .pdf, .srt or .vtt."))
     if not data or len(data) > UPLOAD_MAX:
         raise ValueError(de_en("Die Datei ist leer oder größer als 5 MB.", "The file is empty or larger than 5 MB."))
     if ext == "docx":
         return clean_text(_docx_read(data))
+    if ext == "pdf":
+        return clean_text(_pdf_read(data))
     text = _decode(data)
     if ext in ("srt", "vtt"):
         cues = _cues(text)
@@ -1202,11 +1224,11 @@ def take_upload(survey, row, filename, text):
         row.interview = {**iv, "transcript": tr}
 
     interview_audio.retried(work)
-    _transcript_ready(survey.id)
+    transcript_ready(survey.id)
     return lost
 
 
-def _transcript_ready(survey_id):
+def transcript_ready(survey_id):
     """A transcript is there: programs that asked for it are told (app/webhooks.py, "transcript.done"). The event is
     written over a connection of its own (background_jobs.enqueue), so nothing of the caller's session is committed."""
     from app import webhooks

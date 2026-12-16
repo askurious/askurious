@@ -1,0 +1,16 @@
+{# "Texte hochladen" (app/interview/texts.py): transcripts or other texts from an earlier project, each one an
+   interview with its checked transcript, ready to code. The script of the page (interviews.js) sends one file per
+   request and lists what was taken; without it the form sends all files at once. Needs: survey. #}
+{% from "surveys/_export_rows.html" import dialog %}
+{% from "_macros.html" import csrf %}
+{% from "_icons.html" import icon %}
+{% call dialog("tx-upload", de_en("Texte hochladen", "Upload texts")) %}
+<form method="post" action="{{ url_for('interview_data.add_texts', code=survey.code) }}" enctype="multipart/form-data" class="stack" data-tx-upload>
+  {{ csrf() }}
+  <label><span class="label-title">{{ de_en("Dateien", "Files") }} <span class="hint">{{ de_en(".pdf mit Text, .docx, .txt, .srt oder .vtt, je bis 5 MB, bis zu 50 auf einmal; die Kennung kommt aus dem Dateinamen", ".pdf with text, .docx, .txt, .srt or .vtt, up to 5 MB each, up to 50 at once; the identifier comes from the file name") }}</span></span>
+    <input type="file" name="files" accept=".pdf,.docx,.txt,.srt,.vtt" multiple required></label>
+  <label class="check"><input type="checkbox" name="basis" value="1" required> {{ de_en("Für diese Texte liegt eine Rechtsgrundlage vor (etwa eine Einwilligung), und sie sind pseudonymisiert.", "There is a legal basis for these texts (such as consent), and they are pseudonymised.") }}</label>
+  <ul class="tx-results" data-tx-results hidden></ul>
+  <div class="form-actions"><button class="button">{{ icon("upload", 16) }} {{ de_en("Hochladen", "Upload") }}</button></div>
+</form>
+{% endcall %}

@@ -62,6 +62,10 @@ def version():
 # entries since then above the text, each with links to its sections (#abschnitt-N, the headings of licence.md and
 # terms_en.html). A new "Version:" line in licence.md needs its entry here (tests/ui/test_frame_account_admin.py).
 CHANGES = (
+    ("2026-12-16.1", "Anonymität (Abschnitt 3): Wer Transkripte oder andere Texte aus einem früheren Projekt hochlädt, "
+                     "bestätigt, dass eine Rechtsgrundlage vorliegt und die Texte pseudonymisiert sind.",
+     "Anonymity (section 3): whoever uploads transcripts or other texts from an earlier project confirms that there "
+     "is a legal basis and that the texts are pseudonymised.", (3,)),
     ("2026-12-12.3", "Dienste Dritter (Abschnitt 6): Mit dem Haken „Antworten und Interviews an KI weitergeben“ gibt "
                      "die Plattform einem KI-Agenten auch den Ergebnisbericht als PDF, nicht bei Befragungen mit "
                      "lizenzierten Instrumenten.",

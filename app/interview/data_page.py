@@ -8,6 +8,8 @@ from app import transcribe_jobs
 from app.extensions import db
 from app.interview import data as interview_data
 from app.interview import data_web as interview_data_web
+from app.interview import texts as interview_texts
+from app.interview import transcribe as interview_transcribe
 from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en
 from app.models import Response, utcnow
@@ -21,9 +23,8 @@ def index(code):
     from app import ai_access, erasure, interviewer
     from app.interview import base as interview
     from app.interview import offline as interview_offline
-    from app.interview import transcribe as interview_transcribe
 
-    survey = interview_data._survey(code, need="editor")
+    survey = interview_data.survey_of(code, need="editor")
     from app.tables_web import ListPage
 
     every = interview_data.interviews(survey)
@@ -67,7 +68,7 @@ def new(code):
     """A new interview after the consent step: no interview begins without the tick (concept I10)."""
     from app.interview import base as interview
 
-    survey = interview_data._survey(code, need="editor")
+    survey = interview_data.survey_of(code, need="editor")
     back = redirect(url_for("interview_data.index", code=survey.code))
     if not request.form.get("consent"):
         flash(de_en("Ohne Einwilligung beginnt kein Interview: bitte „Einwilligung aller Sprechenden liegt vor“ ankreuzen.",
@@ -86,6 +87,30 @@ def new(code):
                                trial=bool(request.form.get("trial")))
     db.session.commit()
     return redirect(url_for("interview.conduct", code=survey.code, interview=row.id))
+
+
+@bp.route("/<code>/interviews/texts", methods=["POST"])
+@login_required
+def add_texts(code):
+    """Transcripts or other texts from an earlier project, one interview each, ready to code (app/interview/texts.py).
+    The page's script sends one file per request (the researchers' address takes 11 MB per request), a form without
+    the script all files at once."""
+    survey = interview_data.survey_of(code, need="editor")
+    files = [(f.filename or "", f.read(interview_transcribe.UPLOAD_MAX + 1))
+             for f in request.files.getlist("files")]
+    added, refused = interview_texts.add(survey, current_user, files, bool(request.form.get("basis")))
+    db.session.commit()
+    if added:
+        interview_transcribe.transcript_ready(survey.id)
+    if request.headers.get("X-Requested-With") == "fetch":
+        return jsonify({"added": [(r.interview or {}).get("label") for r in added],
+                        "refused": [{"file": name, "reason": reason} for name, reason in refused]})
+    for name, reason in refused:
+        flash(f"{name}: {reason}" if name else reason, "error")
+    if added:
+        flash(de_en("{n} Texte hochgeladen.", "{n} texts uploaded.", n=len(added)) if len(added) != 1 else
+              de_en("1 Text hochgeladen.", "1 text uploaded."), "success")
+    return redirect(url_for("interview_data.index", code=survey.code) + "#gefuehrt")
 
 
 @bp.route("/<code>/interviews/<int:rid>/save", methods=["POST"])
@@ -161,7 +186,7 @@ def reopen(code, rid):
 def delete(code, rid):
     from app import erasure
 
-    survey = interview_data._survey(code, need="admin")
+    survey = interview_data.survey_of(code, need="admin")
     row = interview_data_web._interview(survey, rid)
     label = (row.interview or {}).get("label", "")
     erasure.erase(survey, [row], "request")
@@ -176,7 +201,7 @@ def delete_by_code(code):
     """A request by deletion code or identifier, as the interviewed person sends it."""
     from app import erasure
 
-    survey = interview_data._survey(code, need="admin")
+    survey = interview_data.survey_of(code, need="admin")
     back = redirect(url_for("interview.export", code=survey.code) + "#loeschen")
     term = request.form.get("term", "")
     found = [r for r in erasure.find(survey, term)[0] if r.interview is not None]

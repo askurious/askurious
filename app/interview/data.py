@@ -57,7 +57,7 @@ MAX_MARKS = 300
 STATES = ("asked", "spontaneous", "skipped")
 
 
-def _survey(code, need="viewer"):
+def survey_of(code, need="viewer"):
     from app.interview import base_web as interview_web
 
     return interview_web._survey(code, need=need)

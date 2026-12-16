@@ -68,7 +68,7 @@ class Refused(ValueError):
         self.reason = reason
 
 
-REASONS = ("type", "image", "large", "busy", "active", "encrypted", "pdf")
+REASONS = ("type", "image", "large", "busy", "active", "encrypted", "pdf", "scan")
 
 
 def sniff(head: bytes) -> str | None:
@@ -336,6 +336,45 @@ def pdf_rewrite(data: bytes) -> bytes:
             raise Refused("pdf") from e
         finally:
             quiet.setLevel(level)
+
+
+PDF_TEXT_PAGES = 1000  # pages read for their text; a transcript of two hours has 30 to 60
+
+
+def pdf_text(data: bytes) -> str:
+    """The text of a PDF, page by page, for a transcript or another text to code (app/interview/transcribe.py,
+    read_upload). Nothing of the file is kept, only its text; an encrypted file, one that cannot be read and one with
+    more than PDF_TEXT_PAGES pages are refused ("encrypted", "pdf"), and so is one without a text layer ("scan": a
+    scanned page is a picture, and no text is read from pictures)."""
+    import logging
+
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+
+    if sniff(data[:1024]) != "pdf":
+        raise Refused("pdf")
+    quiet = logging.getLogger("pypdf")
+    with slot():
+        level = quiet.level
+        quiet.setLevel(logging.ERROR)
+        try:
+            reader = PdfReader(io.BytesIO(data), strict=False)
+            if reader.is_encrypted:
+                raise Refused("encrypted")
+            if not 0 < len(reader.pages) <= PDF_TEXT_PAGES:
+                raise Refused("pdf")
+            pages = [(page.extract_text() or "").strip() for page in reader.pages]
+        except Refused:
+            raise
+        except (PyPdfError, ValueError, TypeError, KeyError, IndexError, AttributeError, OSError, RecursionError,
+                zlib.error, MemoryError) as e:
+            raise Refused("pdf") from e
+        finally:
+            quiet.setLevel(level)
+    text = "\n\n".join(p for p in pages if p)
+    if not text.strip():
+        raise Refused("scan")
+    return text
 
 
 def pdf_problem(data: bytes) -> str | None:

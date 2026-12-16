@@ -27,9 +27,11 @@
     <label class="check"><input type="checkbox" name="audio" value="1" {% if st.audio %}checked{% endif %}> {{ de_en("Tonaufnahme erlaubt", "Audio recording allowed") }} <span class="hint">{{ de_en("dann lässt sich in der Interviewansicht aufnehmen; die Aufnahme liegt auf dem Askurious-Server, nicht öffentlich, und wird nach der Frist aus den Einstellungen gelöscht", "then you can record in the interview view; the recording is kept on the Askurious server, not public, and is deleted after the period set in the settings") }}</span></label>
     <label class="check"><input type="checkbox" name="trial" value="1"> {{ de_en("Probeinterview", "Trial interview") }} <span class="hint">{{ de_en("wird getrennt geführt und nicht mitgezählt", "kept separately and not counted") }}</span></label>
     <p class="muted small flush">{{ de_en("Keine Namen eintragen: Die Kennung ist das einzige Merkmal; die Liste Kennung ↔ Person führen Sie außerhalb von Askurious.", "Do not enter names: the identifier is the only link to the person; you keep the list identifier ↔ person outside Askurious.") }}</p>
-    <div><button class="button">{{ icon("play", 16) }} {{ de_en("Interview beginnen", "Start interview") }}</button></div>
+    <div class="form-actions"><button class="button">{{ icon("play", 16) }} {{ de_en("Interview beginnen", "Start interview") }}</button>
+      <button type="button" class="button button-secondary" data-dialog-open="tx-upload" aria-haspopup="dialog">{{ icon("upload", 16) }} {{ de_en("Texte hochladen", "Upload texts") }}</button></div>
   </form>
 </section>
+{% include "interview/_texts_upload.html" %}
 {% endif %}
 
 {% include "interview/_offline_panel.html" %}
