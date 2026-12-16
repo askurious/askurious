@@ -5,9 +5,11 @@ from app import wizard
 from app.lang import english
 
 
-def start_of():
-    """The card chosen in the address (?start=), "leer" without one."""
-    return request.args.get("start") if request.args.get("start") in wizard.STARTS else "leer"
+def start_of(kind=""):
+    """The card chosen in the address (?start=), "leer" without one; `kind`: the cards of another kind
+    (wizard.KIND_STARTS) instead of the questionnaire's."""
+    cards = wizard.KIND_STARTS[kind] if kind else wizard.STARTS
+    return request.args.get("start") if request.args.get("start") in cards else "leer"
 
 
 def _import_origin():

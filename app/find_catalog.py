@@ -171,6 +171,8 @@ BLOCKS_INTERVIEW = {
                   "members team rights invitation link"),
     "interview": _e("Interview", "Interview", "Aufnahme Transkription Einwilligung",
                     "recording transcription consent"),
+    "material": _e("Material", "Material", "Textauswertung Texte Quelle Leitfaden ergänzen",
+                   "text analysis texts source add guide"),
 }
 
 # Named controls and parts of a page, marked data-find="<key>" in the templates (E3): the tab they stand on, the kinds

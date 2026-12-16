@@ -13,12 +13,16 @@ No routes and no request: the page (app/interview/data_page.py) hands over the f
 import os
 import re
 
-from app.extensions import db
+from app import study_plan
+from app.extensions import db, json_given
+from app.interview import base as interview
 from app.interview import data as interview_data
+from app.interview import material as interview_material
 from app.interview import offline as interview_offline
 from app.interview import transcribe as interview_transcribe
 from app.lang import de_en
-from app.models import utcnow
+from app.models import CodingProject, Survey, SurveyMember, utcnow
+from app.transcript_coding import base as transcript_coding
 
 MAX_FILES = 50
 LABEL_MAX = 20
@@ -82,3 +86,74 @@ def transcript(filename, text, now):
     return {"state": "done", "text": text[:interview_transcribe.MAX_TEXT], "edited": True, "checked": now,
             "checked_parts": {}, "source": "upload", "error": "", "model": "", "covers": {},
             "filename": os.path.basename(filename or "")[:120], "finished": now}
+
+
+# --- the steps of the setup wizard of "Vorhandene Texte auswerten" (app/wizard.py, TEXT_KEYS) ---------------------
+
+
+def analyses(survey):
+    """The guide's analyses, the first one first."""
+    return transcript_coding.projects(survey)
+
+
+def save_step(survey, key, form, user):
+    """"material" saves what the texts are (and the target group); "kategorien" makes the first analysis, only with
+    "Weiter" (not while the page saves by itself); "texte" saves nothing here (the files go to add). Returns an error
+    or None. The caller commits."""
+    if key == "material":
+        interview.set_material(survey, form)
+        study_plan.apply_who(survey, form)  # population and country for the research plan and data archives
+    elif key == "kategorien" and form.get("wizard") == "next":
+        return first_analysis(survey, form, user)
+    return None
+
+
+def copy_sources(user):
+    """The analyses whose category system a person may copy into a new one: those of the interview guides they edit,
+    newest first, as [(project id, "guide title › analysis name")]."""
+    rows = db.session.execute(
+        db.select(CodingProject, Survey).join(Survey, Survey.id == CodingProject.survey_id)
+        .join(SurveyMember, SurveyMember.survey_id == Survey.id)
+        .filter(SurveyMember.user_id == user.id, json_given(Survey.interview))
+        .order_by(CodingProject.id.desc())).all()
+    return [(p.id, f"{s.title} › {p.name}") for p, s in rows if s.can(user, "editor")]
+
+
+def first_analysis(survey, form, user):
+    """The step "Kategorien": the first analysis of the guide, empty or with a copy of the category system of another
+    analysis the person may edit (copy_sources). Nothing when the guide has one already. Returns an error or None.
+    The caller commits."""
+    if transcript_coding.projects(survey):
+        return None
+    source = None
+    if form.get("start") == "copy":
+        wanted = form.get("copy_of", type=int)
+        if wanted not in {pid for pid, _name in copy_sources(user)}:
+            return de_en("Bitte die Auswertung wählen, deren Kategoriensystem übernommen wird.",
+                         "Please choose the analysis whose category system is taken.")
+        source = db.session.get(CodingProject, wanted)
+    project, problem = transcript_coding.create_project(survey, form.get("name", ""), survey.research_question or "",
+                                                        start="empty", by=user)
+    if problem:
+        return problem
+    if source is not None:
+        transcript_coding.copy_categories(source, project, transcript_coding.team_actor(user))
+    return None
+
+
+def step_values(survey, key, user):
+    """What the steps of "Vorhandene Texte auswerten" show besides the fields of the survey."""
+    if key == "material":
+        return {"material_groups": interview_material.groups(), "material": interview.state(survey)["material"],
+                "lead_targets": interview.targets(), "who_target": (survey.interview or {}).get("target") or "",
+                "who": study_plan.plan_of(survey).get("sample") or {}}
+    if key == "texte":
+        return {"texts_now": [r for r in interview_data.interviews(survey, source="real")
+                              if (r.interview or {}).get("origin") == "upload"]}
+    if key == "kategorien":
+        return {"analyses": transcript_coding.projects(survey), "copy_sources": copy_sources(user)}
+    if key == "fertig":
+        return {"material_summary": interview_material.summary(interview.state(survey)["material"]),
+                "texts_count": len(interview_data.interviews(survey, source="real")),
+                "analyses": transcript_coding.projects(survey)}
+    return {}

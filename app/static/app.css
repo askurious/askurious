@@ -989,6 +989,10 @@ body.drag-active, body.drag-active * { cursor: grabbing !important; -webkit-user
 .setup-steps li::before { content: counter(setup) ". "; }
 .setup-steps li.current { color: inherit; font-weight: 600; }
 .setup-steps li.done::after { content: " ✓"; }
+/* the step "Material" of "Vorhandene Texte auswerten" (wizard/_material.html): the kinds in groups side by side */
+.material-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 8px 24px; }
+.material-other { flex-wrap: wrap; }
+.material-other input[type="text"], .material-other input:not([type]) { flex: 1 1 12rem; }
 #anmeldung h3 { font-size: 0.95rem; margin: 18px 0 8px; }
 .account-delete select { max-width: 100%; }
 .admin-account { white-space: nowrap; }

@@ -60,7 +60,7 @@ STATES = ("asked", "spontaneous", "skipped")
 def survey_of(code, need="viewer"):
     from app.interview import base_web as interview_web
 
-    return interview_web._survey(code, need=need)
+    return interview_web.survey_of(code, need=need)
 
 
 def interviews(survey, source=None):

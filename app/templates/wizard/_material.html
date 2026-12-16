@@ -1,0 +1,32 @@
+{# The step "Material" of "Vorhandene Texte auswerten" (app/interview/material.py, Ralf 2026-12-16): what the texts
+   are (ticks in groups, several at once, "anderes" with a short field), who collected them, when, the target group and
+   the country (research plan, DDI). Needs: material_groups, material, lead_targets, who_target, who. #}
+{% set m = material or {} %}
+<fieldset class="bare stack"><legend>{{ de_en("Art der Texte", "Kind of texts") }} <span class="hint">{{ de_en("mehrere möglich", "several possible") }}</span></legend>
+  <div class="material-groups">
+    {% for gkey, gname, kinds in material_groups %}
+    <fieldset class="bare"><legend class="small muted">{{ gname }}</legend>
+      {% for key, name in kinds %}<label class="check"><input type="checkbox" name="kind" value="{{ key }}"{% if key in (m.kinds or []) %} checked{% endif %}> {{ name }}</label>{% endfor %}
+    </fieldset>
+    {% endfor %}
+    <fieldset class="bare"><legend class="small muted">{{ de_en("Sonstiges", "Other") }}</legend>
+      <label class="check material-other"><input type="checkbox" name="kind_other" value="1"{% if m.other %} checked{% endif %}> {{ de_en("anderes:", "other:") }}
+        <input name="other" maxlength="60" value="{{ m.other or '' }}" aria-label="{{ de_en('Andere Art der Texte', 'Other kind of texts') }}"></label>
+    </fieldset>
+  </div>
+</fieldset>
+<fieldset class="bare stack"><legend>{{ de_en("Erhoben", "Collected") }}</legend>
+  <label class="check"><input type="radio" name="origin" value="own"{% if m.origin != "others" %} checked{% endif %}> {{ de_en("in einem eigenen früheren Projekt", "in an earlier project of your own") }}</label>
+  <label class="check"><input type="radio" name="origin" value="others"{% if m.origin == "others" %} checked{% endif %}> {{ de_en("von anderen", "by others") }}</label>
+  <label>{{ de_en("Quelle", "Source") }} <span class="hint">{{ de_en("bei „von anderen“, im Format APA, z. B. aus einem Datenarchiv", "with “by others”, in APA style, e.g. from a data archive") }}</span>
+    <input name="source" maxlength="500" value="{{ m.source or '' }}"></label>
+</fieldset>
+<div class="row-fields">
+  <label>{{ de_en("Erhoben von", "Collected from") }} <input name="from" inputmode="numeric" maxlength="4" class="narrow" value="{{ m['from'] or '' }}" placeholder="{{ de_en('Jahr', 'year') }}"></label>
+  <label>{{ de_en("bis", "to") }} <input name="to" inputmode="numeric" maxlength="4" class="narrow" value="{{ m.to or '' }}" placeholder="{{ de_en('Jahr', 'year') }}"></label>
+  <label>{{ de_en("Zielgruppe", "Target group") }}
+    <select name="target"><option value="">{{ de_en("nicht angegeben", "not stated") }}</option>{% for key, name in lead_targets.items() %}<option value="{{ key }}"{% if key == who_target %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <label>{{ de_en("Land", "Country") }}
+    {% set country = who.country if who.country is defined else study_plan.default_country(language=ui_language()) %}
+    <select name="country">{% for code, name in study_plan.countries().items() %}<option value="{{ code }}"{% if code == country %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+</div>

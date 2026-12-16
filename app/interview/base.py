@@ -29,6 +29,7 @@ from flask import g, render_template
 from app import study_plan, surveys
 from app.diary import base as diary_base
 from app.extensions import db
+from app.interview import material as interview_material
 from app.lang import de_en, english
 from app.models import Block, Item, Survey
 
@@ -60,7 +61,9 @@ DEFAULTS = {"template": "leer", "target": "", "mode": "praesenz", "order": "free
             "prefix": "I",  # prefix of the interviews' identifiers (app/interview/data.py)
             # the transcript export (app/transcript_export.py): the page header's prefix (empty: the guide's title) and
             # the codes of the Kurzfragebogen questions that fill "Befragte(r)" (occupation, age, gender)
-            "head_title": "", "head_job": "", "head_age": "", "head_gender": ""}
+            "head_title": "", "head_job": "", "head_age": "", "head_gender": "",
+            # "Vorhandene Texte auswerten" (app/interview/material.py): no guide shown, texts instead of interviews
+            "texts": False, "material": None}
 # the same lists in English for the researchers' pages (app/lang.py), shown through the functions below; the German
 # ones stay what the documents and the templates' content use
 PARTS_EN = {"guide": "Topic block", "short": "Short questionnaire", "post": "Postscript"}
@@ -192,6 +195,8 @@ def state(survey):
     out["prefix"] = out["prefix"] if out["prefix"] in ("I", "E", "P", "B") else "I"
     for key in ("head_title", "head_job", "head_age", "head_gender"):
         out[key] = out[key][:120] if isinstance(out[key], str) else ""
+    out["texts"] = bool(out["texts"])
+    out["material"] = interview_material.clean(out["material"]) if out["texts"] or out["material"] else None
     out["versions"] = [{k: v.get(k) for k in VERSION_KEYS} for v in out["versions"] if isinstance(v, dict)]         if isinstance(out["versions"], list) else []
     return out
 
@@ -791,8 +796,10 @@ def create_guide(user, title, lang, form):
     with kind interview_guide): template, order, target group and mode from `form` (unknown values: the defaults),
     the research question and the project fields, `user` as its admin, the template's topic blocks built. The caller
     commits."""
-    key = form.get("template") if form.get("template") in TEMPLATES else "leer"
-    st = {**DEFAULTS, "template": key, "order": form.get("order") if form.get("order") in ORDERS else "free",
+    texts = bool(form.get("texts"))  # the start card "Vorhandene Texte auswerten": an empty guide, hidden
+    key = form.get("template") if form.get("template") in TEMPLATES and not texts else "leer"
+    st = {**DEFAULTS, "template": key, "texts": texts, "material": interview_material.clean({}) if texts else None,
+          "order": form.get("order") if form.get("order") in ORDERS else "free",
           "target": form.get("target") if form.get("target") in TARGETS else "",
           "mode": form.get("mode") if form.get("mode") in MODES else "praesenz"}
     survey = new_guide(user, title, lang, st, form.get("research_question", ""), study_plan.start_plan(form, lang))
@@ -803,6 +810,28 @@ def create_guide(user, title, lang, form):
     set_state(survey, {**st, "short": short_when})
     reflow(survey)
     return survey
+
+
+def texts_only(survey):
+    """Whether the guide only analyses texts ("Vorhandene Texte auswerten"): no tab "Leitfaden", texts instead of
+    interviews, until someone chooses "Leitfaden ergänzen" (app/interview/material.py)."""
+    return survey is not None and bool((survey.interview or {}).get("texts"))
+
+
+def add_guide(survey):
+    """"Leitfaden ergänzen": the guide becomes an ordinary interview guide; texts, analyses and the material stay.
+    The caller commits."""
+    set_state(survey, {**dict(survey.interview or {}), "texts": False})
+
+
+def set_material(survey, form):
+    """The step "Material" of the wizard, and the target group it asks as the step "Wer nimmt teil?" does. The
+    caller commits."""
+    st = dict(survey.interview or {})
+    st["material"] = interview_material.from_form(form)
+    if "target" in form:
+        st["target"] = form.get("target") if form.get("target") in TARGETS else ""
+    set_state(survey, st)
 
 
 def set_state(survey, st):

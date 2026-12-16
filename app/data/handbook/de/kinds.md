@@ -52,6 +52,11 @@ Interviews brauchen dieselbe Sorgfalt bei Einwilligung, Speicherung und Export w
 Die KI schreibt den Leitfaden nicht auf Knopfdruck: Beim Sammeln und Prüfen der Fragen bemerken Forschende ihre eigenen Annahmen (Helfferich, 2011), deshalb ist jeder KI-Schritt ein Vorschlag, der sich überspringen lässt.
 Namen bleiben draußen: Die Kennung ist die einzige Verbindung zu einer Person, und die Liste der Kennungen bleibt bei den Forschenden außerhalb von Askurious.
 
+### Vorhandene Texte auswerten {kind:interview}
+
+Die vierte Karte beim Anlegen eines Interviewleitfadens: für Transkripte oder Dokumente, die schon vorliegen, ohne Leitfaden und ohne Befragung. Der Assistent führt durch Projekt, Material (Art der Texte, eigene oder fremde Erhebung mit Quelle, Zeitraum), Texte (hochladen wie oben), Kategorien (die erste Auswertung, leer oder mit dem Kategoriensystem einer eigenen Auswertung) und Team.
+Danach heißt der Reiter „Interviews“ hier „Texte“, und der Reiter „Leitfaden“ fehlt. Unter **Einstellungen › Material** lassen sich die Angaben zum Material ändern; **Leitfaden ergänzen** macht daraus einen gewöhnlichen Interviewleitfaden, die Texte und Auswertungen bleiben.
+
 ### Einstellungen eines Interviewleitfadens {kind:interview}
 
 Titel und Forschungsfrage, die beteiligten Forschenden und das Interview selbst: Zielgruppe, Interviewform, Reihenfolge der Themenblöcke, Aufbewahrung von Aufnahmen und Daten.

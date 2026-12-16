@@ -34,6 +34,7 @@ PAGE_SCRIPTS = {
     "dashboard_export.js": "data-check-all",
     "transcript_coding.js": "data-check-all-box",
     "interviews.js": "data-iv-interview",
+    "texts_upload.js": "data-tx-upload",
     "account_delete.js": "data-match-name",
     "dashboard.js": "data-dash-examples",
     "comment_images.js": "data-comment-shot",

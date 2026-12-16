@@ -110,6 +110,8 @@ def add_texts(code):
     if added:
         flash(de_en("{n} Texte hochgeladen.", "{n} texts uploaded.", n=len(added)) if len(added) != 1 else
               de_en("1 Text hochgeladen.", "1 text uploaded."), "success")
+    if request.form.get("back") == "wizard":  # the step "Texte" of the setup wizard
+        return redirect(url_for("wizard.step", survey_id=survey.id, key="texte"))
     return redirect(url_for("interview_data.index", code=survey.code) + "#gefuehrt")
 
 

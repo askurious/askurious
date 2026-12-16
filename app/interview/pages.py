@@ -8,6 +8,7 @@ from app import autosave, hosts, settings_page
 from app.extensions import db
 from app.interview import base as interview
 from app.interview import base_web as interview_web
+from app.interview import material as interview_material
 from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en, english
 
@@ -37,15 +38,17 @@ def new():
                  or de_en("Interviewleitfaden {d}", "Interview guide {d}", d=fmt(utcnow(), False, "en" if english() else "de")))
         survey = interview.create_guide(current_user, title, lang, request.form)
         db.session.commit()
-        flash(de_en("Interviewleitfaden angelegt.", "Interview guide created."), "success")
+        flash(de_en("Textauswertung angelegt.", "Text analysis created.") if interview.texts_only(survey)
+              else de_en("Interviewleitfaden angelegt.", "Interview guide created."), "success")
         # on into the setup wizard; its overview offers the AI assistant (concept 7.3; Ralf 2026-10-27: no AI exit
         # halfway, so "then=ki" of an old page also continues in the wizard)
-        return redirect(url_for("wizard.step", survey_id=survey.id, key="studienplan"))
+        return redirect(url_for("wizard.step", survey_id=survey.id, key="material" if interview.texts_only(survey) else "studienplan"))
     from app import wizard, wizard_web
 
+    start = wizard_web.start_of("leitfaden")
     return render_template("interview/new.html", templates=interview.template_names(), orders=interview.orders(), targets=interview.targets(), modes=interview.modes(),
                            languages=surveys.LANGUAGE_NAMES, sources=interview.template_sources(), starts=wizard.starts("leitfaden"),
-                           start=wizard_web.start_of(), steps=wizard.steps("interview"), index=0, survey=None,
+                           start=start, steps=wizard.steps("texts" if start == "texte" else "interview"), index=0, survey=None,
                            form=request.form)
 
 
@@ -55,7 +58,7 @@ def new():
 @bp.route("/<code>")
 @login_required
 def guide(code):
-    survey = interview_web._survey(code)
+    survey = interview_web.survey_of(code)
     chosen = request.args.get("item", type=int)
     items = {i.id: i for b in survey.blocks for i in b.items}
     from app.interview import gate as interview_gate
@@ -77,7 +80,7 @@ def control(code):
     routes (editor.add_item, place_item, delete_item), blocks deleted by editor.delete_block."""
     from app import undo
 
-    survey = interview_web._survey(code, need="editor")
+    survey = interview_web.survey_of(code, need="editor")
     if not survey.is_editable:
         abort(400)
     action = request.form.get("action", "")
@@ -259,7 +262,7 @@ def place_item(code, item_id):
     Unterfragen becomes an Unterfrage, one dropped elsewhere a Leitfrage (Ralf 2026-10-18)."""
     from app import undo
 
-    survey = interview_web._survey(code, need="editor")
+    survey = interview_web.survey_of(code, need="editor")
     if not survey.is_editable:
         abort(400)
     item = next((i for b in survey.blocks for i in b.items if i.id == item_id), None)
@@ -347,15 +350,16 @@ def _place_onto(survey, item, unit, source, target, onto):
 def settings(code):
     from app import edit_guard, surveys
 
-    survey = interview_web._survey(code)
+    survey = interview_web.survey_of(code)
     if request.method == "GET":
         q = request.args.get("q", "").strip()  # co-owners invited by ORCID iD, as for a survey (surveys/_members.html)
         results = surveys._search_people(q, survey) if q and survey.can(current_user, "admin") else None
         return render_template("interview/settings.html", survey=survey, st=interview.state(survey), q=q, results=results,
+                               material_summary=interview_material.summary((survey.interview or {}).get("material")),
                                sums=settings_page.basic_summaries(survey),
                                targets=interview.targets(), modes=interview.modes(), orders=interview.orders(), shorts=interview.shorts(), audio_keep=interview.audio_keeps(),
                                data_keep=interview.data_keeps(), short_items=interview._short_items(survey), prefixes=__import__("app.interview.data", fromlist=["prefixes"]).prefixes())
-    survey = interview_web._survey(code, need="admin")  # settings are the admins' (concept 5, decision I12)
+    survey = interview_web.survey_of(code, need="admin")  # settings are the admins' (concept 5, decision I12)
     which = request.form.get("part", "")
     section = {"titel": "meta", "interview": "interview"}.get(which)
     if section is None:
@@ -403,6 +407,18 @@ def settings(code):
     return back
 
 
+@bp.route("/<code>/add-guide", methods=["POST"])
+@login_required
+def add_guide(code):
+    """"Leitfaden ergänzen" of a text analysis: the tab "Leitfaden" comes, texts and analyses stay."""
+    survey = interview_web.survey_of(code, need="admin")
+    interview.add_guide(survey)
+    db.session.commit()
+    flash(de_en("Leitfaden ergänzt: Der Reiter „Leitfaden“ steht jetzt bereit.",
+                "Guide added: the tab “Guide” is now available."), "success")
+    return redirect(url_for("interview.guide", code=survey.code))
+
+
 @bp.route("/<code>/export")
 @login_required
 def export(code):
@@ -410,7 +426,7 @@ def export(code):
     from app.interview import tasks as interview_tasks
     from app.interview import versions as interview_versions
 
-    survey = interview_web._survey(code)
+    survey = interview_web.survey_of(code)
     trials = request.args.get("probe") == "1"  # the interviews' downloads with the trial interviews too
     return render_template("interview/export.html", survey=survey, documents=interview.documents(survey), day=interview.day_text,
                            trials=trials, has_tasks=bool(interview_tasks.tasks(survey)),
@@ -429,7 +445,7 @@ def print_view(code):
     from app.models import utcnow
     from app.timeutil import to_local
 
-    survey = interview_web._survey(code)
+    survey = interview_web.survey_of(code)
     st = interview.state(survey)
     return render_template("interview/print.html", survey=survey, rows=interview.ordered_blocks(survey), runs=interview.guide_runs, parts=interview.parts(),
                            gate=__import__("app.interview.gate", fromlist=["line"]),
@@ -457,7 +473,7 @@ def export_qdc(code):
 
     from app import qdc
 
-    survey = interview_web._survey(code)
+    survey = interview_web.survey_of(code)
     return send_file(io.BytesIO(qdc.build(survey)), as_attachment=True, mimetype="application/xml",
                      download_name=f"kategoriensystem-{survey.code}.qdc")
 
@@ -468,7 +484,7 @@ def version_new(code):
     """Fassung festhalten (app/interview/versions.py): the role "Bearbeiten" may (concept 5)."""
     from app.interview import versions as interview_versions
 
-    survey = interview_web._survey(code, need="editor")
+    survey = interview_web.survey_of(code, need="editor")
     try:
         entry = interview_versions.freeze(survey, request.form.get("note", ""), request.form.get("text", ""),
                                           current_user.name or "unbekannt",
@@ -496,7 +512,7 @@ def version_zenodo(code, name):
     from app import zenodo, zenodo_auth
     from app.interview import versions as interview_versions
 
-    survey = interview_web._survey(code, need="admin")
+    survey = interview_web.survey_of(code, need="admin")
     back = redirect(url_for("interview.export", code=survey.code) + "#fassungen")
     st = interview.state(survey)
     version = next((v for v in st["versions"] if v.get("name") == name), None)
@@ -540,7 +556,7 @@ def version_zenodo(code, name):
 def version_file(code, name):
     from app.interview import versions as interview_versions
 
-    survey = interview_web._survey(code)
+    survey = interview_web.survey_of(code)
     found = interview_versions.path(survey, name)
     if found is None:
         abort(404)
@@ -555,7 +571,7 @@ def export_docx(code, kind):
 
     from app.interview import docx as interview_docx
 
-    survey = interview_web._survey(code)
+    survey = interview_web.survey_of(code)
     if kind not in interview.documents(survey):
         abort(404)
     data = interview_docx.build(survey, kind)
@@ -593,13 +609,13 @@ def conduct(code):
     row = record = None
     survey = interviewer.guide(code)
     if current_user.is_authenticated and survey.can(current_user, "viewer"):
-        survey = interview_web._survey(code)
+        survey = interview_web.survey_of(code)
         if rid and survey.can(current_user, "editor"):
             row = interview_data_web._interview(survey, rid)
     elif rid and interviewer.current(survey) is not None:
         survey, row = interviewer.row_for(code, rid)
     elif current_user.is_authenticated:
-        survey = interview_web._survey(code)  # the refusal a researcher without a role got before
+        survey = interview_web.survey_of(code)  # the refusal a researcher without a role got before
     else:
         abort(404)
     if row is not None:

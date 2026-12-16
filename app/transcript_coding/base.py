@@ -93,6 +93,11 @@ def _user_actor(kind, user, members=()):
     return Actor(kind, f"u:{user.id}", user.display_name, user_id=user.id, members=list(members))
 
 
+def team_actor(user):
+    """A person of the guide's team as the author of what they make (a category, an event)."""
+    return _user_actor("team", user)
+
+
 def team(survey, user=None):
     user = current_user if user is None else user
     return bool(getattr(user, "is_authenticated", False)) and survey.can(user, "editor")

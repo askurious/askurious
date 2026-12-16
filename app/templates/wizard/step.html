@@ -5,7 +5,7 @@
 {% from "_start_cards.html" import start_cards %}
 {% set title, subtitle, optional = steps[index][1], steps[index][2], steps[index][3] %}
 {% set kind = kind|default("survey") %}
-{% set kind_name = {"diary": de_en("Neue Tagebuchstudie", "New diary survey"), "interview": de_en("Neuer Interviewleitfaden", "New interview guide")}.get(kind, de_en("Neuer Fragebogen", "New questionnaire")) %}
+{% set kind_name = {"diary": de_en("Neue Tagebuchstudie", "New diary survey"), "interview": de_en("Neuer Interviewleitfaden", "New interview guide"), "texts": de_en("Vorhandene Texte auswerten", "Analyse existing texts")}.get(kind, de_en("Neuer Fragebogen", "New questionnaire")) %}
 {% block title %}{{ title }} · {{ kind_name }}{% endblock %}
 {% block content %}
 <div class="survey-head">
@@ -32,13 +32,19 @@
   {% endif %}
 
   <form method="post" action="{{ url_for('wizard.new') if not survey else url_for('wizard.step', survey_id=survey.id, key=key) }}"
-        class="stack" {% if key == "gestaltung" %}data-style-form{% endif %}{% if survey and key != "fertig" %} data-autosave-form{% endif %}>
+        class="stack" {% if key == "gestaltung" %}data-style-form{% endif %}{% if survey and key not in ("fertig", "texte", "kategorien") %} data-autosave-form{% endif %}>
     {{ csrf() }}
     {% if key == "projekt" %}
       {# what it is about: title, description, research question, aims, keywords, languages (Ralf 2026-10-27) #}
       {% with values=(survey or form) %}{% include "surveys/_fields_project.html" %}{% endwith %}
       {% include "wizard/_aims.html" %}
       {% with values=(survey or form) %}{% include "surveys/_fields_languages.html" %}{% endwith %}
+    {% elif key == "material" %}
+      {% include "wizard/_material.html" %}
+    {% elif key == "texte" %}
+      {% include "wizard/_texts.html" %}
+    {% elif key == "kategorien" %}
+      {% include "wizard/_first_analysis.html" %}
     {% elif key == "studienplan" and kind == "interview" %}
       {% with population_label=de_en("Genauer", "More precisely"), population_hint=de_en("optional; wen die Zielgruppe genau meint, z. B. Region oder Einschluss", "optional; whom the target group means exactly, e.g. region or inclusion") %}{% include "_who_takes_part.html" %}{% endwith %}
     {% elif key == "studienplan" and kind == "diary" %}
@@ -63,8 +69,8 @@
       {% include "wizard/_summary.html" %}
     {% endif %}
 
-    {% if survey and key != "fertig" %}{{ autosave_bar(quiet=true) }}{% endif %}
-    {% set to_survey = {"diary": de_en("Zum Zeitplan", "To the schedule"), "interview": de_en("Zum Leitfaden", "To the guide")}.get(kind, de_en("Zum Fragebogen", "To the questionnaire")) %}
+    {% if survey and key not in ("fertig", "texte", "kategorien") %}{{ autosave_bar(quiet=true) }}{% endif %}
+    {% set to_survey = {"diary": de_en("Zum Zeitplan", "To the schedule"), "interview": de_en("Zum Leitfaden", "To the guide"), "texts": de_en("Zum Kodieren", "To coding")}.get(kind, de_en("Zum Fragebogen", "To the questionnaire")) %}
     <div class="wizard-nav">
       {% if index > 0 and survey %}<button class="button button-secondary" name="wizard" value="back" formnovalidate>{{ icon("back", 16) }} {{ de_en("Zurück", "Back") }}</button>{% endif %}
       <span class="wizard-spacer"></span>
@@ -76,6 +82,8 @@
     </div>
   </form>
 </section>
+{% if key == "texte" %}{% set texts_back = "wizard" %}{% include "interview/_texts_upload.html" %}
+<script src="{{ url_for('static', filename='texts_upload.js') }}" defer></script>{% endif %}
 
 {% endif %}
 {% if not survey and start == "vorlage" %}
