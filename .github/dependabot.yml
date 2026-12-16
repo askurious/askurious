@@ -85,8 +85,8 @@ updates:
     groups:
       docker-all:
         patterns: ["*"]
-    # Python bleibt hier auf 3.12, bis das Transkriptionsabbild mit torch auf 3.14 gebaut und gemessen ist; ein
-    # Wechsel ist ein eigener PR mit neuen Hashes und voller Suite, kein Sammel-PR (16.12.2026).
+    # Python steht seit 17.12.2026 auf 3.14; ein Sprung der Minor-Version ist ein eigener PR mit neuen Hashes
+    # (requirements*.txt), Neubau und Messung, kein Sammel-PR.
     ignore:
       - dependency-name: "python"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
