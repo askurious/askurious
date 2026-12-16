@@ -8,7 +8,7 @@ import pytest
 from app.extensions import db
 from app.interview import texts as interview_texts
 from app.interview.transcribe import read_upload
-from app.models import Response
+from app.models import Response, Survey
 from tests.interview.test_interview import make
 
 
@@ -92,3 +92,16 @@ def test_the_page_offers_the_upload(app, client):
     code, _sid = make(app, client)
     page = client.get(f"/guide/{code}/interviews").get_data(as_text=True)
     assert 'data-dialog-open="tx-upload"' in page and "data-tx-upload" in page and 'name="basis"' in page
+
+
+def test_settings_alone_in_their_group_get_no_second_line(app, client):
+    """A text analysis has no tab "Leitfaden": the line between the groups suffices after "Einstellungen"."""
+    code, sid = make(app, client)
+    nav = client.get(f"/guide/{code}/interviews").get_data(as_text=True)
+    assert nav.count("tab-group-sep") == 1
+    with app.app_context():
+        survey = db.session.get(Survey, sid)
+        survey.interview = {**(survey.interview or {}), "texts": True}
+        db.session.commit()
+    nav = client.get(f"/guide/{code}/interviews").get_data(as_text=True)
+    assert "tab-group-sep" not in nav

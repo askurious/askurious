@@ -128,8 +128,8 @@
     <div class="tab-group-links">
     {% for key, href, ic, name, count in tabs %}
       <a href="{{ href }}" {% if current == key %}aria-current="page"{% endif %}>{{ icon(ic, 16) }} {{ name }}{% if count %} <span class="badge" title="{{ de_en('abgeschlossene Teilnahmen', 'completed participations') }}">{{ count }}</span>{% endif %}</a>
-      {# the settings set apart by a line of their own, still in the group "Planen" (Ralf, 2026-10-17) #}
-      {% if key == "settings" %}<span class="tab-group-sep" aria-hidden="true"></span>{% endif %}
+      {# the settings set apart by a line of their own, still in the group "Planen" (Ralf, 2026-10-17); alone in it, the group line suffices #}
+      {% if key == "settings" and not loop.last %}<span class="tab-group-sep" aria-hidden="true"></span>{% endif %}
     {% endfor %}
     </div>
   </div>
