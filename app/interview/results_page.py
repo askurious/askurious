@@ -7,6 +7,7 @@ from flask_login import current_user, login_required
 
 from app import heavy, hosts
 from app.interview import base as interview
+from app.interview import data as interview_data
 from app.interview import results as interview_results
 from app.lang import de_en
 
@@ -59,6 +60,7 @@ def page(code):
                            general_notes=interview_results.general_notes(interviews), form_items=form_items, short=short, f={"weighted": False}, as_interviewer=access is not None, marks=interview_results.STATE_MARK, words=interview_results.state_words(),
                            has_tasks=bool(interview_tasks.tasks(survey)),
                            answer_text=interview_results.answer_text, source_mark=interview_results.source_mark, stamp=interview_results.stamp, iv_modes=interview.modes(), day=interview.day_text,
+                           duration=interview_data.duration_seconds, correction=interview_data.correction, minutes=interview_data.minutes,
                            notes=res.footnotes(short_cited), item_notes=interview_results.notes(survey, interviews),
                            sources=[(de_en("Abdeckung und Anpassen des Leitfadens", "Coverage and adapting the guide"), [HELFFERICH, KRUSE]),
                                     (de_en("Zeitmarken", "Time marks"), [interview_results.DRESING_PEHL])] + short_cited)

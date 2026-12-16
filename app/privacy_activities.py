@@ -196,7 +196,7 @@ def _activities() -> list[dict[str, Any]]:
         {"name": de_en("Interviews eines Interviewleitfadens", "Interviews of an interview guide"),
          "purpose": de_en("Qualitative Forschung der Forschenden.", "Qualitative research by the researchers."),
          "subjects": de_en("Interviewte Personen", "Interviewees"),
-         "data": de_en("Kennung, Datum und Form, Art der Einwilligung, Notizen (je Leitfrage und zum ganzen Interview) und Zeitmarken, Häkchen je Leitfrage (Aspekte, "
+         "data": de_en("Kennung, Datum und Form, Dauer (von der Interviewuhr gemessen und, falls korrigiert, die korrigierte mit Name der Person, die korrigiert hat, und Zeitpunkt), Art der Einwilligung, Notizen (je Leitfrage und zum ganzen Interview) und Zeitmarken, Häkchen je Leitfrage (Aspekte, "
                        "gestellte Fragen, ob eine konkrete Frage zutraf), Ergebnisse von Aufgaben im Gespräch (Rangfolge, "
                        "Kartensortierung, Bewertung, Bildauswahl; mit der Zeit der Interviewuhr, mit dem Teilnehmerbildschirm "
                        "auch, dass es dort gegeben und ob es von den Interviewenden geändert wurde, und die Zeit vom Zeigen bis "
@@ -210,7 +210,7 @@ def _activities() -> list[dict[str, Any]]:
                        "Rechtsgrundlage vorliegt und die Texte pseudonymisiert sind (wer, wann); die Datei selbst wird "
                        "nicht gespeichert. Fallvariablen, die die Forschenden selbst benennen und je Interview oder Text "
                        "eintragen oder aus einer Tabelle einlesen (etwa Altersgruppe, Jahr, Standort). Nicht anonym.",
-                       "Identifier, date and form, kind of consent, notes (per guide question and on the whole interview) and time marks, ticks per guide question (aspects, "
+                       "Identifier, date and form, duration (measured by the interview clock and, if corrected, the corrected one with the name of the person who corrected it and the time), kind of consent, notes (per guide question and on the whole interview) and time marks, ticks per guide question (aspects, "
                        "questions asked, whether a specific question applied), results of tasks in the conversation (ranking, "
                        "card sorting, rating, image choice; with the time on the interview clock, with the participant screen "
                        "also that it was given there and whether the interviewers changed it, and the time from showing it to "

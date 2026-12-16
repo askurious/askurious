@@ -535,6 +535,7 @@
 "interview_data": [
 ["/guide/<code>/interviews", "interview_data.index", ["GET"], {}, true, null],
 ["/guide/<code>/interviews/<int:rid>/delete", "interview_data.delete", ["POST"], {}, true, null],
+["/guide/<code>/interviews/<int:rid>/details", "interview_data.details", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/<int:rid>/end", "interview_data.finish", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/<int:rid>/form", "interview_data.save_form", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/<int:rid>/resume", "interview_data.reopen", ["POST"], {}, true, null],

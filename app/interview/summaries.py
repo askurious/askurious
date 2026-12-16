@@ -160,7 +160,7 @@ def _cell(code, rid):
     if key != "case" and key not in {str(b.id) for b in interview.guide_blocks(survey)}:
         if not transcript_coding_cases.valid_key(survey, key, any_reader=True):  # a cell per main category of an analysis
             abort(400)
-    row = interview_data_web._interview(survey, rid)
+    row = interview_data_web.interview_row(survey, rid)
     who = transcript_coding_cases.writer(survey, row, key)
     if who is None:
         abort(404)

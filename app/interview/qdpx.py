@@ -50,7 +50,7 @@ def variables(survey):
     lang = survey.default_language
     out = [("datum", "Datum", lambda r: (r.interview or {}).get("date", "")),
            ("form", "Interviewform", lambda r: interview.MODES.get((r.interview or {}).get("mode"), "")),
-           ("dauer", "Dauer in Minuten", lambda r: str(round(((r.interview or {}).get("elapsed") or 0) / 60))),
+           ("dauer", "Dauer in Minuten", lambda r: str(interview_data.minutes(interview_data.duration_seconds(r)))),
            ("von", "interviewt von", lambda r: (r.interview or {}).get("by_name", ""))]
     for item in interview_tasks.tasks(survey):  # one text variable per task (concept konzept-interview-formate, E6)
         out.append((f"task{item.id}", "Aufgabe: " + _short(interview_tasks.name(item, lang), item.code),

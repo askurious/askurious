@@ -611,7 +611,7 @@ def conduct(code):
     if current_user.is_authenticated and survey.can(current_user, "viewer"):
         survey = interview_web.survey_of(code)
         if rid and survey.can(current_user, "editor"):
-            row = interview_data_web._interview(survey, rid)
+            row = interview_data_web.interview_row(survey, rid)
     elif rid and interviewer.current(survey) is not None:
         survey, row = interviewer.row_for(code, rid)
     elif current_user.is_authenticated:

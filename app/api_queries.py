@@ -795,8 +795,9 @@ def questionnaire(survey, for_ai=False, with_files=True):
 
 
 def interviews(survey):
-    """The interviews of a guide, without anything about the persons: number, label, mode, state, dates, where the
-    transcript stands, the number of recorded parts."""
+    """The interviews of a guide, without anything about the persons: number, label, mode, state, dates, the duration
+    in minutes (corrected, else measured; the measured one beside it, API 1.24.0), where the transcript stands, the
+    number of recorded parts."""
     from app.interview import audio as interview_audio
     from app.interview import data as interview_data
 
@@ -807,7 +808,11 @@ def interviews(survey):
         m = r.interview or {}
         out.append({"id": r.id, "label": m.get("label") or str(r.id), "mode": m.get("mode") or None,
                     "source": r.source or "real", "status": r.status, "started_at": when(r.started_at),
-                    "completed_at": when(r.completed_at), "transcript": interview_data.transcript_stage(r),
+                    "completed_at": when(r.completed_at),
+                    "duration_minutes": interview_data.minutes(interview_data.duration_seconds(r)),
+                    "measured_minutes": interview_data.minutes(interview_data.measured_seconds(r)),
+                    "duration_corrected": interview_data.correction(r) is not None,
+                    "transcript": interview_data.transcript_stage(r),
                     "audio_parts": len(interview_audio.parts(r))})
     return out
 
