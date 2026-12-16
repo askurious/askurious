@@ -108,6 +108,8 @@ def install(app):
     if app.config["PROXY_COUNT"]:
         n = app.config["PROXY_COUNT"]
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=n, x_proto=n, x_host=0)
+    else:
+        _warn_unannounced_proxy(app)
 
     from app.ids import IdConverter
 
@@ -137,3 +139,18 @@ def install(app):
             request.max_content_length = paper.UPLOAD_BYTES
         elif request.endpoint == "compute.result":  # a signed estimate from the Rechenknecht (app/compute.py)
             request.max_content_length = 64 * 1024 * 1024
+
+
+def _warn_unannounced_proxy(app):
+    """Once per process a warning in the log when a request comes from this computer with X-Forwarded-For but
+    PROXY_COUNT is not set: then a proxy stands in front of the app unannounced, and the limits per sender
+    (app/limits.py) hold for nobody (security check 2026-12-16, E1)."""
+    warned = []
+
+    @app.before_request
+    def _unannounced_proxy():
+        if warned or not request.headers.get("X-Forwarded-For") or request.remote_addr not in ("127.0.0.1", "::1"):
+            return
+        warned.append(True)
+        app.logger.warning("Requests come through a proxy (X-Forwarded-For) but PROXY_COUNT is not set: the limits "
+                           "per sender do not hold. Set PROXY_COUNT to the number of proxies (one nginx: 1).")

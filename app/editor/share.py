@@ -145,13 +145,14 @@ def comment(token):
 
 @share_bp.route("/<token>/comment/<int:comment_id>/shot")
 def comment_shot(token, comment_id):
-    """The image of an own comment of this test run; images of others stay with the members of the survey."""
+    """The image of an own comment of this test run; images of others stay with the members of the survey. Only while
+    who made the link still has access, as the preview and new comments (security check 2026-12-16, E4)."""
     from itsdangerous import BadSignature
 
     from app import comments_web
 
     try:
-        survey = _shared_survey(token, check_member=False)
+        survey = _shared_survey(token)
     except BadSignature:
         abort(404)
     if survey is None or comment_id not in comments_web.mine(survey):
@@ -161,6 +162,8 @@ def comment_shot(token, comment_id):
 
 @share_bp.route("/<token>/comment/<int:comment_id>/delete", methods=["POST"])
 def comment_delete(token, comment_id):
+    """Taking back an own comment of this test run: also after who made the link lost access, so that a test person
+    can still remove what they wrote (security check 2026-12-16, E4)."""
     from itsdangerous import BadSignature
 
     from app import comments_web

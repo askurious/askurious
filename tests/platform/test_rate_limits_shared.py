@@ -228,3 +228,20 @@ def test_a_cached_allowance_cannot_hide_another_workers_hit(app):
         with db.engine.begin() as con:
             con.execute(RateHit.__table__.insert().values(kind="cross-worker", key="key", at=time.time()))
         assert not limits._take_shared("cross-worker", "key", 1, 600, count=False)
+
+
+
+def test_an_unannounced_proxy_is_named_in_the_log_once(app, caplog):
+    """Security check 2026-12-16, E1: requests from this computer with X-Forwarded-For while PROXY_COUNT is not set
+    leave the limits per sender without a sender (app/limits.py); the log says so, once per process
+    (app/factory/routing.py)."""
+    import logging
+
+    assert not app.config["PROXY_COUNT"]
+    c = app.test_client()
+    with caplog.at_level(logging.WARNING):
+        c.get("/healthz", environ_base={"REMOTE_ADDR": "127.0.0.1"})               # no proxy header: nothing to say
+        assert not any("PROXY_COUNT" in r.getMessage() for r in caplog.records)
+        for _ in range(2):
+            c.get("/healthz", environ_base={"REMOTE_ADDR": "127.0.0.1"}, headers={"X-Forwarded-For": "203.0.113.5"})
+    assert sum("PROXY_COUNT is not set" in r.getMessage() for r in caplog.records) == 1
