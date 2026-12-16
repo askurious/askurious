@@ -13,6 +13,7 @@ from config import Config, is_local_host, url_host
 from app.extensions import csrf, db, login_manager  # noqa: F401 - `from app import db` (app/errors.py)
 from app.factory import (checks, database, failures, pages, responses, routing, startup, static,
                          templating)
+from app import template_cache
 from app.factory.failures import _participant_side  # noqa: F401 - tests/platform/test_stale_data.py
 from app.factory.responses import _tile_source  # noqa: F401 - tests/platform/test_csp_sides.py
 
@@ -105,6 +106,7 @@ def create_app(config_class=Config, server=False):
     which may not take the local default of PUBLIC_BASE_URL for granted (app/factory/checks.py)."""
     app = Flask(__name__)
     app.config.from_object(config_class)
+    template_cache.setup(app)  # before anything asks for the Jinja environment
     _overlay_templates(app)
     checks.install(app, server)
     static.install(app)
