@@ -334,4 +334,4 @@ def short_results(survey: Any, trials: bool = False) -> dict[str, Any] | None:
 
 
 def _survey(code: str) -> Any:
-    return interview_data._survey(code, need="editor")  # notes and data: not for "Ansehen" (concept 5)
+    return interview_data.survey_of(code, need="editor")  # notes and data: not for "Ansehen" (concept 5)

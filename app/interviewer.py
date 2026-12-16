@@ -378,7 +378,7 @@ def row_for(code, rid, need="editor", right=None):
     access = current(survey) if need != "admin" else None
     if access is None:
         if current_user.is_authenticated:
-            survey = interview_data._survey(code, need=need)  # the refusal a researcher got before
+            survey = interview_data.survey_of(code, need=need)  # the refusal a researcher got before
             return survey, interview_data_web._interview(survey, rid)
         abort(404)
     row = db.session.get(Response, rid)
@@ -406,7 +406,7 @@ def list_url(survey, rid=None):
 def _manage(code):
     from app.interview import data as interview_data
 
-    return interview_data._survey(code, need="editor")  # decision G: "Bearbeiten" and "Admin"
+    return interview_data.survey_of(code, need="editor")  # decision G: "Bearbeiten" and "Admin"
 
 
 MAX_BATCH = 50  # accesses made at once (a seminar), Ralf 2026-10-15: "direkt x Interviewer hinzufügen"

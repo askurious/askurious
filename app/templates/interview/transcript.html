@@ -33,8 +33,8 @@
   <form method="post" action="{{ url_for('interview_transcribe.upload', code=survey.code, rid=row.id) }}" enctype="multipart/form-data" class="row-fields transcript-upload"
         {% if st.text %}data-confirm="{{ de_en('Das vorhandene Transkript ersetzen?', 'Replace the existing transcript?') }}" data-confirm-note="{{ de_en('Der bisherige Text geht verloren.', 'The previous text is lost.') }}" data-confirm-ok="{{ de_en('Ersetzen', 'Replace') }}"{% endif %}>
     {{ csrf() }}
-    <label><span class="label-title">{{ de_en("Transkript hochladen", "Upload transcript") }} <span class="hint">{{ de_en(".txt, .docx oder Untertitel .srt/.vtt (f4, MAXQDA, Whisper); Untertitel bekommen Zeitmarken #hh:mm:ss-0#", ".txt, .docx or subtitles .srt/.vtt (f4, MAXQDA, Whisper); subtitles get time marks #hh:mm:ss-0#") }}</span></span>
-      <input type="file" name="file" accept=".txt,.docx,.srt,.vtt" required></label>
+    <label><span class="label-title">{{ de_en("Transkript hochladen", "Upload transcript") }} <span class="hint">{{ de_en(".txt, .docx, .pdf mit Text oder Untertitel .srt/.vtt (f4, MAXQDA, Whisper); Untertitel bekommen Zeitmarken #hh:mm:ss-0#", ".txt, .docx, .pdf with text or subtitles .srt/.vtt (f4, MAXQDA, Whisper); subtitles get time marks #hh:mm:ss-0#") }}</span></span>
+      <input type="file" name="file" accept=".txt,.docx,.pdf,.srt,.vtt" required></label>
     <div><button class="button button-secondary">{{ icon("upload", 16) }} {{ de_en("Hochladen", "Upload") }}</button></div>
     {# a file chosen but not sent yet (transcript_upload.js, data-upload-pending): choosing alone uploads nothing (user report 2026-11-17) #}
     <p class="upload-pending" data-upload-pending role="status" hidden>{{ de_en("Die Datei ist gewählt, aber noch nicht hochgeladen. Bitte auf „Hochladen“ klicken.", "The file is chosen but not uploaded yet. Please click “Upload”.") }}</p>

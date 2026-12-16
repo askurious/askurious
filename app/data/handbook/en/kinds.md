@@ -37,6 +37,7 @@ It is created with the same assistant as a questionnaire, in four steps: **What 
 - **Develop with AI** (optional): the SPSS method of Helfferich: collect, check, sort, subsume.
 - **Interviews**: start an interview with an identifier, date, mode and consent; audio recording if allowed.
 - **Interview view**: the guide for the tablet or laptop during the conversation, with a clock, ticks per aspect and jumps between topics; without a stored interview it is a "trial without saving".
+- **Upload texts**: transcripts or other texts from an earlier project (PDF with text, Word, plain text, subtitles), up to 50 at once; each file becomes a text to code, its identifier comes from the file name. One tick per upload confirms that there is a legal basis and that the texts are pseudonymised. A scanned PDF without text is refused.
 - **Transcription** on the institute's own transcription server, never at a third party; speakers are set by hand, and the recording is deleted after the transcript has been checked.
 - **Export**: Word, and REFI-QDA (.qdpx) for MAXQDA, ATLAS.ti and NVivo.
 

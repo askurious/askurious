@@ -616,6 +616,16 @@ def measures():
             (de_en("Datenschutzseite der Plattform und je Befragung; Standardabsätze der Einwilligung je eingeschalteter "
                    "Funktion", "Privacy page of the platform and per survey; standard paragraphs of the consent per "
                    "feature switched on"), "app/templates/public/privacy.html, app/items/consent.py"),
+            (de_en("Nachweis der Rechtsgrundlage hochgeladener Texte: Wer Transkripte oder andere Texte aus einem "
+                   "früheren Projekt hochlädt („Texte hochladen“), bestätigt je Upload, dass eine Rechtsgrundlage "
+                   "vorliegt und die Texte pseudonymisiert sind; ohne die Bestätigung wird nichts übernommen. Jeder "
+                   "Text behält, wer das wann bestätigt hat. Von einer PDF-Datei wird nur der Text gelesen, die Datei "
+                   "nicht gespeichert; eine verschlüsselte Datei wird abgewiesen",
+                   "Proof of the legal basis of uploaded texts: whoever uploads transcripts or other texts from an "
+                   "earlier project (“Upload texts”) confirms with each upload that there is a legal basis and that the "
+                   "texts are pseudonymised; without the confirmation nothing is taken. Each text keeps who confirmed "
+                   "this and when. Of a PDF file only the text is read, the file is not stored; an encrypted file is "
+                   "refused"), "app/interview/texts.py, app/upload_check.py"),
             (de_en("Nachweis der Einwilligung (Art. 7 Abs. 1 DSGVO): Je Fragebogen-Fassung ist festgehalten, welche "
                    "Bestätigungen gefragt wurden, und jeder Wortlaut der Einwilligung, dem jemand zustimmen konnte, mit "
                    "dem Zeitpunkt, ab dem er galt (beim Start und bei jeder Korrektur im Feld). Der Export nennt je "

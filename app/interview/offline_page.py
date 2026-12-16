@@ -214,7 +214,7 @@ def switch(code):
     """E6 a: the guide's switch, by a researcher with "Bearbeiten" who has the feature."""
     from app.interview import data as interview_data
 
-    survey = interview_data._survey(code, need="editor")
+    survey = interview_data.survey_of(code, need="editor")
     if not interview_offline.offered(survey, None):
         abort(404)
     interview_offline._hold(survey)
@@ -231,7 +231,7 @@ def withdraw(code, pack_id):
     """A pack taken back (a lost tablet): its places not synced yet are refused from now on."""
     from app.interview import data as interview_data
 
-    survey = interview_data._survey(code, need="editor")
+    survey = interview_data.survey_of(code, need="editor")
     interview_offline._hold(survey)
     items = interview_offline.packs(survey)
     for p in items:

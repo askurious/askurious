@@ -536,7 +536,8 @@
 ["/guide/<code>/interviews/<int:rid>/resume", "interview_data.reopen", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/<int:rid>/save", "interview_data.save_view", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/deletion-code", "interview_data.delete_by_code", ["POST"], {}, true, null],
-["/guide/<code>/interviews/new", "interview_data.new", ["POST"], {}, true, null]
+["/guide/<code>/interviews/new", "interview_data.new", ["POST"], {}, true, null],
+["/guide/<code>/interviews/texts", "interview_data.add_texts", ["POST"], {}, true, null]
 ],
 "interview_offline": [
 ["/guide/<code>/offline", "interview_offline.page", ["GET"], {}, true, null],

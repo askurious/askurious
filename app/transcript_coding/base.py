@@ -190,7 +190,7 @@ def _team_survey(code):
     """The guide for a page only the team opens: "Bearbeiten"."""
     from app.interview import data as interview_data
 
-    return interview_data._survey(code, need="editor")
+    return interview_data.survey_of(code, need="editor")
 
 
 READS = ("GET", "HEAD", "OPTIONS")  # what a reader may ask for; every other request changes something

@@ -37,6 +37,7 @@ Angelegt wird er mit demselben Assistenten wie ein Fragebogen, in vier Schritten
 - **Mit KI entwickeln** (auf Wunsch): das SPSS-Verfahren nach Helfferich: sammeln, prüfen, sortieren, subsumieren.
 - **Interviews**: ein Interview mit Kennung, Datum, Form und Einwilligung beginnen; Tonaufnahme, wenn erlaubt.
 - **Interviewansicht**: der Leitfaden für Tablet oder Laptop während des Gesprächs, mit Uhr, Häkchen je Aspekt und Sprüngen zwischen Themen; ohne gespeichertes Interview ist sie eine „Probe ohne Speichern“.
+- **Texte hochladen**: Transkripte oder andere Texte aus einem früheren Projekt (PDF mit Text, Word, Text, Untertitel), bis zu 50 auf einmal; jede Datei wird ein Text zum Kodieren, die Kennung kommt aus dem Dateinamen. Ein Haken je Upload bestätigt, dass eine Rechtsgrundlage vorliegt und die Texte pseudonymisiert sind. Ein eingescanntes PDF ohne Text wird abgewiesen.
 - **Transkription** auf dem eigenen Transkriptionsserver der Einrichtung, nie bei Dritten; die Sprechenden werden von Hand zugeordnet, und die Aufnahme wird gelöscht, nachdem das Transkript geprüft ist.
 - **Export**: Word und REFI-QDA (.qdpx) für MAXQDA, ATLAS.ti und NVivo.
 

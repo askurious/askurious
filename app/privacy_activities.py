@@ -204,7 +204,11 @@ def _activities() -> list[dict[str, Any]]:
                        "Tonaufnahme (im Interview aufgenommen, auf Wunsch mit dem Ton eines geteilten Tabs oder Bildschirms der Videokonferenz, oder aus einer Videokonferenz hochgeladen; nur Ton, mit Herkunft und "
                        "Sprecher je Datei), Transkript mit Name der Person, die es als geprüft markiert, und Transkriptkopf "
                        "(Ort der Aufnahme und Angaben zur interviewten Person aus dem Kurzfragebogen, für den Export als "
-                       "Word und PDF; nur Forschende exportieren), Bestätigung, dass alle Sprechenden eingewilligt haben. Nicht anonym.",
+                       "Word und PDF; nur Forschende exportieren), Bestätigung, dass alle Sprechenden eingewilligt haben. Bei Texten aus "
+                       "einem früheren Projekt („Texte hochladen“, PDF, Word, Text oder Untertitel) nur Kennung aus dem "
+                       "Dateinamen, Dateiname, Text und die Bestätigung der hochladenden Person, dass eine "
+                       "Rechtsgrundlage vorliegt und die Texte pseudonymisiert sind (wer, wann); die Datei selbst wird "
+                       "nicht gespeichert. Nicht anonym.",
                        "Identifier, date and form, kind of consent, notes (per guide question and on the whole interview) and time marks, ticks per guide question (aspects, "
                        "questions asked, whether a specific question applied), results of tasks in the conversation (ranking, "
                        "card sorting, rating, image choice; with the time on the interview clock, with the participant screen "
@@ -213,7 +217,10 @@ def _activities() -> list[dict[str, Any]]:
                        "recording (recorded in the interview, if wished with the sound of a shared tab or screen of the video conference, or uploaded from a video conference; sound only, with origin and speaker "
                        "per file), transcript with the name of the person who marks it as checked, and transcript head "
                        "(place of recording and details of the interviewee from the short questionnaire, for the export "
-                       "as Word and PDF; only researchers export), confirmation that everyone who speaks consented. Not anonymous."),
+                       "as Word and PDF; only researchers export), confirmation that everyone who speaks consented. For texts from "
+                       "an earlier project (“Upload texts”, PDF, Word, text or subtitles) only the identifier from the "
+                       "file name, the file name, the text and the uploading person's confirmation that there is a legal "
+                       "basis and the texts are pseudonymised (who, when); the file itself is not stored. Not anonymous."),
          "recipients": de_en("Beteiligte mit Bearbeiten oder Verwalten; die Interviewenden des jeweiligen Interviews "
                              "(Interviewlink) bis zur Übergabe; Interviewlinks mit dem Recht „sieht: alle Interviews“ "
                              "zum Lesen (ohne Tonaufnahmen); die Mitglieder einer Auswertung („Interviews kodieren“) "
@@ -222,7 +229,7 @@ def _activities() -> list[dict[str, Any]]:
                              "until it is handed over; interviewer links with the right “sees: all interviews” "
                              "to read (without audio recordings); the members of an analysis (“Coding interviews”) the transcripts "
                              "they see there; the operator's transcription server when switched on."),
-         "deletion": de_en("Ab Ende des Interviews: Tonaufnahme nach eigener Frist (Voreinstellung: bis das Transkript "
+         "deletion": de_en("Ab Ende des Interviews (ein hochgeladener Text: ab dem Hochladen): Tonaufnahme nach eigener Frist (Voreinstellung: bis das Transkript "
                            "geprüft ist), übrige Angaben nach der Frist des Leitfadens (Voreinstellung 10 Jahre). Auf dem "
                            "Interviewgerät: Was den Server noch nicht erreicht hat (Tonstücke, Notizen, Antworten), bleibt im "
                            "lokalen Speicher des Browsers, bis der Server es bestätigt, auch über einen Verbindungsabbruch oder "
@@ -235,7 +242,7 @@ def _activities() -> list[dict[str, Any]]:
                            "das Gerät hält die ohne Netz geführten Interviews mit einer PIN verschlüsselt (AES-GCM, "
                            "Schlüssel aus PBKDF2, ohne Generalschlüssel) bis zur Übertragung, höchstens sieben Tage; "
                            "danach verfallen Paket und unbenutzte Plätze. Ein Löschcode gilt schon vor der Übertragung.",
-                           "From the end of the interview: recording after its own period (default: until the transcript "
+                           "From the end of the interview (an uploaded text: from the upload): recording after its own period (default: until the transcript "
                            "is checked), everything else after the guide's period (default 10 years). On the interview "
                            "device: what has not reached the server yet (audio pieces, notes, answers) stays in the browser's "
                            "local storage until the server confirms it, also across a lost connection or a closed tab; then "
