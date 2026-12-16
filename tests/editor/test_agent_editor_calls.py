@@ -29,6 +29,10 @@ REVIEWED = {
     "app.terms_web.gate": "outer request (mcp checks the terms of the token's account)",
     "app.factory.routing.install.<locals>._programme_access_without_cookies": "outer request; only for /api/v1",
     "app.api.base._guard": "blueprint api",
+    "app.factory.routing._warn_unannounced_proxy.<locals>._unannounced_proxy": "outer request; only writes a line "
+                                                                              "to the log",
+    "app.twofactor_web.org_rule": "outer request; /mcp and /api are open in it (ORG_RULE_OPEN): the token is the "
+                                  "proof, no browser that signed in",
     # depend on the endpoint: checked below for every view of EDITOR_CALL_ENDPOINTS
     "app.factory.routing.install.<locals>._small_forms_for_participants": "participants' blueprints only",
     "app.live.control._redirect_pages": "pages of a live vote, GET only",
