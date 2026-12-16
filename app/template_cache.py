@@ -12,6 +12,8 @@ import os
 
 from jinja2 import FileSystemBytecodeCache
 
+from app.template_indent import WithoutIndentation
+
 # more than the templates there are (602, 2026-12-16): Jinja's own 400 dropped and translated some again and again
 CACHE_SIZE = 1000
 
@@ -39,7 +41,9 @@ def folder(app):
 def setup(app):
     """Before the first template is asked for: Jinja keeps more templates per process, and reads the translations
     of the image where it has them."""
-    app.jinja_options = {**app.jinja_options, "cache_size": CACHE_SIZE}
+    options = dict(app.jinja_options)
+    options["extensions"] = [*options.get("extensions", ()), WithoutIndentation]  # pages without their indentation
+    app.jinja_options = {**options, "cache_size": CACHE_SIZE}
     path = folder(app)
     if path:
         app.jinja_options["bytecode_cache"] = ReadOnlyCache(path)
