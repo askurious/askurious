@@ -118,10 +118,9 @@ def rotate():
 
 
 def locked_settings():
-    """The keys of site_setting whose value is a locked secret (secrets_box): the token of the monitoring feed."""
-    from app import monitoring_feed
-
-    return (monitoring_feed.SETTING,)
+    """The keys of site_setting whose value is a locked secret (secrets_box). None since the token of the monitoring
+    feed went (2026-12-16, migration 0146 deletes its row); a new secret kept in site_setting is named here."""
+    return ()
 
 
 def _rotate_settings():

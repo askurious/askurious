@@ -475,7 +475,7 @@ def database():
     it. The password is only used for this request and is never stored or logged."""
     from flask import current_app
 
-    from app import dbmove, monitoring_feed
+    from app import dbmove
 
     if request.method == "POST" and "slack_content" in request.form:
         # what goes to Slack (app/notify.py): short unless a site admin chooses "full" (Ralf, 2026-10-21)
@@ -485,17 +485,6 @@ def database():
         db.session.commit()
         flash(de_en("Gespeichert.", "Saved."), "success")
         return redirect(url_for("admin.database") + "#slack")
-    if request.method == "POST" and request.form.get("action") in ("monitoring_make", "monitoring_remove"):
-        # the token of the monitoring feed (app/monitoring_feed.py): made, changed and removed here, by site admins only
-        if request.form["action"] == "monitoring_make":
-            monitoring_feed.make_token(current_user.id)
-            flash(de_en("Neues Token für den Monitoring-Feed erzeugt. Die Adresse steht im Block „Monitoring-Feed“.",
-                        "New token for the monitoring feed made. The address is in the block “Monitoring feed”."), "success")
-        else:
-            monitoring_feed.remove_token(current_user.id)
-            flash(de_en("Token des Monitoring-Feeds entfernt: Die Adresse gibt es nicht mehr.",
-                        "Token of the monitoring feed removed: the address no longer exists."), "success")
-        return redirect(url_for("admin.database") + "#monitoring")
     form = {k: (request.form.get(k) or "").strip() for k in admin.DB_FIELDS}
     form["port"] = form["port"] or "5432"
     checked = copied = error = None
@@ -550,8 +539,6 @@ def database():
                            backups=backups.overview(app.config.get("CONTAINER_STATS"), db.engine.url.database if on_pg else None),
                            containers=containers.overview(app.config.get("CONTAINER_STATS"),
                                                           only=containers.shown(app.config.get("CONTAINER_SERVICES"))),
-                           monitoring_url=monitoring_feed.feed_url(), status_json_url=monitoring_feed.status_json_url(),
-                           monitoring_qr=monitoring_feed.setup_qr(),
                            ip=_ip_part(),
                            mail_status=_mail_status(),
                            security=admin._operation_security(app),

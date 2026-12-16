@@ -25,6 +25,7 @@ import secrets
 from datetime import timedelta
 
 from flask import current_app
+from markupsafe import Markup
 from sqlalchemy.exc import IntegrityError
 
 from app import brand, orgs
@@ -447,11 +448,31 @@ def api_url():
     return brand.public_base() + "/api/v1"
 
 
-def setup(token, mcp):
+APP_KIND = "askurious-dashboard"
+
+
+def app_setup_text(url, token):
+    """What the QR code for the Android app "Askurious Dashboard" carries when a token of the program access with
+    "Monitoring lesen" is made (Konto › Verbindungen): the address of /api/v1/monitoring and the token, which the app
+    sends in the header. {"askurious": "askurious-dashboard", "v": 2, "url": ..., "token": "askpt_..."} (Ralf
+    2026-12-16: the monitoring goes through the personal tokens, the feed under Administration › Server goes)."""
+    return json.dumps({"askurious": APP_KIND, "v": 2, "url": url, "token": token}, separators=(",", ":"))
+
+
+def app_setup_qr(url, token):
+    """That QR code as inline SVG."""
+    import segno
+
+    return Markup(segno.make(app_setup_text(url, token), error="m").svg_inline(scale=5, border=2, dark="#1c1c1a",
+                                                                                omitsize=True))
+
+
+def setup(token, mcp, monitoring=False):
     """What a program needs besides the token, for the notice of a token just made (Ralf, 2026-12-14: "nicht nur den
     token, sondern auch die url"): the addresses, the header and copyable templates with the token in them. The
     token itself shows only in its field; header and templates only shortened or only to copy. mcp: the token has a
-    scope of the MCP tools (for_mcp); without one the MCP rows are left out."""
+    scope of the MCP tools (for_mcp); without one the MCP rows are left out. monitoring: the token has
+    "Monitoring lesen"; then the QR code that sets up the Android app "Askurious Dashboard" with one scan."""
     header = f"Authorization: Bearer {token}"
     out = {"api": api_url(), "header": header, "header_shown": f"Authorization: Bearer {token[:12]}…",
            "curl": f'curl -H "{header}" {api_url()}/surveys'}
@@ -460,6 +481,8 @@ def setup(token, mcp):
         out["mcp_json"] = json.dumps({"mcpServers": {"askurious": {
             "type": "http", "url": endpoint_url(), "headers": {"Authorization": f"Bearer {token}"}}}}, indent=2)
         out["command"] = setup_command(token)
+    if monitoring:
+        out["monitoring_qr"] = app_setup_qr(api_url() + "/monitoring", token)
     return out
 
 

@@ -73,8 +73,6 @@ BLUEPRINT_SIDES = {
     "ai_chat": RESEARCHER,
     # linking surveys as waves of a study (app/waves.py), for researchers
     "waves": RESEARCHER,
-    # the monitoring feed (app/monitoring_feed.py), by token, on the researchers' address
-    "monitoring_feed": RESEARCHER,
     # categorising open answers (app/coding.py), for researchers
     "coding": RESEARCHER,
     # paper questionnaires (app/paper.py), for researchers

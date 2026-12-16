@@ -49,7 +49,8 @@ def create():
     from app.accounts import connections_page
 
     return connections_page(new_api_token={"value": token, "name": row.name, "expires_at": row.expires_at,
-                                           "agent": api_tokens.for_mcp(row)})
+                                           "agent": api_tokens.for_mcp(row),
+                                           "monitoring": api_tokens.MONITORING_SCOPE in row.scopes})
 
 
 @bp.route("/<int:token_id>/revoke", methods=["POST"])

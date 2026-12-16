@@ -264,7 +264,6 @@ def install(app):
     _blueprint(app, "boards", "app.boards")
     _blueprint(app, "board_share", "app.boards", "share_bp")
 
-    _blueprint(app, "monitoring_feed", "app.monitoring_feed_page")  # counts of the last seven days for the operators' monitoring, by token
     _blueprint(app, "translations", "app.translations_page")
 
     _blueprint(app, "media", "app.media_page")  # /media: the files of a survey (app/media.py stores them)

@@ -252,8 +252,8 @@ class Config:
     PARTICIPANT_HANDOVER_UNTIL = os.environ.get("PARTICIPANT_HANDOVER_UNTIL", "").strip()
     # the status page of this installation (deploy/docker: https://status.askurious.de), linked in the footer; empty: no link
     STATUS_URL = os.environ.get("STATUS_URL", "").strip()
-    # the same status page from inside (deploy/docker: http://status:8070), for the picture of the monitoring feed
-    # (app/monitoring_feed.py); empty: STATUS_URL
+    # the same status page from inside (deploy/docker: http://status:8070), for the state of the services in
+    # /api/v1/monitoring (app/monitoring_feed.py); empty: STATUS_URL
     STATUS_INTERNAL_URL = os.environ.get("STATUS_INTERNAL_URL", "").strip()
     # the load of the containers, written each minute by deploy/docker/container-stats.sh (Administration > Server,
     # app/containers.py); empty: the section shows only the load of this machine
@@ -382,8 +382,7 @@ class Config:
     TRANSCRIBE_PATH = _transcribe("TRANSCRIBE_PATH", "/v1/audio/transcriptions")
     TRANSCRIBE_TIMEOUT = int(_transcribe("TRANSCRIBE_TIMEOUT", "3600"))
     # the token of the status page's JSON (/status/<token>.json, app/status_node.py), at least 24 characters, else that
-    # address does not exist; the administration shows the link (app/monitoring_feed.py). The token of the monitoring
-    # feed itself is made under Administration > Server, not here.
+    # address does not exist; the platform asks it from inside for /api/v1/monitoring (app/monitoring_feed.py).
     STATUS_JSON_TOKEN = os.environ.get("STATUS_JSON_TOKEN", "").strip()
     # Opt-in durable job protocol of deploy/docker/transcribe; other (OpenAI-compatible) servers keep their interface.
     TRANSCRIBE_JOBS = _transcribe_bool("TRANSCRIBE_JOBS", False)

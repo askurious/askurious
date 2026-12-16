@@ -709,9 +709,6 @@
   "B905": 1,
   "SLF001": 3
  },
- "app/monitoring_feed_page.py": {
-  "SLF001": 1
- },
  "app/offline_answers.py": {
   "SLF001": 1
  },

@@ -46,6 +46,11 @@
         <button type="button" class="button button-secondary" data-copy="#new-api-command">{{ icon("copy", 16) }} {{ de_en("Befehl für Claude Code", "Command for Claude Code") }}</button>{% endif %}
         <textarea id="new-api-curl" class="visually-hidden" readonly tabindex="-1" aria-hidden="true">{{ su.curl }}</textarea>
         <button type="button" class="button button-secondary" data-copy="#new-api-curl">{{ icon("copy", 16) }} {{ de_en("Abruf mit curl", "Request with curl") }}</button></dd>
+      {% if su.monitoring_qr %}
+      <dt>{{ de_en("Android-App „Askurious Dashboard“", "Android app “Askurious Dashboard”") }}</dt>
+      <dd><div class="token-qr">{{ su.monitoring_qr }}</div>
+        <small>{{ de_en("Mit der App scannen, dann ist sie eingerichtet. Der Code enthält das Token: nicht weitergeben.", "Scan it with the app to set it up. The code contains the token: do not pass it on.") }}</small></dd>
+      {% endif %}
     </dl>
     <p class="small">{{ de_en("Nur jetzt sichtbar. Als Umgebungsvariable ASKURIOUS_TOKEN ablegen, nicht im Skript.", "Visible only now. Keep it as the environment variable ASKURIOUS_TOKEN, not in the script.") }}</p>
   </div></div>
