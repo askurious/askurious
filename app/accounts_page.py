@@ -3,7 +3,7 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, logout_user
 
-from app import accounts, accounts_web, audit, autosave, twofactor_web
+from app import accounts, accounts_web, audit, autosave, orgs, twofactor_web
 from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
@@ -76,6 +76,7 @@ def index():
                            passkey_name_length=passkeys.NAME_LENGTH,
                            # Voluntary setup for everyone; ORCID admins remain exempt from an extra code.
                            totp_on=True, backup_left=twofactor.backup_left(current_user),
+                           totp_org=orgs.factor_required(current_user),
                            sessions=sessions.active(current_user), this_sid=sessions.current_sid(),
                            session_label=sessions.shown_label,
                            minutes=accounts.FRESH_SECONDS // 60, min_length=passwords.MIN_LENGTH, orcid_fresh=accounts_web.orcid_fresh,

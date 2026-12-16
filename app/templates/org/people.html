@@ -202,6 +202,16 @@
   </form>
   <p class="muted small">{{ de_en("Eingeschaltet gilt der Bereich „Antworten und Interviews an KI weitergeben“ für diese Konten nicht; alle anderen Bereiche bleiben.", "Switched on, the scope “pass answers and interviews to AI” does not hold for these accounts; all other scopes stay.") }}</p>
 </section>
+<section class="panel" id="zweiter-faktor">
+  <h2>{{ de_en("Zweiter Faktor", "Second factor") }}</h2>
+  <form method="post" action="{{ url_for('org.factor_choice', org_id=org.id) }}" class="stack" data-autosave-form>
+    {{ csrf() }}
+    <label class="check"><input type="checkbox" name="required" value="1"{{ " checked" if org.factor_required }}> {{ de_en("Für alle Konten dieser Organisation einen zweiten Faktor verlangen", "Ask every account of this organisation for a second factor") }}</label>
+    {{ autosave_bar(small=true) }}
+  </form>
+  <p class="muted small">{{ de_en("Eingeschaltet reicht ein Passwort allein nicht mehr zur Anmeldung: Es braucht zusätzlich einen Code aus einer Authenticator-App. Die Anmeldung mit ORCID oder einem Passkey bleibt ohne Code. Wer schon angemeldet ist, richtet den zweiten Faktor beim nächsten Seitenaufruf ein, und niemand kann ihn ausschalten. Gilt für die Konten, deren Heimatorganisation diese ist.", "Switched on, a password alone no longer signs in: it also takes a code from an authenticator app. Signing in with ORCID or a passkey needs no code. Whoever is signed in sets up the second factor on the next page, and nobody can switch it off. Holds for the accounts whose home organisation this is.") }}</p>
+  {% if without_factor %}<p class="muted small">{{ de_en_n(without_factor, ("{n} Konto meldet sich mit Passwort an und hat noch keinen zweiten Faktor. Eingeschaltet meldet es sich einmal mit ORCID, einem Passkey oder einem Einmal-Link an und richtet ihn ein.", "{n} Konten melden sich mit Passwort an und haben noch keinen zweiten Faktor. Eingeschaltet melden sie sich einmal mit ORCID, einem Passkey oder einem Einmal-Link an und richten ihn ein."), ("{n} account signs in with a password and has no second factor yet. Switched on, it signs in once with ORCID, a passkey or a one-time link and sets one up.", "{n} accounts sign in with a password and have no second factor yet. Switched on, they sign in once with ORCID, a passkey or a one-time link and set one up.")) }}</p>{% endif %}
+</section>
 <section class="panel" id="von-aussen">
   <h2>{{ de_en("Personen von außen", "People from outside") }}</h2>
   {% set floor = platform_scope(org) %}{% set now_scope = scope_of(org) %}

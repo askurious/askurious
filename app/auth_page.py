@@ -8,7 +8,7 @@ import requests
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, logout_user
 
-from app import auth, brand, lang, signin
+from app import auth, brand, lang, orgs, signin
 from app.extensions import db
 from app.lang import de_en
 from app.links import local_path
@@ -74,6 +74,14 @@ def sign_in():
             # the password is right; signed in only after the code (Ralf 2026-10-09)
             session["pw2fa"] = {"user": user.id, "at": time.time(), "next": nxt, "v": auth._sign_in_version(user.id)}
             return redirect(url_for("auth.sign_in_code"))
+        elif orgs.factor_required(user):
+            # the organisation asks for a second factor and none is set up: a password alone never sets it up either
+            flash(de_en("Ihre Organisation verlangt zum Passwort einen Code aus einer Authenticator-App. Bitte einmal mit "
+                        "ORCID, einem Passkey oder einem Einmal-Link der Admins Ihrer Organisation anmelden und unter "
+                        "„Konto › Profil und Anmeldung“ den zweiten Faktor einrichten.",
+                        "Your organisation asks for a code from an authenticator app besides the password. Please sign in "
+                        "once with ORCID, a passkey or a one-time link from the admins of your organisation and set up "
+                        "the second factor under “Account › Profile and sign-in”."), "error")
         else:
             auth._signed_in(user)
             return redirect(nxt or url_for("dashboard.index"))

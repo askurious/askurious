@@ -104,7 +104,8 @@ def people(org_id):
                            active="people", page=listing, chosen=chosen, kinds_only=kinds_only, period=period,
                            requests=org_admin.reset_requests(org, current_user),
                            link_way=link_way,
-                           cap=kind_access.org_cap(org), group_options=[(x.id, x.name) for x in groups_here])
+                           cap=kind_access.org_cap(org), group_options=[(x.id, x.name) for x in groups_here],
+                           without_factor=orgs.factor_missing(org))
 
 
 @bp.route("/<int:org_id>/people", methods=["POST"])
@@ -354,6 +355,24 @@ def api_choice(org_id):
     api_tokens.set_org_off(org, request.form.get("off") == "1")
     db.session.commit()
     org_admin._log("organisation_api", target=f"org {org.id}", off=org.api_off)
+    flash(de_en("Gespeichert.", "Saved."), "success")
+    return back
+
+
+@bp.route("/<int:org_id>/people/second-factor", methods=["POST"])
+@autosave.aware
+def factor_choice(org_id):
+    """Whether every account at home in this organisation needs a second factor (orgs.factor_required, Ralf
+    2026-12-16; off by default): a password alone no longer signs in, and the factor cannot be switched off."""
+    org = g.org
+    back = redirect(url_for("org.people", org_id=org.id, _anchor="zweiter-faktor"))
+    again = _fresh("org.people", org_id=org.id)
+    if again:
+        return again
+    org_admin.set_factor_required(org, request.form.get("required") == "1")
+    db.session.commit()
+    security_log.event("organisation_second_factor", by=current_user.id, target=f"org {org.id}",
+                       required=org.factor_required)
     flash(de_en("Gespeichert.", "Saved."), "success")
     return back
 

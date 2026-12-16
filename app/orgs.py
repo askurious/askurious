@@ -28,6 +28,7 @@ from app.models import (
     ResearchProject,
     Survey,
     User,
+    UserLogin,
     WorkGroup,
     WorkGroupMember,
     utcnow,
@@ -209,6 +210,27 @@ def home_id_of(user_id):
 
 def home_id(user):
     return home_id_of(_uid(user))
+
+
+def factor_required(user):
+    """Whether the admins of the person's home organisation ask every account at home there for a second factor
+    (Organisation.factor_required, Ralf 2026-12-16; off by default). Then a password alone no longer signs in
+    (auth.sign_in), a browser signed in without a code or passkey sets a factor up first (twofactor_web.org_rule),
+    and the factor cannot be switched off. An ORCID sign-in is enough, as for the organisation's admins (org_gate)."""
+    org_id = home_id(user)
+    return bool(org_id and db.session.scalar(db.select(Organisation.factor_required).where(Organisation.id == org_id)))
+
+
+def factor_missing(org):
+    """How many accounts at home in `org` sign in with a password and have no second factor set up: with
+    Organisation.factor_required they sign in with ORCID, a passkey or a one-time link and set one up."""
+    homes = db.select(OrganisationMember.user_id).where(OrganisationMember.is_home.is_(True),
+                                                        OrganisationMember.user_id.is_not(None))
+    here = UserLogin.user_id.in_(homes.where(OrganisationMember.org_id == org.id))
+    if org.id == default_id():  # "main" is also the home of every account without a home row (home_id_of)
+        here = db.or_(here, UserLogin.user_id.not_in(homes))
+    return db.session.scalar(db.select(db.func.count()).select_from(UserLogin).where(
+        here, UserLogin.password_hash.is_not(None), UserLogin.totp_box.is_(None))) or 0
 
 
 def ids_of_user_id(user_id):
