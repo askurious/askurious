@@ -5,14 +5,15 @@ requirements.txt pins only the packages the app imports itself; what they pull i
 current when vendor.zip was built. The lock fixes all of them, and `pip install --require-hashes` refuses a file
 whose content differs from the one locked here.
 
-The servers are Linux (manylinux, x86_64) with CPython 3.12 (the Docker image); the Plesk servers with 3.11 are gone,
-and numpy 2.5 needs 3.12 or later. requirements-postgres.txt (psycopg) is part of it: on a server with SQLite it is
+The servers are Linux (manylinux, x86_64) with CPython 3.14 (the Docker image); the lock also holds the wheels for
+3.12, so an image of an older commit and the test venvs still on 3.12 install the same versions. The Plesk servers with
+3.11 are gone, and numpy 2.5 needs 3.12 or later. requirements-postgres.txt (psycopg) is part of it: on a server with SQLite it is
 installed and never imported.
 
     python tools/lock_requirements.py            # writes requirements.lock next to requirements.txt (and the next)
     python tools/lock_requirements.py docker     # only deploy/docker/requirements-docker.lock
 
-The Docker image (deploy/docker/Dockerfile, CPython 3.12) also installs gunicorn and its packaging; they are locked
+The Docker image (deploy/docker/Dockerfile, CPython 3.14) also installs gunicorn and its packaging; they are locked
 the same way in deploy/docker/requirements-docker.lock from requirements-docker.txt (code audit 2026-10-08, B11).
     python tools/check_vulnerabilities.py        # asks OSV about every locked version (also done by deploy/docker/deploy-docker.sh)
 
@@ -25,11 +26,11 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PYTHONS = ("3.12",)
+PYTHONS = ("3.12", "3.14")
 PLATFORMS = ("manylinux2014_x86_64", "manylinux_2_17_x86_64", "manylinux_2_28_x86_64")
 SOURCES = ("requirements.txt", "requirements-postgres.txt")
 DOCKER = ("deploy/docker/requirements-docker.txt",)
-DOCKER_PYTHONS = ("3.12",)
+DOCKER_PYTHONS = ("3.14",)
 
 
 def resolve(python, sources=SOURCES):

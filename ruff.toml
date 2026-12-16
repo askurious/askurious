@@ -1,6 +1,6 @@
 # ruff: the fixed lint gate (tests/platform/test_ruff.py, rest list tests/ruff_rest.json)
 line-length = 120
-target-version = "py312"
+target-version = "py314"
 extend-exclude = ["migrations/versions"]
 
 [lint]
