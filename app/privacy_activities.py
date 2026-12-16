@@ -565,12 +565,14 @@ def _activities() -> list[dict[str, Any]]:
          "purpose": de_en("Forschende laden mit einem persönlichen Token per Skript oder Programm, was sie auch von Hand "
                           "herunterladen dürften: Befragungen, Fragebögen, Datensätze, Ergebnisse, Metadaten, Interviews, "
                           "Transkripte, Kodierungen und Tonaufnahmen, und mit den schreibenden Bereichen, was sie auch "
-                          "von Hand dürften: Entwürfe anlegen und bearbeiten, Transkripte und Tonaufnahmen hochladen "
+                          "von Hand dürften: Entwürfe anlegen und bearbeiten, Transkripte, Texte aus früheren Projekten "
+                          "(mit Bestätigung der Rechtsgrundlage) und Tonaufnahmen hochladen, Auswertungen anlegen "
                           "(app/api/, app/api_tokens.py). Dieselben Bereiche gelten für die Agenten-Schnittstelle.",
                           "Researchers load with a personal token by script or program what they could also download by "
                           "hand: surveys, questionnaires, data sets, results, metadata, interviews, transcripts, codings "
                           "and audio recordings, and with the writing scopes what they could also do by hand: create and "
-                          "edit drafts, upload transcripts and audio recordings (app/api/, app/api_tokens.py). The same "
+                          "edit drafts, upload transcripts, texts from earlier projects (with the legal basis "
+                          "confirmed) and audio recordings, create analyses (app/api/, app/api_tokens.py). The same "
                           "scopes hold for the agent interface."),
          "subjects": de_en("Forschende; Teilnehmende und Interviewte (deren Antworten, Transkripte und Aufnahmen)",
                            "Researchers; participants and interviewees (their answers, transcripts and recordings)"),
