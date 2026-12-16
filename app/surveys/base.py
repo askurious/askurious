@@ -10,6 +10,7 @@ from app.extensions import db
 from app.lang import de_en
 from app.links_web import same_site_path
 from app.models import Contact, Survey, SurveyMember, utcnow
+from app.surveys.viewer_pages import VIEW_GET_ENDPOINTS  # what "Ansehen" may open (E2)
 
 bp = Blueprint("surveys", __name__, url_prefix="/surveys")
 
@@ -267,7 +268,7 @@ def apply_image_style(survey, form):
     }
 
 
-# Roles: reading needs "viewer"; changes to the questionnaire (editor, flow, images, test data) and the fieldwork
+# Roles: reading needs "viewer" (the pages of VIEW_GET_ENDPOINTS); changes to the questionnaire (editor, flow, images, test data) and the fieldwork
 # (start, pause, resume, close, a new questionnaire version; Ralf, 2026-10-06) need "editor"; everything else
 # (settings, archiving, members, publishing, contact data, deleting) needs "admin".
 EDIT_ENDPOINTS = {"surveys.start", "surveys.plan_start", "surveys.cancel_start", "surveys.close", "surveys.new_run", "surveys.reopen", "surveys.make_dummy", "surveys.delete_dummy", "surveys.update_test_runs", "surveys.update_image_style", "surveys.results_hb", "surveys.quality", "surveys.update_pool", "surveys.results_sem_layout",
@@ -302,7 +303,9 @@ def required_role():
     if (ep in DATA_GET_ENDPOINTS or (ep == "surveys.export_csv" and args.get("kind") == "data")
             or (ep == "surveys.snapshot_file" and _snapshot_data(args.get("fname")))):
         return "editor"
-    if request.method in ("GET", "HEAD") or ep in VIEW_POST_ENDPOINTS:
+    if request.method in ("GET", "HEAD"):
+        return "viewer" if ep in VIEW_GET_ENDPOINTS else "editor"
+    if ep in VIEW_POST_ENDPOINTS:
         return "viewer"
     if ep.startswith(("editor.", "flow_page.")) or ep in EDIT_ENDPOINTS:
         return "editor"

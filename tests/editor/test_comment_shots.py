@@ -197,3 +197,29 @@ def test_preview_pages_may_take_a_picture_of_themselves(app, client, survey):
     client.post("/surveys/1/start", data={"use_end": "1", "field_end": "2031-01-01"})
     real = app.test_client().get(f"/s/{_uid(app)}", follow_redirects=True)
     assert "display-capture=()" in real.headers["Permissions-Policy"]
+
+
+def test_images_over_a_link_end_with_the_access_of_its_maker(app, client, survey):
+    """Security check 2026-12-16, E4: the image of an own comment shows over the link only while who made the link
+    still has access, as the preview itself; taking back the own comment still goes."""
+    from app.models import SurveyMember, User
+    from tests.conftest import allow
+
+    colleague = "0000-0002-1825-0097"
+    _setup(client)
+    allow(app, colleague, keep=True)
+    other = app.test_client()
+    other.get(f"/auth/dev-login?orcid={colleague}&name=Kollegin")
+    other.post("/terms/", data={"accept": "1"})
+    client.post("/surveys/1/members", data={"orcid": colleague, "name": "Kollegin", "role": "editor"})
+    path = _phone_path(other)                                                   # the colleague's link
+    phone = app.test_client()
+    phone.get(path + "?page=2", follow_redirects=True)
+    mine = _send(phone, path + "/comment", image=_png()).json
+    assert phone.get(f"{path}/comment/{mine['id']}/shot").status_code == 200
+    with app.app_context():
+        uid = db.session.scalar(db.select(User.id).filter_by(orcid=colleague))
+        db.session.delete(db.session.scalar(db.select(SurveyMember).filter_by(survey_id=1, user_id=uid)))
+        db.session.commit()
+    assert phone.get(f"{path}/comment/{mine['id']}/shot").status_code == 404
+    assert phone.post(f"{path}/comment/{mine['id']}/delete").status_code == 200
