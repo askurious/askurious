@@ -9,6 +9,8 @@
   <input name="name" maxlength="120" required value="{{ de_en('Auswertung 1', 'Analysis 1') }}"></label>
 <fieldset class="bare stack"><legend>{{ de_en("Kategoriensystem", "Category system") }}</legend>
   <label class="check"><input type="radio" name="start" value="empty" checked> {{ de_en("Leer beginnen", "Start empty") }} <span class="hint">{{ de_en("Kategorien am Material entwickeln", "develop categories from the material") }}</span></label>
+  <label class="check"><input type="radio" name="start" value="qdc"> {{ de_en("Kategoriensystem aus einer Datei übernehmen", "Take a category system from a file") }} <span class="hint">{{ de_en("REFI-QDA (.qdc), etwa aus MAXQDA, ATLAS.ti oder NVivo", "REFI-QDA (.qdc), e.g. from MAXQDA, ATLAS.ti or NVivo") }}</span></label>
+  <label>{{ de_en("Datei", "File") }} <input type="file" name="qdc" accept=".qdc,.xml"></label>
   {% if copy_sources %}
   <label class="check"><input type="radio" name="start" value="copy"> {{ de_en("Kategoriensystem einer anderen Auswertung übernehmen", "Take the category system of another analysis") }}</label>
   <label>{{ de_en("Auswertung", "Analysis") }}

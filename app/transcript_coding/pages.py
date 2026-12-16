@@ -10,6 +10,7 @@ from app.extensions import db
 from app.lang import de_en, de_en_n
 from app.models import CodingCategory, CodingEvent, CodingMember, CodingMemo, CodingProject
 from app.transcript_coding import base as transcript_coding
+from app.transcript_coding import qdc_import as transcript_coding_qdc
 
 bp = Blueprint("transcript_coding", __name__, url_prefix="/guide")
 
@@ -105,6 +106,7 @@ def index(code):
     from app.interview import base as interview
 
     return render_template("transcript_coding/index.html", survey=survey, projects=rows, counts=counts,
+                           texts_only=interview.texts_only(survey),
                            blocks=interview.guide_blocks(survey), n_interviews=len(transcript_coding.interviews_all(survey)))
 
 
@@ -117,8 +119,13 @@ def new(code):
     if blocks is not None and not blocks:
         flash(de_en("Bitte mindestens einen Themenblock wählen.", "Please choose at least one topic block."), "error")
         return redirect(url_for("transcript_coding.index", code=survey.code))
-    project, problem = transcript_coding.create_project(survey, request.form.get("name"), request.form.get("question"), start, blocks,
-                                      request.form.get("copy_of", type=int), current_user)
+    if start == "qdc":  # the category system of a REFI-QDA codebook (.qdc) from another program
+        file = request.files.get("qdc")
+        project, problem = transcript_coding_qdc.create_from(survey, request.form.get("name"), request.form.get("question"),
+                                                            file.read() if file else b"", current_user)
+    else:
+        project, problem = transcript_coding.create_project(survey, request.form.get("name"), request.form.get("question"),
+                                                            start, blocks, request.form.get("copy_of", type=int), current_user)
     if problem:
         db.session.rollback()
         flash(problem, "error")

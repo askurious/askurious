@@ -23,6 +23,7 @@ from app.interview import transcribe as interview_transcribe
 from app.lang import de_en
 from app.models import CodingProject, Survey, SurveyMember, utcnow
 from app.transcript_coding import base as transcript_coding
+from app.transcript_coding import qdc_import as transcript_coding_qdc
 
 MAX_FILES = 50
 LABEL_MAX = 20
@@ -96,7 +97,7 @@ def analyses(survey):
     return transcript_coding.projects(survey)
 
 
-def save_step(survey, key, form, user):
+def save_step(survey, key, form, user, files=None):
     """"material" saves what the texts are (and the target group); "kategorien" makes the first analysis, only with
     "Weiter" (not while the page saves by itself); "texte" saves nothing here (the files go to add). Returns an error
     or None. The caller commits."""
@@ -104,7 +105,7 @@ def save_step(survey, key, form, user):
         interview.set_material(survey, form)
         study_plan.apply_who(survey, form)  # population and country for the research plan and data archives
     elif key == "kategorien" and form.get("wizard") == "next":
-        return first_analysis(survey, form, user)
+        return first_analysis(survey, form, user, files)
     return None
 
 
@@ -119,12 +120,17 @@ def copy_sources(user):
     return [(p.id, f"{s.title} › {p.name}") for p, s in rows if s.can(user, "editor")]
 
 
-def first_analysis(survey, form, user):
+def first_analysis(survey, form, user, files=None):
     """The step "Kategorien": the first analysis of the guide, empty or with a copy of the category system of another
     analysis the person may edit (copy_sources). Nothing when the guide has one already. Returns an error or None.
     The caller commits."""
     if transcript_coding.projects(survey):
         return None
+    if form.get("start") == "qdc":  # a REFI-QDA codebook from another program
+        file = (files or {}).get("qdc")
+        _project, problem = transcript_coding_qdc.create_from(survey, form.get("name", ""), survey.research_question or "",
+                                                             file.read() if file else b"", user)
+        return problem
     source = None
     if form.get("start") == "copy":
         wanted = form.get("copy_of", type=int)

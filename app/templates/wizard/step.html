@@ -32,7 +32,7 @@
   {% endif %}
 
   <form method="post" action="{{ url_for('wizard.new') if not survey else url_for('wizard.step', survey_id=survey.id, key=key) }}"
-        class="stack" {% if key == "gestaltung" %}data-style-form{% endif %}{% if survey and key not in ("fertig", "texte", "kategorien") %} data-autosave-form{% endif %}>
+        class="stack" {% if key == "kategorien" %}enctype="multipart/form-data" {% endif %}{% if key == "gestaltung" %}data-style-form{% endif %}{% if survey and key not in ("fertig", "texte", "kategorien") %} data-autosave-form{% endif %}>
     {{ csrf() }}
     {% if key == "projekt" %}
       {# what it is about: title, description, research question, aims, keywords, languages (Ralf 2026-10-27) #}
