@@ -3149,13 +3149,15 @@ document.addEventListener("click", function (e) {
     while ((m = pattern.exec(text))) {
       var id = byKey[plain(m[1]) + m[2]];
       if (!id) continue;
+      var cited = m[0];
+      if (cited.indexOf(" (") > 0 && text.charAt(m.index + cited.length) === ")") cited += ")";  // "Witzel (2000)" whole
       frag.appendChild(document.createTextNode(text.slice(at, m.index)));
       var a = document.createElement("a");
       a.className = "cite";
       a.href = "#" + id;
-      a.textContent = m[0];
+      a.textContent = cited;
       frag.appendChild(a);
-      at = m.index + m[0].length;
+      at = m.index + cited.length;
       linked = true;
     }
     if (!linked) return;
