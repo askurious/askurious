@@ -203,5 +203,6 @@ yarl==1.25.1  Apache-2.0
 
 Nur beim Bauen der Images / only when building the images
 ---------------------------------------------------------
+brotli==1.2.1  MIT
 rcssmin==1.3.0  Apache-2.0
 rjsmin==1.3.0  Apache-2.0

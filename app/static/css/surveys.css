@@ -1,3 +1,25 @@
+/* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
+   Regeln dieser Datei, wie zuvor in app.css. */
+.mfacts-list dt { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .tr-row.is-ai-working textarea { animation: none; background: var(--ai-soft); }
+}
+.coding-proposals li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.coding-defs dt { font-weight: 600; margin-top: 8px; }
+.paper-review .row label.check { white-space: nowrap; }
+.xp-field > legend, .xp-sub > legend { padding: 0; margin-bottom: 4px; font-weight: 600; font-size: 0.95rem; }
+.xp-sep select { width: auto; min-width: 220px; font-weight: 400; }
+@media (max-width: 900px) {
+  .xp-count .button { margin-left: 0; }
+}
+/* export page: how the survey material shows the conditions, above its download (surveys/data.html) */
+.xp-material { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin: 0; }
+.xp-material fieldset { border: 0; margin: 0; padding: 0; }
+.xp-material legend { padding: 0; font-size: 0.85rem; font-weight: 600; }
+.xp-material label.check { display: block; font-size: 0.85rem; }
+.xp-material > label.check { align-self: flex-start; }
+.xp-material .button { min-height: 32px; padding: 4px 10px; font-size: 0.85rem; gap: 5px; }
+
 .dummy-n { display: inline-flex; align-items: center; gap: 8px; flex: none; font-weight: 400; }  /* „[50] simulierte Personen“ (W23) */
 .style-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .style-frame-custom { display: grid; place-items: center; font-size: 2rem; color: var(--subtle); }

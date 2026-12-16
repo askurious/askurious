@@ -37,3 +37,6 @@ dist/
 
 # ESLint of tests/ui/test_eslint.py, installed by npm ci from tools/eslint/package-lock.json
 tools/eslint/node_modules/
+
+# the translated templates of a local run of app/template_cache.py (the image builds its own)
+template_cache/

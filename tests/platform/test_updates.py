@@ -56,6 +56,7 @@ def repo(tmp_path):
                  "tests/privacy/storage_guard_probe.py", ".dockerignore", "wsgi.py", "log.md", "LICENSE",
                  "LICENSE.de.txt", "NOTICE", "requirements.lock", "requirements-postgres.txt",
                  "tools/check_vulnerabilities.py", "tools/vendor_versions.txt", "tools/build_static.py",
+                 "tools/translate_templates.py",
                  "tools/fetch_pdf_fonts.py", "tools/storage_backup_lock.py", "tools/image_digests.py",
                  "tests/platform/test_x.py"):
         _write(str(r / path), "# stand-in\n")

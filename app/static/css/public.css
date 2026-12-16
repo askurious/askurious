@@ -1,3 +1,41 @@
+/* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
+   Regeln dieser Datei, wie zuvor in app.css. */
+.landing-page h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 0 0 16px; }
+@media (max-width: 600px) {
+  .blog-teaser.has-cover .blog-teaser-image { order: 2; }  /* below its own title, not above the next one's */
+  .blog-neighbours { grid-template-columns: minmax(0, 1fr); }
+}
+:root[data-site="polltergeist"] .landing-page h1, :root[data-site="polltergeist"] .landing-page h2 { letter-spacing: -0.015em; }
+.pg-hero, .pg-outro { --focus-outline: 2px solid #5fe0bf; }
+.pg-hero .button.button-secondary:hover { background: rgba(232, 239, 237, 0.08); }
+.landing-page h1.pg-wordmark { font-weight: 400; font-size: clamp(2.8rem, 6vw, 4.4rem); letter-spacing: -0.02em; margin: 0 0 14px; color: #f2f7f5; }
+@media (prefers-reduced-motion: no-preference) {
+  .pg-ghost-hero { animation: pg-bob 4.6s ease-in-out infinite; }
+  .pg-ghost-outro .pg-ghost-hand, .pg-ghost-hero .pg-ghost-hand { transform-box: fill-box; transform-origin: 0% 100%; animation: pg-wave 5.5s ease-in-out infinite; }
+}
+.pg-hero .shots { margin: 0; max-width: none; }
+.pg-hero .shot img { border-radius: 12px; border: 1px solid rgba(232, 239, 237, 0.14);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 60px rgba(95, 224, 191, 0.08); }
+.pg-hero .shot figcaption { color: #c9d6d2; }
+:root[data-site="polltergeist"] .landing-page h2::after { content: ""; display: block; width: 44px; height: 3px; margin-top: 10px;
+  border-radius: 2px; background: var(--pg-strong, var(--accent)); }
+:root[data-site="polltergeist"] .landing-kind-grid .card-live { order: -1; }
+:root[data-site="polltergeist"] .landing-kind-grid .card { border-radius: 14px; transition: transform 0.15s, box-shadow 0.15s; }
+:root[data-site="polltergeist"] .landing-kind-grid .card:hover { transform: translateY(-2px); }
+:root[data-site="polltergeist"] .landing-feature-grid { gap: 16px; }
+:root[data-site="polltergeist"] .landing-feature-grid > div { padding: 20px 22px 16px; border-radius: 14px; background: var(--surface);
+  border: 1px solid var(--border); }
+:root[data-site="polltergeist"] .landing-feature-grid h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.landing-page .pg-outro h2 { margin: 0 0 6px; color: #f2f7f5; }
+.landing-page .pg-outro h2::after, .landing-page .landing-references h2::after { display: none; }
+.pg-outro p { margin: 0; color: #c9d6d2; }
+:root[data-theme="dark"] .pg-outro { border: 1px solid rgba(95, 224, 191, 0.12); }
+.feature-groups { columns: 2 340px; column-gap: 16px; }
+.feature-groups .panel { break-inside: avoid; margin: 0 0 16px; }
+.feature-groups h2 { font-size: 1.05rem; margin-top: 0; scroll-margin-top: 80px; }
+.feature-groups ul { margin: 0; padding-left: 1.2em; }
+.feature-groups li { margin: 4px 0; }
+
 .landing-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 /* the three kinds, with the stripes of "Meine Befragungen" (.card-kind) */
 .landing-kinds { margin-bottom: 48px; }

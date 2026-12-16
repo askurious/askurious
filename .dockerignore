@@ -21,6 +21,7 @@ tools/**
 !tools/build_static.py
 !tools/storage_backup_lock.py
 !tools/fetch_pdf_fonts.py
+!tools/translate_templates.py
 concepts
 docs
 .venv
@@ -28,3 +29,4 @@ venv
 **/__pycache__
 **/*.pyc
 .pytest_cache
+template_cache

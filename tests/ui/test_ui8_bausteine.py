@@ -63,7 +63,7 @@ def test_answers_set_aside_share_one_card(app, client, survey):
     html = client.get("/surveys/1/editor/preview?page=2", follow_redirects=True).data.decode()
     card = re.search(r'<label class="p-option p-radio p-dk">\s*<input type="radio" name="i2" value="99">', html)
     assert card and html.count("p-dk") == 1                          # the other options stay ordinary cards
-    assert 'class="p-option p-radio">\n      <input type="radio" name="i2" value="1"' in html
+    assert 'class="p-option p-radio">\n<input type="radio" name="i2" value="1"' in html
     add(client, "federal_state")                                    # 3
     client.post("/surveys/1/editor/items/3", data={"code": "land", "question": "Land?", "abroad": "1", "no_answer": "1"})
     html = client.get("/surveys/1/editor/preview?page=3", follow_redirects=True).data.decode()

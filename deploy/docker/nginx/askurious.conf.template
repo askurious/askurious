@@ -199,6 +199,13 @@ include /etc/nginx/servers/*.conf;
 # locations take as their root) and the maps $built_static_hash and $versioned_static_file of that release; a reload
 # switches all three at once, and workers of before keep serving their release until they are done.
 include /srv/assets/current.conf;
+# Brotli for the static text files, where the browser names it in Accept-Encoding (not with "br;q=0"): the /static/
+# locations then hand out the file the build packed (nginx/locations/static-br.conf), without a Brotli module in nginx.
+map $uri $static_br_kind { default ""; "~\.(js|css|svg|json|txt)$" 1; }
+map "$static_br_kind:$http_accept_encoding" $static_br {
+    default "";
+    "~^1:(.*,)?\s*br\s*(;(?!\s*q=0(\.0*)?\s*(,|$))[^,]*)?(,|$)" 1;
+}
 map "$built_static_hash:$arg_v" $static_cache_policy {
     default "no-cache";
     "~^([a-f0-9]{12}):\1$" "public, max-age=31536000, immutable";

@@ -39,6 +39,10 @@ COPY tools/storage_backup_lock.py /app/tools/storage_backup_lock.py
 RUN pip install --require-hashes --no-deps --target /tmp/static-tools -r /tmp/requirements-static.lock \
     && PYTHONPATH=/tmp/static-tools python /tmp/build_static.py app/static \
     && rm -rf /tmp/static-tools /tmp/requirements-static.lock /tmp/build_static.py
+# every template translated once, here, instead of in each web process at its first use (app/template_cache.py): the
+# files belong to root and are only read by the app; the cache of Python's own byte code of this run is not kept
+COPY tools/translate_templates.py /tmp/translate_templates.py
+RUN APP_ROOT=/app python /tmp/translate_templates.py /app/template_cache && rm -rf /tmp/translate_templates.py /app/instance
 RUN useradd --system --uid 1000 --home /app askurious && mkdir -p instance/uploads /status && chown -R askurious instance /status
 USER askurious
 

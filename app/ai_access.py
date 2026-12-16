@@ -42,7 +42,7 @@ from urllib.parse import urlsplit
 
 import httpcore
 import httpx
-from flask import current_app, flash, render_template
+from flask import current_app, flash, g, has_app_context, render_template
 from flask_login import current_user
 
 from app import secrets_box
@@ -108,7 +108,18 @@ def row(user):
 
     if not getattr(user, "is_authenticated", False):
         return None
-    return db.session.get(AiAccess, user.id)
+    # asked several times while a page is drawn (the line at every AI function), and a person without an access of
+    # their own has no row the session could keep: read once per request, also when there is none
+    kept = g.setdefault("ai_access_rows", {}) if has_app_context() else {}
+    if user.id not in kept:
+        kept[user.id] = db.session.get(AiAccess, user.id)
+    return kept[user.id]
+
+
+def _forget_row(user_id):
+    """After a row was made or removed: the next question reads it anew."""
+    if has_app_context():
+        g.pop("ai_access_rows", None)
 
 
 def ai_on(user=None):
@@ -334,6 +345,7 @@ def store(user, r, provider, base, key, ids, valid_until, until_given):
     if r is None:
         r = AiAccess(user_id=user.id, text_model="")
         db.session.add(r)
+        _forget_row(user.id)
     if r.provider != provider:
         r.text_model = ""
     r.provider, r.base_url = provider, base
@@ -368,6 +380,7 @@ def set_models(r, ids):
 def remove(r):
     """Deletes the own access with its stored key. The caller commits."""
     db.session.delete(r)
+    _forget_row(r.user_id)
 
 
 def set_enabled(user, on):

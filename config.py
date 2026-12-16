@@ -300,6 +300,10 @@ class Config:
     # takes the place of the template of the same name in app/templates/, such as the imprint and privacy texts of the
     # operator. Empty or missing folder: the code's own templates only.
     INSTANCE_OVERLAY = INSTANCE_OVERLAY
+    # The templates translated at the build of the image (app/template_cache.py, deploy/docker/Dockerfile): a web
+    # process reads them instead of translating each template at its first use. Only read, never written by the app.
+    # No such folder (development, tests): translated as needed.
+    TEMPLATE_CACHE = os.path.join(BASE_DIR, "template_cache")
     # The wording of scales of others (GESIS/ZIS, journal articles), which the public code does not carry
     # (app/constructs.py, INSTRUMENTS; instance_overlay/README.md). Without the file those constructs are left out.
     INSTRUMENT_WORDINGS = os.environ.get("INSTRUMENT_WORDINGS") or os.path.join(INSTANCE_OVERLAY, "instruments.json")

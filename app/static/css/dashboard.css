@@ -1,3 +1,16 @@
+/* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
+   Regeln dieser Datei, wie zuvor in app.css. */
+.card-list > .card { scroll-margin-top: 96px; }  /* a jump to a card (e.g. after pinning) clears the sticky header */
+.card.card-kind.card-diary { --kind: var(--diary); }
+.button.button-kind.kind-live { --kind: var(--live); }
+.button.button-kind.kind-interview { --kind: var(--interview); }
+.button.button-kind.kind-diary { --kind: var(--diary); }
+.card.card-running .card-actions { margin-right: -86px; }
+@media (max-width: 600px) {
+  .card.card-running .card-actions { margin-right: 0; }
+}
+.dash-filter .dash-groups { margin: 0; }
+
 /* a quiet link forward with its icon (Archiv, Mehrere exportieren): looks like .back-link, is none (UI audit R96) */
 .icon-link { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); text-decoration: none; margin-bottom: 8px; font-weight: 600; }
 .icon-link:hover { color: var(--fg); }

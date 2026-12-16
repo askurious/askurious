@@ -1,3 +1,24 @@
+/* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
+   Regeln dieser Datei, wie zuvor in app.css. */
+@media (max-width: 1200px) {
+  .flow-page { grid-template-columns: 260px minmax(0, 1fr); }
+}
+@media (max-width: 1000px) {
+  .flow-page { grid-template-columns: 1fr; }
+}
+.fl-children:has(> .fl-node) > .fl-empty { display: none; }
+.flow-page.dragging .fl-children > .fl-empty { display: block; }
+.fl-node.drop-before { box-shadow: 0 -3px 0 var(--accent); }
+.fl-node.drop-after { box-shadow: 0 3px 0 var(--accent); }
+@media (pointer: coarse) {
+  .fl-add { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+.fl-add strong { font-size: 0.85rem; }
+.flow-page.dragging .fl-root > .fl-root-end { display: block; }
+.end-case:first-of-type [data-case-up] { visibility: hidden; }
+.end-case:has([data-case-remove] input:checked) { opacity: 0.55; }
+.ws-test.is-bad .ws-status strong { color: var(--danger); }
+
 .flow-add-grid { display: grid; gap: 6px; }
 /* an end: its triggers as cards, checked from the top; each with what holds it and what it does */
 /* an external section in the flow: its fields in one grid, all of one height */

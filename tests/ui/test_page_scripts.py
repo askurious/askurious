@@ -47,6 +47,10 @@ PAGE_SCRIPTS = {
 }
 
 
+# loaded by app.js after the page stands (base.html, <meta name="later-scripts">): no page needs them while it is drawn
+LATER = {"find.js"}
+
+
 def _templates():
     return {path.relative_to(TEMPLATES).as_posix(): path.read_text(encoding="utf-8") for path in TEMPLATES.rglob("*.html")}
 
@@ -62,6 +66,9 @@ def test_a_page_that_needs_a_script_loads_it_once(script):
     loaders = {name for name, text in templates.items() if f"filename='{script}'" in text}
     assert loaders, script
     for name in loaders:
+        if script in LATER:  # named once in base.html for app.js, which loads it when the page stands
+            assert templates[name].count(f"filename='{script}'") == 1 and 'name="later-scripts"' in templates[name], name
+            continue
         assert templates[name].count(_tag(script)) == 1, name  # deferred: it runs after app.js, in the order of the page
         assert templates[name].count(f"filename='{script}'") == 1, name
     carriers = {name for name, text in templates.items() if attribute.search(text)}
@@ -80,3 +87,13 @@ def test_the_part_lives_in_its_file_and_not_in_the_script_of_every_page(script):
     attribute = re.compile(r"\[" + re.escape(PAGE_SCRIPTS[script]) + r"\]")
     assert attribute.search((ROOT / "static" / script).read_text(encoding="utf-8"))
     assert not attribute.search((ROOT / "static" / "app.js").read_text(encoding="utf-8"))
+
+
+def test_the_scripts_for_later_are_loaded_by_app_js_from_the_list_of_the_page():
+    base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+    later = re.search(r'<meta name="later-scripts" content="([^"]*)">', base).group(1)
+    assert re.findall(r"filename='([\w.]+)'", later) == ["feedback_shot.js", "find.js"]
+    # comment_shot.js stays in the head: the scripts of the pages with comments use it when they start
+    assert _tag("comment_shot.js") in base and base.index("comment_shot.js") < base.index("later-scripts")
+    app_js = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+    assert 'meta[name="later-scripts"]' in app_js and "script.async = false" in app_js

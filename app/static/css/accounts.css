@@ -1,3 +1,32 @@
+/* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
+   Regeln dieser Datei, wie zuvor in app.css. */
+.flash .token-setup .copy-row { margin: 0; }
+.setup-steps li { counter-increment: setup; color: var(--muted); }
+.setup-steps li::before { content: counter(setup) ". "; }
+.setup-steps li.done::after { content: " ✓"; }
+.sessions-table td.sessions-end { text-align: right; white-space: nowrap; padding-left: 16px; }
+@media (max-width: 600px) {
+  .sessions-table, .sessions-table tbody { display: block; }
+  .sessions-table thead { display: none; }
+  .sessions-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; padding: 6px 8px; }
+  .sessions-table td { padding: 0 !important; }
+  .sessions-table td[data-label] { grid-column: 1; font-size: 0.85rem; color: var(--muted); }
+  .sessions-table td[data-label]::before { content: attr(data-label) ": "; }
+  .sessions-table td.sessions-end { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+}
+.passkeys-table td.passkeys-actions { text-align: right; white-space: nowrap; padding-left: 16px; }
+.passkeys-table td.passkeys-actions > * { margin-left: 6px; }
+@media (max-width: 600px) {
+  .passkeys-table, .passkeys-table tbody { display: block; }
+  .passkeys-table thead { display: none; }
+  .passkeys-table tr { display: block; padding: 6px 8px; }
+  .passkeys-table td { display: block; padding: 0 !important; }
+  .passkeys-table td[data-label] { font-size: 0.85rem; color: var(--muted); }
+  .passkeys-table td[data-label]::before { content: attr(data-label) ": "; }
+  .passkeys-table td.passkeys-actions { text-align: left; padding-top: 6px !important; }
+  .passkeys-table td.passkeys-actions > *:first-child { margin-left: 0; }
+}
+
 /* the small "Konto" above the title of the four account pages, so that one sees where the page belongs; a line
    of text, no navigation row (Konto-Seiten B2, Ralf 2026-10-20) */
 .page-group { margin: 0 0 2px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }

@@ -705,10 +705,13 @@ def clean_tags(slugs):
     return [s for s in wanted if s in known]
 
 
-def search(q="", tags=(), limit=None):
+def search(q="", tags=(), limit=None, with_tags=False):
     """Constructs matching the query (all words, prefix match) and tags (AND across facets,
-    OR within a facet). Ordered by relevance with a query, else by name. Unknown tags are left out (clean_tags)."""
+    OR within a facet). Ordered by relevance with a query, else by name. Unknown tags are left out (clean_tags).
+    with_tags: the tags of all hits in one query, for a page that shows or counts them (else one per construct)."""
     stmt = visible()
+    if with_tags:
+        stmt = stmt.options(db.selectinload(Construct.tags))
     tags = clean_tags(tags)
     by_facet = {}
     for slug in tags:
@@ -775,7 +778,7 @@ def facet_counts(rows, q="", tags=()):
     chosen = {slug.split(":", 1)[0] for slug in tags}
     counts = {t: n for t, n in tally(rows).items() if t.facet not in chosen}
     for facet in chosen:  # the hits without this facet's own choice
-        counts.update(tally(search(q, [s for s in tags if s.split(":", 1)[0] != facet]), facet))
+        counts.update(tally(search(q, [s for s in tags if s.split(":", 1)[0] != facet], with_tags=True), facet))
     out = {f: [] for f in FACETS}
     for t, n in sorted(counts.items(), key=lambda x: (-x[1], x[0].name)):
         out.setdefault(t.facet, []).append((t, n))

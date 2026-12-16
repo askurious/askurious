@@ -1,3 +1,49 @@
+/* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
+   Regeln dieser Datei, wie zuvor in app.css. */
+.admin-ranking td:nth-child(2) { overflow-wrap: break-word; hyphens: auto; }
+@media (max-width: 800px) {
+  .admin-ranking td:nth-child(2) { overflow-wrap: anywhere; }
+}
+.db-tables table { margin-top: 8px; }
+.db-tables td.num, .db-tables th.num { text-align: right; }
+.org-admin-list form { display: inline; margin: 0; }
+.admin-orgs .org-long { display: block; }
+.list-table.admin-orgs td.org-admins-cell, .list-table.admin-orgs th:nth-child(6) { text-align: left; }
+.admin-orgs .org-design { margin: 0; flex-wrap: nowrap; }
+.admin-orgs .org-design .autosave-bar { display: none; }
+.org-names { max-width: 640px; }
+.org-admin-add label { display: grid; gap: 2px; min-width: 0; flex: 1 1 220px; max-width: 360px; }
+@media (max-width: 720px) {
+  .admin-orgs, .admin-orgs tbody { display: block; width: auto; }
+  .admin-orgs thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .admin-orgs tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .list-table.admin-orgs td { display: block; padding: 0; border: 0; text-align: left; font-size: 0.9em; white-space: nowrap; order: 1; }
+  .list-table.admin-orgs td.admin-name { flex: 1 1 calc(100% - 124px); min-width: 0; font-size: 1em; white-space: normal; order: 0; }
+  .list-table.admin-orgs td.admin-account { order: 0; }
+  .list-table.admin-orgs td.org-admins-cell { flex-basis: 100%; white-space: normal; order: 2; }
+  .admin-orgs td[data-label]:not(.admin-name)::before { content: attr(data-label) " "; color: var(--muted); }
+}
+.admin-people-all td.admin-account { white-space: normal; }
+@media (min-width: 1300px) {
+  .admin-people-all { table-layout: fixed; }
+  .admin-people-all th:nth-child(1) { width: 4%; }  /* Nr. */
+  .admin-people-all td:first-child { white-space: nowrap; overflow-wrap: normal; }
+  .admin-people-all th:nth-child(2) { width: 22%; }  /* Name: the widest, so it does not squeeze (Ralf 2026-10-16) */
+  .admin-people-all th:nth-child(3), .admin-people-all th:nth-child(4) { width: 8.5%; }  /* Organisation, Gruppen */
+  .admin-people-all th:nth-child(n+5):nth-child(-n+8) { width: 7.5%; font-size: 0.85em; }  /* the four counts */
+  .admin-people-all th:nth-child(9), .admin-people-all th:nth-child(10) { width: 7%; }  /* seit, zuletzt */
+  .admin-people-all th:last-child { width: 10%; min-width: 0; }
+  .admin-people-all td { overflow-wrap: break-word; }
+  .admin-people-all .admin-account .hint { overflow-wrap: anywhere; max-width: none; font-size: 0.75em; }
+  /* the three symbols side by side (Ralf 2026-10-16: not one above the other), a little smaller */
+  .admin-people-all .admin-row-actions { flex-wrap: nowrap; gap: 4px; }
+  .admin-people-all .admin-row-actions .icon-btn { width: 32px; height: 32px; min-width: 32px; padding: 0; }
+}
+/* blog editor: the label "Text" and the AI button "Aus Stichworten ausformulieren" on one line (blog_edit.html) */
+.blog-text-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 4px; }
+.blog-text-head .label-title { margin: 0; }
+.blog-text-head .button { width: auto; }
+
 .supervisor-head { margin: 0; }
 .account-link-head { font-size: 0.95rem; margin: 22px 0 6px; }
 .catalog-changes li { margin: 4px 0; }

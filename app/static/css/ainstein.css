@@ -1,3 +1,40 @@
+/* Aus app.css hierher (2026-12-16): Regeln, die nur Seiten dieses Ordners brauchen. Sie stehen vor den übrigen
+   Regeln dieser Datei, wie zuvor in app.css. */
+.ainstein-canvas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.ainstein-box h2 { margin: 0; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+.ainstein-box textarea { font-size: 0.85rem; }
+.ainstein-msg p:last-child, .ainstein-msg ul:last-child { margin-bottom: 0; }
+.ainstein-msg ul { margin: 0 0 6px; padding-left: 18px; }
+.ainstein-send-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ainstein-plan h3 { margin: 8px 0 0; font-size: 0.95rem; }
+.ainstein-comment .inline-form { display: inline; margin: 0; }
+.ainstein-share .inline-form { margin: 0; }
+fieldset.ainstein-plan.bare { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ainstein-box.is-updated .ainstein-updated-label { animation: ainstein-label 5s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .ainstein-box.is-updated .ainstein-updated-label { animation: none; opacity: 1; }
+}
+.ainstein-canvas { align-content: start; }
+.ainstein-side-inner > .ainstein-step-nav { margin: 0; }
+.ainstein-grow-text strong { color: var(--fg); font-variant-numeric: tabular-nums; }
+.ainstein-grow[data-stage="done"] .ainstein-grow-text [data-grow-hint] { color: var(--ok); font-weight: 600; }
+.t-grow { transform-box: view-box; transform-origin: 60px 74px; transition: transform 0.4s ease; }
+.t-bird { fill: var(--accent); }
+.t-bird .t-eye { fill: var(--surface); }
+.t-butterfly { fill: var(--ai); }
+.t-part { opacity: 0; transform: scale(0.2); transform-box: fill-box; transform-origin: 50% 100%;
+  transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.t-part.is-on { opacity: 1; transform: none; }
+.t-bird.is-on { animation: t-hop 2.4s ease-in-out infinite; }
+.t-butterfly.is-on { animation: t-flutter 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .t-part, .t-grow { transition: none; }
+  .t-bird.is-on, .t-butterfly.is-on { animation: none; }
+}
+.ainstein-aspects li { display: inline-flex; align-items: center; gap: 4px; transition: color 0.3s ease; }
+.ainstein-aspects li.is-on { color: var(--fg); }
+.ainstein-aspects li.is-on .ainstein-aspect-mark { background: var(--ok); border-color: var(--ok); }
+
 .ainstein-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 /* the conversation leads (left, wider, framed in the colour of the AI); the canvas beside it is quieter */
 .ainstein-layout { display: grid; grid-template-columns: minmax(400px, 1.15fr) minmax(0, 1fr); gap: 18px; }
