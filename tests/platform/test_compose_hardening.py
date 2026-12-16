@@ -309,7 +309,7 @@ def test_transcribe_image_image_pinned_hashed_and_checked_every_week():
     import sys
 
     dockerfile = _read("deploy", "docker", "transcribe", "Dockerfile")
-    assert re.search(r"^FROM python:3\.12-slim@sha256:[0-9a-f]{64}$", dockerfile, re.M)
+    assert re.search(r"^FROM python:3\.14-slim@sha256:[0-9a-f]{64}$", dockerfile, re.M)
     assert dockerfile.count("--require-hashes --no-deps") == 2
     for name in ("requirements.txt", "requirements-cpu.txt"):
         text = _read("deploy", "docker", "transcribe", name)
