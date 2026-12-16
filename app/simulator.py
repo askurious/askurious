@@ -829,8 +829,8 @@ def cbc_optimize(item: Any, entry: dict[str, Any] | None, state: State, lang: st
         score.append(w @ P / w.sum())
     P = np.concatenate(P_all, axis=1)
     F = np.concatenate(F_all, axis=1) if F_all else None
-    score = np.concatenate(score)
-    ranked = sorted(range(len(variants)), key=lambda c: (-score[c], c))
+    scores = np.concatenate(score)
+    ranked = sorted(range(len(variants)), key=lambda c: (-scores[c], c))
     order = ranked[:TOP_VARIANTS]
     current = tuple(product["price"] if a == pa else product["levels"][a] for a in free)
     draws = choice_predict.DRAWS if len(P) > 1 else 0
@@ -856,15 +856,15 @@ def cbc_optimize(item: Any, entry: dict[str, Any] | None, state: State, lang: st
                               for a, x, y in zip(free, v, current, strict=True) if y is not None) and None not in current
                and (not listed or (product["price"] is not None and abs(product["price"] - list_prices[c]) < 0.005))}
         if out["criterion"] == "utility":
-            row["value"] = number(float(score[c]), 2, _lang())
+            row["value"] = number(float(scores[c]), 2, _lang())
         else:
-            row.update(sop=_pct(score[c]), width=number(100 * float(score[c]), 1, "en"))
+            row.update(sop=_pct(scores[c]), width=number(100 * float(scores[c]), 1, "en"))
             if paired is not None:
                 best, gaps = paired[c]
                 row["best"] = _pct(best)
                 if c != ranked[0]:
                     lo, hi = np.percentile(gaps, [2.5, 97.5])
-                    row.update(gap=_points(score[c] - score[ranked[0]]), gap_lo=_points(lo), gap_hi=_points(hi),
+                    row.update(gap=_points(float(scores[c] - scores[ranked[0]])), gap_lo=_points(lo), gap_hi=_points(hi),
                                tie=bool(hi >= 0))
             if F is not None and basis in ("hb", "persons"):  # CVA: the exponent does not change who is first
                 row["fc"] = _pct(float(w @ F[:, c] / w.sum()))

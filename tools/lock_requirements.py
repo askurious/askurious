@@ -5,8 +5,8 @@ requirements.txt pins only the packages the app imports itself; what they pull i
 current when vendor.zip was built. The lock fixes all of them, and `pip install --require-hashes` refuses a file
 whose content differs from the one locked here.
 
-The servers are Linux (manylinux, x86_64) with CPython 3.11 (Plesk hosting) and 3.12 (another Plesk server), so the
-lock holds the wheels for both. requirements-postgres.txt (psycopg) is part of it: on a server with SQLite it is
+The servers are Linux (manylinux, x86_64) with CPython 3.12 (the Docker image); the Plesk servers with 3.11 are gone,
+and numpy 2.5 needs 3.12 or later. requirements-postgres.txt (psycopg) is part of it: on a server with SQLite it is
 installed and never imported.
 
     python tools/lock_requirements.py            # writes requirements.lock next to requirements.txt (and the next)
@@ -25,7 +25,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PYTHONS = ("3.11", "3.12")
+PYTHONS = ("3.12",)
 PLATFORMS = ("manylinux2014_x86_64", "manylinux_2_17_x86_64", "manylinux_2_28_x86_64")
 SOURCES = ("requirements.txt", "requirements-postgres.txt")
 DOCKER = ("deploy/docker/requirements-docker.txt",)

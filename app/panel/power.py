@@ -49,7 +49,7 @@ def _within(names: Sequence[str], waves: int, betas: Iterable[Beta]) -> tuple[li
     for _ in range(1, waves):
         explained = B @ covs[-1] @ B.T
         left = within - np.diag(explained)
-        raised.update(names[i] for i in np.flatnonzero(left < FLOOR * within))
+        raised.update(names[i] for i in np.flatnonzero(left < FLOOR * within).tolist())
         psi_d = np.maximum(left, FLOOR * within)
         psi = np.full((k, k), WITHIN_CORR) * np.sqrt(np.outer(psi_d, psi_d))
         np.fill_diagonal(psi, psi_d)

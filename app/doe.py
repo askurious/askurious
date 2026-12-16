@@ -412,8 +412,7 @@ def stats(D: npt.ArrayLike, levels: Sequence[int], decks: Sequence[Sequence[int]
     def max_corr(Xs: Array) -> float:
         if len(Xs) < 3 or Xs.shape[1] < 2:
             return 0.0
-        C = np.corrcoef(Xs, rowvar=False)
-        C = np.nan_to_num(C)
+        C = cast(npt.NDArray[np.float64], np.nan_to_num(np.corrcoef(Xs, rowvar=False)))  # a matrix: >= 2 columns
         out, start = 0.0, 0
         bounds = []
         for n in levels:
@@ -423,8 +422,8 @@ def stats(D: npt.ArrayLike, levels: Sequence[int], decks: Sequence[Sequence[int]
             out = max(out, float(np.abs(C[a0:a1, b0:b1]).max()))
         return out
 
-    within = X.reshape(-1, size, X.shape[1])
-    within = (within - within.mean(axis=1, keepdims=True)).reshape(-1, X.shape[1])
+    decks3 = X.reshape(-1, size, X.shape[1])
+    within = (decks3 - decks3.mean(axis=1, keepdims=True)).reshape(-1, X.shape[1])
     spread = 0
     missing = 0
     inside = [j for j in range(len(levels)) if j not in set(between)]
