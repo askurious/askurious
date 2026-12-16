@@ -2,7 +2,7 @@
    Ralf 2026-10-12): cards in the content of the page, not a menu band. cards: wizard.starts(kind), start: the
    chosen key, endpoint: the page itself. #}
 {% macro start_cards(endpoint, cards, start) %}
-<div class="start-cards">
+<div class="start-cards{% if cards|length == 4 %} start-cards-4{% endif %}">{# all cards in one row #}
   {% for k, (t, what) in cards.items() %}
   <a class="start-card{% if k == start %} is-current{% endif %}" href="{{ url_for(endpoint, start=None if k == 'leer' else k) }}"{% if k == start %} aria-current="page"{% endif %}>
     <strong>{{ t }}</strong><span class="small muted">{{ what }}</span></a>
