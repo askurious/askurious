@@ -5,6 +5,7 @@ from flask_login import current_user, login_required
 
 from app import autosave, wizard, wizard_web
 from app.extensions import db
+from app.interview import texts as interview_texts
 from app.lang import current, de_en
 
 bp = Blueprint("wizard", __name__, url_prefix="/surveys")
@@ -17,11 +18,43 @@ def _step_url(survey, key, **kw):
 def finish_url(survey):
     """Where the wizard ends: the questionnaire, the diary's schedule or the interview guide."""
     kind = wizard.kind_of(survey)
+    if kind == "texts":  # into the first analysis, else to the texts
+        first = interview_texts.analyses(survey)
+        return (url_for("transcript_coding.project", code=survey.code, pid=first[0].id) if first
+                else url_for("interview_data.index", code=survey.code))
     if kind == "diary":
         return url_for("diary.schedule", survey_id=survey.id)
     if kind == "interview":
         return url_for("interview.guide", code=survey.code)
     return url_for("editor.index", survey_id=survey.id)
+
+
+def _saved(survey, key, form, lang):
+    """A step's values saved (wizard._save); the steps of "Vorhandene Texte auswerten" by app/interview/texts.py.
+    Returns an error or None."""
+    if key in wizard.TEXT_KEYS:
+        return interview_texts.save_step(survey, key, form, current_user)
+    return wizard._save(survey, key, form, lang)
+
+
+def _extra(survey, kind, key):
+    """What a step shows besides the survey's own fields: who takes part (diary survey, interview guide), what the
+    texts are, the texts, the analyses (an interview guide without a guide)."""
+    if kind == "texts":
+        return interview_texts.step_values(survey, key, current_user)
+    if kind == "survey" or key != "studienplan":
+        return {}
+    from app import study_plan
+
+    extra = {"who": (study_plan.plan_of(survey).get("sample") or {}),
+             "recruitment": study_plan.interview_recruitment() if kind == "interview" else study_plan.recruitment()}
+    if kind == "interview":
+        from app.interview import base as interview
+
+        extra.update(lead_targets=interview.targets(), lead_modes=interview.modes(),
+                     who_target=(survey.interview or {}).get("target") or "",
+                     who_mode=(survey.interview or {}).get("mode") or "")
+    return extra
 
 
 def ai_way(survey):
@@ -227,7 +260,7 @@ def step(survey_id, key):
         if key == "fertig":
             return redirect(_step_url(survey, key))
         recorder = undo.begin(survey)
-        error = wizard._save(survey, key, request.form, lang)
+        error = _saved(survey, key, request.form, lang)
         if error:
             db.session.rollback()
             flash(error, "error")
@@ -244,7 +277,7 @@ def step(survey_id, key):
     if request.method == "POST":
         action = request.form.get("wizard", "next")
         if action != "skip":
-            error = wizard._save(survey, key, request.form, lang)
+            error = _saved(survey, key, request.form, lang)
             if error:
                 flash(error, "error")
                 return redirect(_step_url(survey, key))
@@ -263,18 +296,7 @@ def step(survey_id, key):
         return redirect(_step_url(survey, target))
 
     q = request.args.get("q", "").strip()
-    extra = {}
-    if kind != "survey" and key == "studienplan":
-        from app import study_plan
-
-        extra = {"who": (study_plan.plan_of(survey).get("sample") or {}),
-                 "recruitment": study_plan.interview_recruitment() if kind == "interview" else study_plan.recruitment()}
-        if kind == "interview":
-            from app.interview import base as interview
-
-            extra.update(lead_targets=interview.targets(), lead_modes=interview.modes(),
-                         who_target=(survey.interview or {}).get("target") or "",
-                         who_mode=(survey.interview or {}).get("mode") or "")
+    extra = _extra(survey, kind, key)
     return render_template(
         "wizard/step.html", survey=survey, key=key, steps=wizard.steps(kind), index=keys.index(key), form={}, kind=kind,
         # steps up to the furthest one reached stay open for a visit, also after going back

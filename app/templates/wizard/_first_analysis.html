@@ -1,0 +1,18 @@
+{# The step "Kategorien" of "Vorhandene Texte auswerten" (app/interview/texts.py, first_analysis): the first analysis
+   with its name and where its category system starts; once there is one, only its name and the way to it. Needs:
+   analyses, copy_sources. #}
+{% if analyses %}
+<p class="flush">{{ de_en("Auswertung „{name}“ angelegt.", "Analysis “{name}” created.", name=analyses[0].name) }}
+  <a href="{{ url_for('transcript_coding.project', code=survey.code, pid=analyses[0].id) }}">{{ de_en("Öffnen", "Open") }}</a></p>
+{% else %}
+<label>{{ de_en("Name der Auswertung", "Name of the analysis") }}
+  <input name="name" maxlength="120" required value="{{ de_en('Auswertung 1', 'Analysis 1') }}"></label>
+<fieldset class="bare stack"><legend>{{ de_en("Kategoriensystem", "Category system") }}</legend>
+  <label class="check"><input type="radio" name="start" value="empty" checked> {{ de_en("Leer beginnen", "Start empty") }} <span class="hint">{{ de_en("Kategorien am Material entwickeln", "develop categories from the material") }}</span></label>
+  {% if copy_sources %}
+  <label class="check"><input type="radio" name="start" value="copy"> {{ de_en("Kategoriensystem einer anderen Auswertung übernehmen", "Take the category system of another analysis") }}</label>
+  <label>{{ de_en("Auswertung", "Analysis") }}
+    <select name="copy_of">{% for pid, name in copy_sources %}<option value="{{ pid }}">{{ name }}</option>{% endfor %}</select></label>
+  {% endif %}
+</fieldset>
+{% endif %}

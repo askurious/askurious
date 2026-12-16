@@ -1,0 +1,9 @@
+{# The step "Texte" of "Vorhandene Texte auswerten" (app/interview/texts.py): the texts uploaded so far and the button
+   to the dialog "Texte hochladen" (outside the wizard's form, wizard/step.html). Optional: "Weiter" also without
+   texts; they can be uploaded later under "Texte". Needs: texts_now. #}
+{% if texts_now %}
+<p class="flush">{{ de_en("{n} Texte hochgeladen:", "{n} texts uploaded:", n=texts_now|length) if texts_now|length != 1 else de_en("1 Text hochgeladen:", "1 text uploaded:") }}
+  {{ texts_now|map(attribute="interview")|map(attribute="label")|join(", ") }}</p>
+{% endif %}
+<div><button type="button" class="button{{ ' button-secondary' if texts_now else '' }}" data-dialog-open="tx-upload" aria-haspopup="dialog">{{ icon("upload", 16) }} {{ de_en("Texte hochladen", "Upload texts") }}</button></div>
+<p class="muted small flush">{{ de_en("Weitere Texte laden Sie später unter „Texte“ hoch.", "You upload further texts later under “Texts”.") }}</p>

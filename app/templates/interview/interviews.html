@@ -10,7 +10,14 @@
 {% block container_class %}tabpage tabpage-single{% endblock %}
 {% block content %}
 <div class="tabpage-head">{% set active_tab = "interviews" %}{% include "surveys/_tabs.html" %}</div><!--flashes-->
-{% if may_edit %}
+{% if may_edit and st.texts %}
+{# "Vorhandene Texte auswerten" (app/interview/material.py): texts only, no interview to begin #}
+<section class="panel" id="neu">
+  <h2>{{ de_en("Texte hochladen", "Upload texts") }}</h2>
+  <div class="form-actions"><button type="button" class="button" data-dialog-open="tx-upload" aria-haspopup="dialog">{{ icon("upload", 16) }} {{ de_en("Texte hochladen", "Upload texts") }}</button></div>
+</section>
+{% include "interview/_texts_upload.html" %}
+{% elif may_edit %}
 <section class="panel" id="neu">
   <h2>{{ de_en("Interview beginnen", "Start interview") }}</h2>
   <form method="post" action="{{ url_for('interview_data.new', code=survey.code) }}" class="stack">
@@ -37,7 +44,8 @@
 {% include "interview/_offline_panel.html" %}
 <section class="panel" id="gefuehrt">
   {% set n_real = every|selectattr("source", "equalto", "real")|list|length %}{% set n_test = every|selectattr("source", "equalto", "test")|list|length %}
-  <h2>{{ de_en("Geführte Interviews", "Interviews conducted") }} <span class="hint">{{ de_en("{n} Interviews, {t} Probeinterviews", "{n} interviews, {t} trial interviews", n=n_real, t=n_test) }}</span></h2>
+  {% if st.texts %}<h2>{{ de_en("Texte", "Texts") }} <span class="hint">{{ de_en("{n} Texte", "{n} texts", n=n_real) }}</span></h2>
+  {% else %}<h2>{{ de_en("Geführte Interviews", "Interviews conducted") }} <span class="hint">{{ de_en("{n} Interviews, {t} Probeinterviews", "{n} interviews, {t} trial interviews", n=n_real, t=n_test) }}</span></h2>{% endif %}
   {% if every %}
   {# the filters in one row (app/interview/data.py, FILTERS): "geführt von" only with interviewer links (app/interviewer.py),
      "Art" only with trial interviews, "Form" only with more than one mode in use #}
@@ -157,7 +165,7 @@
 {% if may_edit %}
 {# interviewers without an account (app/interviewer.py, concept konzept-interviewer-zugang-2026-10-15.md) #}
 <section class="panel" id="interviewende" data-find="interviewerlinks">
-  <h2>{{ de_en("Interviewende ohne Konto", "Interviewers without an account") }}</h2>
+  <h2>{{ de_en("Kodierende ohne Konto", "Coders without an account") if st.texts else de_en("Interviewende ohne Konto", "Interviewers without an account") }}</h2>
   <p class="muted small">{{ de_en("Jede Person bekommt einen eigenen Link mit QR-Code. Damit führt sie Interviews dieses Leitfadens, nimmt auf und transkribiert, ohne Konto. Sie sieht nur ihre eigenen Interviews, und jedes nur, bis sie das Transkript als geprüft übergibt. Der Link allein gibt Zugang: Geben Sie ihn nur der Person selbst und sperren Sie ihn, wenn die Arbeit endet.", "Each person gets a link of their own with a QR code. With it they conduct interviews of this guide, record and transcribe, without an account. They see only their own interviews, and each only until they hand the transcript over as checked. The link alone gives access: give it only to the person themselves and block it when the work ends.") }}
     {{ de_en("Die Rechte lassen sich jederzeit unter „Rechte“ ändern; der Link und seine Geräte bleiben gültig, die Änderung gilt beim nächsten Aufruf.", "The rights can be changed at any time under “Rights”; the link and its devices stay valid, the change applies with the next request.") }}
     {{ de_en("„Kodieren“: eigene oder alle Interviews, in den Auswertungen, denen Sie die Person unter „Ergebnisse“, „Kodieren“, Einstellungen zuweisen; fremde Transkripte nur zum Kodieren, nicht zum Bearbeiten.", "“Coding”: own or all interviews, in the analyses you assign the person to under “Results”, “Code”, settings; transcripts of others only for coding, not for editing.") }}</p>
@@ -283,4 +291,5 @@ Ben Yilmaz') }}"></textarea></label>
 <script src="{{ url_for('static', filename='transcription-progress.js') }}" defer></script>
 {# the script of this page (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
 <script src="{{ url_for('static', filename='interviews.js') }}" defer></script>
+<script src="{{ url_for('static', filename='texts_upload.js') }}" defer></script>
 {% endblock %}

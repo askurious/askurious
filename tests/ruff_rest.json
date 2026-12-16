@@ -430,9 +430,6 @@
  "app/interview/ai_page.py": {
   "SLF001": 41
  },
- "app/interview/ai_web.py": {
-  "SLF001": 1
- },
  "app/interview/audio.py": {
   "SIM105": 2
  },
@@ -450,7 +447,7 @@
  },
  "app/interview/data.py": {
   "B007": 1,
-  "SLF001": 2
+  "SLF001": 1
  },
  "app/interview/data_page.py": {
   "SLF001": 1
@@ -465,7 +462,7 @@
   "SLF001": 12
  },
  "app/interview/pages.py": {
-  "SLF001": 29
+  "SLF001": 15
  },
  "app/interview/results.py": {
   "B007": 1
@@ -1125,7 +1122,7 @@
  },
  "app/wizard_page.py": {
   "B905": 1,
-  "SLF001": 16
+  "SLF001": 15
  },
  "app/zenodo.py": {
   "BLE001": 1

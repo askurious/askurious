@@ -4,7 +4,7 @@
   <dt>{{ de_en("Forschungsfrage", "Research question") }}</dt><dd>{{ survey.research_question or "–" }}</dd>
   {% set st = study_plan.status(survey) %}
   {% set open_h = st.hypotheses - st.measured %}
-  {% if kind != "interview" %}<dt>{{ de_en("Studienplan", "Research plan") }}</dt><dd>{% if st.hypotheses %}{{ de_en("{n} Hypothese", "{n} hypothesis", n=st.hypotheses) if st.hypotheses == 1 else de_en("{n} Hypothesen", "{n} hypotheses", n=st.hypotheses) }}{% else %}{{ de_en("keine Hypothesen", "no hypotheses") }}{% endif %}{% if st.plan.design %} · {{ study_plan.designs()[st.plan.design] }}{% endif %}{% if st.target %} · {{ de_en("Ziel {n} Abschlüsse", "target {n} completions", n=st.target) }}{% endif %}
+  {% if kind not in ("interview", "texts") %}<dt>{{ de_en("Studienplan", "Research plan") }}</dt><dd>{% if st.hypotheses %}{{ de_en("{n} Hypothese", "{n} hypothesis", n=st.hypotheses) if st.hypotheses == 1 else de_en("{n} Hypothesen", "{n} hypotheses", n=st.hypotheses) }}{% else %}{{ de_en("keine Hypothesen", "no hypotheses") }}{% endif %}{% if st.plan.design %} · {{ study_plan.designs()[st.plan.design] }}{% endif %}{% if st.target %} · {{ de_en("Ziel {n} Abschlüsse", "target {n} completions", n=st.target) }}{% endif %}
     {# what is still to do once the questionnaire stands (UI/UX audit 2026-10-07, W4) #}
     {% set open_h = st.hypotheses - st.measured %}
     {% if open_h > 0 %}<br><span class="hint">{{ de_en("{n} davon noch ohne Fragen; nach dem Fragebogen im Reiter „Studienplan“ verbinden", "{n} of them still without questions; link them on the tab “Research plan” once the questionnaire is ready", n=open_h) }}</span>{% endif %}</dd>{% endif %}
@@ -13,6 +13,10 @@
   {% set on, off = de_en("an", "on"), de_en("aus", "off") %}
   {% if kind == "interview" %}{% set st_i = survey.interview or {} %}
   <dt>{{ de_en("Interview", "Interview") }}</dt><dd>{{ interview_modes.get(st_i.mode, "–") }}{% if st_i.target %} · {{ interview_targets.get(st_i.target, "") }}{% endif %}</dd>
+  {% elif kind == "texts" %}
+  <dt>{{ de_en("Material", "Material") }}</dt><dd>{{ material_summary or "–" }}</dd>
+  <dt>{{ de_en("Texte", "Texts") }}</dt><dd>{{ texts_count }}</dd>
+  <dt>{{ de_en("Auswertung", "Analysis") }}</dt><dd>{{ analyses|map(attribute="name")|join(", ") or "–" }}</dd>
   {% elif kind == "diary" %}
   <dt>{{ de_en("Beitreten", "Joining") }}</dt><dd>{{ de_en("persönliche Codes", "personal codes") if personal else de_en("ein gemeinsamer Code für alle", "one shared code for everyone") }}
     <span class="hint">{{ de_en("Datenerhebung › Beitreten", "Data collection › Joining") }}</span></dd>
@@ -27,6 +31,7 @@
 </dl>
 {# "Als Nächstes" for each kind (Ralf 2026-10-27) #}
 {% if kind == "interview" %}<p class="muted small">{{ de_en("Alles lässt sich später ändern: in den Einstellungen und im Studienplan. Als Nächstes: den Leitfaden schreiben.", "Everything can be changed later: in the settings and in the research plan. Next: write the guide.") }}</p>
+{% elif kind == "texts" %}<p class="muted small">{{ de_en("Alles lässt sich später ändern: in den Einstellungen. Weitere Texte unter „Texte“; einen Leitfaden ergänzen Sie in den Einstellungen.", "Everything can be changed later: in the settings. Further texts under “Texts”; you add a guide in the settings.") }}</p>
 {% elif kind == "diary" %}<p class="muted small">{{ de_en("Alles lässt sich später ändern: in den Einstellungen, Beitreten im Reiter „Datenerhebung“. Als Nächstes: Zeitplan und Fragebogen.", "Everything can be changed later: in the settings, joining on the tab “Data collection”. Next: schedule and questionnaire.") }}</p>
 {% else %}<p class="muted small">{{ de_en("Alles lässt sich später ändern: in den Einstellungen, die Datenqualität im Reiter „Qualitätssicherung“, Testdurchläufe im Reiter „Datenerhebung“. Als Nächstes: den Fragebogen gestalten.", "Everything can be changed later: in the settings, data quality on the tab “Quality assurance”, test runs on the tab “Data collection”. Next: design the questionnaire.") }}{% if open_h > 0 %} {{ de_en("Danach die Hypothesen mit ihren Fragen verbinden.", "Then link the hypotheses with their questions.") }}{% endif %}</p>{% endif %}
 {# what a data archive gets (DDI, CESSDA; app/ddi.readiness): what is missing first and set apart, each with what it

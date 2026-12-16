@@ -13,7 +13,23 @@
   <h1>{{ de_en("Neuer Interviewleitfaden", "New interview guide") }}</h1> <span class="badge badge-interview">{{ de_en("Interviewleitfaden", "Interview guide") }}</span>
 </div>
 {{ start_cards("interview.new", starts, start) }}
-{% if start == "datei" %}
+{% if start == "texte" %}
+{# "Vorhandene Texte auswerten" (app/interview/material.py, Ralf 2026-12-16): what it is about; the material, the
+   texts and the first analysis come as the next steps of the setup wizard #}
+{% include "wizard/_bar.html" %}
+<form method="post" action="{{ url_for('interview.new') }}" class="panel stack interview-new wizard-panel">
+  {{ csrf() }}<input type="hidden" name="texts" value="1">
+  <h2>{{ steps[0][1] }} <span class="hint">{{ steps[0][2] }}</span></h2>
+  {% with values=form %}{% include "surveys/_fields_project.html" %}{% endwith %}
+  <label><span class="label-title">{{ de_en("Forschungsfrage", "Research question") }} <span class="hint">{{ de_en("optional", "optional") }}</span></span>
+    <textarea name="research_question" rows="2" maxlength="3000"></textarea></label>
+  <div class="row-fields">
+    <label>{{ de_en("Sprache der Texte", "Language of the texts") }}
+      <select name="language">{% for code, name in languages.items() %}<option value="{{ code }}" {% if code == ui_language() %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="wizard-nav"><span class="wizard-spacer"></span><button class="button">{{ de_en("Anlegen und weiter", "Create and continue") }}</button></div>
+</form>
+{% elif start == "datei" %}
 {{ import_panel("leitfaden", de_en("Die Datei eines Leitfadens entsteht im Reiter „Export“ unter „Befragungsdatei“, auch in einer anderen Installation von Askurious.", "The file of a guide is made on the tab “Export” under “Survey file”, also in another installation of Askurious.")) }}
 {% else %}
 {% include "wizard/_bar.html" %}

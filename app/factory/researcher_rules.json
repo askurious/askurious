@@ -499,6 +499,7 @@
 ],
 "interview": [
 ["/guide/<code>", "interview.guide", ["GET"], {}, true, null],
+["/guide/<code>/add-guide", "interview.add_guide", ["POST"], {}, true, null],
 ["/guide/<code>/control", "interview.control", ["POST"], {}, true, null],
 ["/guide/<code>/conversation", "interview.conduct", ["GET"], {}, true, null],
 ["/guide/<code>/export", "interview.export", ["GET"], {}, true, null],

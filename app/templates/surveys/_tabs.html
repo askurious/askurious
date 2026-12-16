@@ -12,12 +12,15 @@
 {% from "_macros.html" import status_badge %}
 {# the name of the open tab, a hidden part of the h1: "Kundenzufriedenheit – Ergebnisse" for a screen reader, the eye
    has the marked tab (UI/UX audit 2026-10-16, 32) #}
+{# an interview guide that only analyses texts ("Vorhandene Texte auswerten", app/interview/material.py): no tab
+   "Leitfaden", "Texte" instead of "Interviews", until "Leitfaden ergänzen" in its settings #}
+{% set texts_only = survey.interview is not none and (survey.interview or {}).get("texts") %}
 {% set tab_names = {"settings": de_en("Einstellungen", "Settings"), "plan": de_en("Studienplan", "Research plan"),
   "editor": de_en("Folien", "Slides") if survey.live is not none else de_en("Leitfaden", "Guide") if survey.interview is not none else de_en("Fragebogen", "Questionnaire"),
   "flow": de_en("Ablauf", "Flow"), "quotas": de_en("Quoten", "Quotas"), "schedule": de_en("Zeitplan", "Schedule"),
   "translation": de_en("Übersetzung", "Translation"), "field": de_en("Datenerhebung", "Data collection"),
   "quality": de_en("Qualitätssicherung", "Quality assurance"), "results": de_en("Ergebnisse", "Results"), "boards": "Dashboards",
-  "data": "Export", "present": de_en("Präsentieren", "Present"), "interviews": "Interviews", "analysis": de_en("Ergebnisse", "Results")} %}
+  "data": "Export", "present": de_en("Präsentieren", "Present"), "interviews": de_en("Texte", "Texts") if texts_only else "Interviews", "analysis": de_en("Ergebnisse", "Results")} %}
 {% set tab_name = tab_names.get(active_tab) if active_tab is defined else none %}
 {# a survey an add-on module keeps for itself (app/plugins.py, add_view): fewer tabs, its own way back #}
 {% set pv = plugin_view(survey) if plugin_view is defined else none %}
@@ -25,13 +28,14 @@
   {# a landmark of its own for the way back (UI/UX audit 2026-10-16, 33) #}
   <nav class="crumbs" aria-label="{{ de_en('Brotkrumen', 'Breadcrumb') }}">{% if pv %}<a class="back-link crumb" href="{{ url_for(pv.back) }}">{{ icon("back", 16) }} {{ de_en(pv.back_de, pv.back_en) }}</a>{% else %}<a class="back-link crumb" href="{{ url_for('dashboard.index') }}">{{ icon("back", 16) }} {{ de_en("Meine Befragungen", "My surveys") }}</a>{% endif %}
   <span class="crumb-sep" aria-hidden="true">/</span></nav>
-  {% if sub %}<p class="survey-title"{{ live_title }}>{{ survey.title }}</p>{% else %}<h1{{ live_title }}>{{ survey.title }}{% if tab_name %}<span class="visually-hidden"> – {{ tab_name }}</span>{% endif %}</h1>{% endif %} {% if survey.live is not none %}<span class="badge badge-live-tag">{{ de_en("Live-Abstimmung", "Live poll") }}</span>{% elif survey.interview is not none %}<span class="badge badge-interview">{{ de_en("Interviewleitfaden", "Interview guide") }}</span>{% else %}{% if survey.sampling is not none %}<span class="badge badge-diary">{{ de_en("Tagebuchstudie", "Diary survey") }}</span> {% endif %}{% if pv and pv.badge_de %}<span class="badge">{{ de_en(pv.badge_de, pv.badge_en) }}</span>{% else %}{{ status_badge(survey) }}{% endif %}{% endif %}
+  {% if sub %}<p class="survey-title"{{ live_title }}>{{ survey.title }}</p>{% else %}<h1{{ live_title }}>{{ survey.title }}{% if tab_name %}<span class="visually-hidden"> – {{ tab_name }}</span>{% endif %}</h1>{% endif %} {% if survey.live is not none %}<span class="badge badge-live-tag">{{ de_en("Live-Abstimmung", "Live poll") }}</span>{% elif texts_only %}<span class="badge badge-interview">{{ de_en("Textauswertung", "Text analysis") }}</span>{% elif survey.interview is not none %}<span class="badge badge-interview">{{ de_en("Interviewleitfaden", "Interview guide") }}</span>{% else %}{% if survey.sampling is not none %}<span class="badge badge-diary">{{ de_en("Tagebuchstudie", "Diary survey") }}</span> {% endif %}{% if pv and pv.badge_de %}<span class="badge">{{ de_en(pv.badge_de, pv.badge_en) }}</span>{% else %}{{ status_badge(survey) }}{% endif %}{% endif %}
   {% if survey.project and survey.project != "None" %}<span class="muted small">{{ survey.project }}</span>{% endif %}
   {# ↶ ↷ on the pages that save something (Datenerhebung and Ergebnisse too: their forms, the basis box); not on
      Export, where a Ctrl+Z would take back a change that is not in view #}
   <div class="survey-head-actions">
     {# an interview is begun (and so saved) under "Interviews"; the view without one is a trial (UI audit R20) #}
-    {% if survey.interview is not none %}<a class="button button-secondary button-small" href="{{ url_for('interview_data.index', code=survey.code) }}#neu">{{ icon("play", 16) }} {{ de_en("Interview beginnen", "Begin interview") }}</a>
+    {% if texts_only %}<a class="button button-secondary button-small" href="{{ url_for('interview_data.index', code=survey.code) }}#neu">{{ icon("upload", 16) }} {{ de_en("Texte hochladen", "Upload texts") }}</a>
+    {% elif survey.interview is not none %}<a class="button button-secondary button-small" href="{{ url_for('interview_data.index', code=survey.code) }}#neu">{{ icon("play", 16) }} {{ de_en("Interview beginnen", "Begin interview") }}</a>
     {% elif survey.live is none and not pv %}<a class="button button-secondary button-small" href="{{ url_for('editor.preview_survey', survey_id=survey.id) }}" target="_blank" rel="noopener">{{ icon("play", 16) }} {{ de_en("Vorschau", "Preview") }} ↗</a>{% endif %}
     {# the next step of the survey's life, from every tab (UI/UX audit 2026-10-16, 142): the start list, the link, the
        resumption, the closing list; all on "Datenerhebung", so not there. A button in this row, no band of its own. #}
@@ -90,10 +94,10 @@
 {% set nav_label = de_en("Bereiche des Interviewleitfadens", "Sections of the interview guide") %}
 {% set groups = [
   (de_en("Planen", "Plan"), [
-    ("settings", url_for('interview.settings', code=survey.code), "settings", de_en("Einstellungen", "Settings"), none),
-    ("editor", url_for('interview.guide', code=survey.code), "edit", de_en("Leitfaden", "Guide"), none)]),
+    ("settings", url_for('interview.settings', code=survey.code), "settings", de_en("Einstellungen", "Settings"), none)]
+    + ([] if texts_only else [("editor", url_for('interview.guide', code=survey.code), "edit", de_en("Leitfaden", "Guide"), none)])),
   (de_en("Erheben", "Collect"), [
-    ("interviews", url_for('interview_data.index', code=survey.code), "interview", "Interviews", none)]),
+    ("interviews", url_for('interview_data.index', code=survey.code), "interview", de_en("Texte", "Texts") if texts_only else "Interviews", none)]),
   (de_en("Analyse", "Analysis"), [
     ("analysis", url_for('interview_results.page', code=survey.code), "chart", de_en("Ergebnisse", "Results"), none),
     ("data", url_for('interview.export', code=survey.code), "download", "Export", none)])] %}

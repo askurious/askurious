@@ -52,6 +52,11 @@ Interviews need the same care for consent, storage and export as questionnaires,
 The AI does not write the guide at the push of a button: collecting and checking the questions is where researchers notice their own assumptions (Helfferich, 2011), so each AI step is a suggestion that can be skipped.
 Names are kept out: the identifier is the only link to a person, and the list of identifiers stays with the researchers outside Askurious.
 
+### Analyse existing texts {kind:interview}
+
+The fourth card when creating an interview guide: for transcripts or documents that already exist, without a guide and without a survey. The wizard leads through project, material (kind of texts, collected by yourself or by others with the source, period), texts (upload as above), categories (the first analysis, empty or with the category system of an analysis of your own) and team.
+Afterwards the tab “Interviews” is called “Texts” here, and the tab “Guide” is missing. Under **Settings › Material** the details of the material can be changed; **Add a guide** turns it into an ordinary interview guide, the texts and analyses stay.
+
 ### Settings of an interview guide {kind:interview}
 
 Title and research question, the researchers involved and the interview itself: target group, interview mode, order of the topic blocks, retention of recordings and data.

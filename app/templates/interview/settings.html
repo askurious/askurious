@@ -26,6 +26,24 @@
   </div>
 </details>
 
+{% if st.texts %}
+<details class="panel settings-group" id="material" data-settings-group open>
+  {# "Vorhandene Texte auswerten" (app/interview/material.py): what the texts are, and the way to a guide #}
+  <summary><span class="settings-caret" aria-hidden="true">{{ icon("chevron-right", 18) }}</span><h2>{{ de_en("Material", "Material") }}</h2><span class="settings-sum">{{ material_summary or de_en("nicht angegeben", "not stated") }}</span></summary>
+  <div class="settings-body stack">
+    <p>{{ de_en("Diese Auswertung hat keinen Leitfaden: Sie lädt vorhandene Texte hoch und kodiert sie.", "This analysis has no guide: it uploads existing texts and codes them.") }}</p>
+    {% if may %}
+    <div class="button-row">
+      <a class="btn" href="{{ url_for('wizard.step', survey_id=survey.id, key='material') }}">{{ de_en("Material ändern", "Change material") }}</a>
+      <form method="post" action="{{ url_for('interview.add_guide', code=survey.code) }}">{{ csrf() }}
+        <button class="btn" type="submit">{{ de_en("Leitfaden ergänzen", "Add a guide") }}</button></form>
+    </div>
+    <p class="hint">{{ de_en("Mit einem Leitfaden kommen weitere Interviews dazu; die hochgeladenen Texte und Auswertungen bleiben.", "With a guide, further interviews can be added; the uploaded texts and analyses stay.") }}</p>
+    {% endif %}
+  </div>
+</details>
+{% endif %}
+
 <details class="panel settings-group" id="members" data-settings-group open>
   <summary><span class="settings-caret" aria-hidden="true">{{ icon("chevron-right", 18) }}</span><h2>{{ de_en("Beteiligte Forschende", "Researchers involved") }}</h2><span class="settings-sum" data-live="sum-beteiligte">{% for text, _ in sums["beteiligte"] %}{{ text }}{{ " · " if not loop.last }}{% endfor %}</span></summary>
   <div class="settings-body">

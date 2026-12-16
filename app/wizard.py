@@ -36,13 +36,20 @@ STEPS = [
     ("einwilligung", "Einwilligung", "wozu Teilnehmende zustimmen", False),
     # the look of the participants' pages; the style of AI images is chosen with the first AI image (images page)
     ("gestaltung", "Erscheinungsbild", "Farben und Schrift der Seiten", True),
+    # "Vorhandene Texte auswerten" (an interview guide without a guide, app/interview/material.py; Ralf 2026-12-16):
+    # what the texts are, the texts themselves, the first analysis
+    ("material", "Material", "Art, Herkunft und Zeitraum der Texte", True),
+    ("texte", "Texte", "Transkripte oder Dokumente hochladen", True),
+    ("kategorien", "Kategorien", "die erste Auswertung und ihr Kategoriensystem", True),
     ("fertig", "Übersicht", "Alle Angaben auf einen Blick", False),
 ]
-KEYS = [k for k, *_ in STEPS if k != "zeitplan"]  # the steps of a questionnaire
+TEXT_KEYS = ("material", "texte", "kategorien")
+KEYS = [k for k, *_ in STEPS if k != "zeitplan" and k not in TEXT_KEYS]  # the steps of a questionnaire
 # the steps of each kind (Survey.kind), in their order
 KIND_KEYS = {"survey": KEYS,
              "diary": ["projekt", "studienplan", "team", "zeitplan", "einwilligung", "gestaltung", "fertig"],
-             "interview": ["projekt", "studienplan", "team", "fertig"]}
+             "interview": ["projekt", "studienplan", "team", "fertig"],
+             "texts": ["projekt", "material", "texte", "kategorien", "team", "fertig"]}
 # what a step is about where a kind asks something else in it: {kind: {key: ((de), (en))}}
 KIND_SUBTITLES = {
     "diary": {"projekt": ("Titel, Beschreibung, Schlagwörter und Sprache", "Title, description, keywords and language"),
@@ -52,6 +59,9 @@ KIND_SUBTITLES = {
                   "studienplan": ("Zielgruppe, Auswahl, Grundgesamtheit, Land und Interviewform",
                                   "Target group, selection, population, country and interview mode"),
                   "team": ("Beteiligte und ihre Organisation", "People involved and their organisation")},
+    "texts": {"projekt": ("Titel, Beschreibung, Forschungsfrage, Schlagwörter und Sprache",
+                          "Title, description, research question, keywords and language"),
+              "team": ("Beteiligte und ihre Organisation", "People involved and their organisation")},
 }
 # addresses and setup_step from before 2026-10-07, and "sprachen" from before 2026-10-27 (now in "projekt")
 FORMER_KEYS = {"bildstil": "gestaltung", "aussehen": "gestaltung", "sprachen": "projekt"}
@@ -63,12 +73,18 @@ STEPS_EN = {"projekt": ("What is it about?", "Title, description, research quest
             "zeitplan": ("Schedule and joining", "how participants join; when they are asked is on the tab “Schedule”"),
             "einwilligung": ("Consent", "what participants agree to"),
             "gestaltung": ("Appearance", "Colours and font of the pages"),
+            "material": ("Material", "Kind, origin and period of the texts"),
+            "texte": ("Texts", "Upload transcripts or documents"),
+            "kategorien": ("Categories", "the first analysis and its category system"),
             "fertig": ("Overview", "All details at a glance")}
 
 
 def kind_of(survey):
-    """"survey", "diary" or "interview": whose steps the wizard shows; None for a live poll (it has no wizard)."""
+    """"survey", "diary", "interview" or "texts" (an interview guide that only analyses texts, app/interview/material.py):
+    whose steps the wizard shows; None for a live poll (it has no wizard)."""
     kind = survey.kind if survey is not None else "survey"
+    if kind == "interview" and (survey.interview or {}).get("texts"):
+        return "texts"
     return kind if kind in KIND_KEYS else None
 
 
@@ -283,7 +299,10 @@ KIND_STARTS = {
                   "vorlage": (("Aus einer Vorlage", "problemzentriert, Experteninterview oder narrativ, mit Leitfragen"),
                               ("From a template", "problem-centred, expert or narrative, with guide questions")),
                   "datei": (("Aus einer Datei", "einen exportierten Leitfaden (.json oder .zip) einlesen"),
-                            ("From a file", "read in an exported guide (.json or .zip)"))},
+                            ("From a file", "read in an exported guide (.json or .zip)")),
+                  # an interview guide without a guide (app/interview/material.py; Ralf 2026-12-16, EB1)
+                  "texte": (("Vorhandene Texte auswerten", "Transkripte oder Dokumente hochladen und kodieren, ohne Leitfaden"),
+                            ("Analyse existing texts", "upload transcripts or documents and code them, without a guide"))},
     "tagebuch": {"leer": (("Leer beginnen", "Titel und Sprache, eine Kurzbefragung „Moment“"),
                           ("Start empty", "title and language, one short survey “Moment”")),
                  "vorlage": (("Aus einer Vorlage", "feste Zeiten, zufällige Signale, Ereignis melden oder abends einmal"),

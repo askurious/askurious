@@ -7,7 +7,7 @@ from app.interview import base
 from app.models import Survey
 
 
-def _survey(code, need="viewer"):
+def survey_of(code, need="viewer"):
     from app.surveys import get_survey
 
     survey = db.session.scalar(db.select(Survey).filter_by(code=code))

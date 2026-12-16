@@ -6,7 +6,7 @@
 {% from "_icons.html" import icon %}
 {% call dialog("tx-upload", de_en("Texte hochladen", "Upload texts")) %}
 <form method="post" action="{{ url_for('interview_data.add_texts', code=survey.code) }}" enctype="multipart/form-data" class="stack" data-tx-upload>
-  {{ csrf() }}
+  {{ csrf() }}{% if texts_back is defined and texts_back %}<input type="hidden" name="back" value="{{ texts_back }}">{% endif %}
   <label><span class="label-title">{{ de_en("Dateien", "Files") }} <span class="hint">{{ de_en(".pdf mit Text, .docx, .txt, .srt oder .vtt, je bis 5 MB, bis zu 50 auf einmal; die Kennung kommt aus dem Dateinamen", ".pdf with text, .docx, .txt, .srt or .vtt, up to 5 MB each, up to 50 at once; the identifier comes from the file name") }}</span></span>
     <input type="file" name="files" accept=".pdf,.docx,.txt,.srt,.vtt" multiple required></label>
   <label class="check"><input type="checkbox" name="basis" value="1" required> {{ de_en("Für diese Texte liegt eine Rechtsgrundlage vor (etwa eine Einwilligung), und sie sind pseudonymisiert.", "There is a legal basis for these texts (such as consent), and they are pseudonymised.") }}</label>
