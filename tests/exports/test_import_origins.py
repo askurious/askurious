@@ -15,11 +15,12 @@ def _file(client, path):
 
 
 def test_new_pages_offer_reading_in_a_file(client):
-    """The same three cards on every page that makes something new (Ralf, 2026-10-12): the file under "Aus einer Datei"."""
+    """The same three cards on every page that makes something new (Ralf, 2026-10-12): the file under "Aus einer Datei";
+    an interview guide has a fourth, "Vorhandene Texte auswerten" (Ralf 2026-12-16)."""
 
     for page, origin in (("/presenter/new", "live"), ("/guide/new", "leitfaden"), ("/diary/new", "tagebuch")):
         html = client.get(page).data.decode()
-        assert html.count('<a class="start-card') == 3 and 'id="import"' not in html
+        assert html.count('<a class="start-card') == (4 if origin == "leitfaden" else 3) and 'id="import"' not in html
         html = client.get(page + "?start=datei").data.decode()
         assert 'id="import"' in html and "Aus einer Datei anlegen" in html and 'aria-current="page"' in html
         assert f'action="/surveys/new/import?origin={origin}"' in html

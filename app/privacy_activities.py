@@ -208,7 +208,8 @@ def _activities() -> list[dict[str, Any]]:
                        "einem früheren Projekt („Texte hochladen“, PDF, Word, Text oder Untertitel) nur Kennung aus dem "
                        "Dateinamen, Dateiname, Text und die Bestätigung der hochladenden Person, dass eine "
                        "Rechtsgrundlage vorliegt und die Texte pseudonymisiert sind (wer, wann); die Datei selbst wird "
-                       "nicht gespeichert. Nicht anonym.",
+                       "nicht gespeichert. Fallvariablen, die die Forschenden selbst benennen und je Interview oder Text "
+                       "eintragen oder aus einer Tabelle einlesen (etwa Altersgruppe, Jahr, Standort). Nicht anonym.",
                        "Identifier, date and form, kind of consent, notes (per guide question and on the whole interview) and time marks, ticks per guide question (aspects, "
                        "questions asked, whether a specific question applied), results of tasks in the conversation (ranking, "
                        "card sorting, rating, image choice; with the time on the interview clock, with the participant screen "
@@ -220,7 +221,9 @@ def _activities() -> list[dict[str, Any]]:
                        "as Word and PDF; only researchers export), confirmation that everyone who speaks consented. For texts from "
                        "an earlier project (“Upload texts”, PDF, Word, text or subtitles) only the identifier from the "
                        "file name, the file name, the text and the uploading person's confirmation that there is a legal "
-                       "basis and the texts are pseudonymised (who, when); the file itself is not stored. Not anonymous."),
+                       "basis and the texts are pseudonymised (who, when); the file itself is not stored. Case variables "
+                       "the researchers name themselves and fill in per interview or text or read from a table (such as "
+                       "age group, year, site). Not anonymous."),
          "recipients": de_en("Beteiligte mit Bearbeiten oder Verwalten; die Interviewenden des jeweiligen Interviews "
                              "(Interviewlink) bis zur Übergabe; Interviewlinks mit dem Recht „sieht: alle Interviews“ "
                              "zum Lesen (ohne Tonaufnahmen); die Mitglieder einer Auswertung („Interviews kodieren“) "

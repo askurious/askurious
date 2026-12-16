@@ -539,6 +539,8 @@
 ["/guide/<code>/interviews/<int:rid>/form", "interview_data.save_form", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/<int:rid>/resume", "interview_data.reopen", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/<int:rid>/save", "interview_data.save_view", ["POST"], {}, true, null],
+["/guide/<code>/interviews/case-variables", "interview_data.case_variables", ["POST"], {}, true, null],
+["/guide/<code>/interviews/case-variables/import", "interview_data.case_variables_import", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/deletion-code", "interview_data.delete_by_code", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/new", "interview_data.new", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/texts", "interview_data.add_texts", ["POST"], {}, true, null]

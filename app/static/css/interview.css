@@ -96,3 +96,8 @@ body.guide-print { background: #fff; color: #1c1c1a; margin: 0; }
 /* "Texte hochladen" (interview/_texts_upload.html): a line per file, the ones left out in the colour of an error */
 .tx-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.875rem; max-height: 40vh; overflow: auto; }
 .tx-results .tx-refused { color: var(--danger); }
+
+/* Fallvariablen (interview/_case_vars.html): a grid of short inputs, one row per interview or text */
+.case-vars { border-collapse: collapse; }
+.case-vars th, .case-vars td { padding: 2px 6px; text-align: start; }
+.case-vars input { width: 11rem; }
