@@ -703,6 +703,7 @@
 ["/org/<int:org_id>/people/outside", "org.outside", ["POST"], {}, true, null],
 ["/org/<int:org_id>/people/programme-access", "org.api_choice", ["POST"], {}, true, null],
 ["/org/<int:org_id>/people/seats", "org.ask_seats", ["POST"], {}, true, null],
+["/org/<int:org_id>/people/second-factor", "org.factor_choice", ["POST"], {}, true, null],
 ["/org/<int:org_id>/surveys", "org.surveys", ["GET"], {}, true, null],
 ["/org/<int:org_id>/types", "org.types", ["GET"], {}, true, null],
 ["/org/<int:org_id>/types", "org.types_action", ["POST"], {}, true, null],

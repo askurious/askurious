@@ -5,6 +5,7 @@ One step of create_app (app/__init__.py), which calls the steps in their order."
 from flask import g, request
 
 from app.factory.routing import PARTICIPANT_BLUEPRINTS
+from app import twofactor_web
 from app.factory.static import STATIC_MAX_AGE
 
 
@@ -48,6 +49,7 @@ def install(app):
     from app import account_setup
 
     account_setup.init_app(app)  # the setup assistant after the first sign-in, after the terms (konto-einrichtung-konzept.md)
+    app.before_request(twofactor_web.org_rule)  # the second factor an organisation asks for, after terms and assistant
     from app import join_notices_web
 
     app.before_request(join_notices_web.show)  # added by someone else: a notice once, after terms and assistant

@@ -3,7 +3,7 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
-from app import twofactor, twofactor_web
+from app import orgs, twofactor, twofactor_web
 from app.extensions import db
 from app.lang import de_en
 from app.links import local_path
@@ -136,6 +136,10 @@ def backup_codes():
 def disable():
     """Switch the factor off, with a current code (a site admin then sets it up again before the administration)."""
     _only_when_active()
+    if orgs.factor_required(current_user):
+        flash(de_en("Ihre Organisation verlangt einen zweiten Faktor; er bleibt eingeschaltet.",
+                    "Your organisation asks for a second factor; it stays switched on."), "error")
+        return redirect(url_for("accounts.index") + "#zweiter-faktor")
     if twofactor.enabled(current_user) and twofactor.check(current_user, request.form.get("code")):
         twofactor.switch_off(current_user)
         db.session.commit()

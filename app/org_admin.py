@@ -34,6 +34,11 @@ def _log(name, **fields):
     security_log.event(name, by=current_user.id, **fields)
 
 
+def set_factor_required(org, on):
+    """Whether every account at home in `org` needs a second factor (orgs.factor_required, Ralf 2026-12-16)."""
+    org.factor_required = bool(on)
+
+
 # --- Personen ----------------------------------------------------------------------------------------------------------
 
 

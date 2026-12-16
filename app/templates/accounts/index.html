@@ -275,13 +275,16 @@
 
 {% if totp_on %}
 <section class="panel" id="zweiter-faktor">
-  <h2>{{ de_en("Zweiter Faktor", "Second factor") }} {% if current_user.is_admin %}<span class="hint">{{ de_en("bei Passwortanmeldung nötig", "required for password sign-in") }}</span>{% endif %}</h2>
+  <h2>{{ de_en("Zweiter Faktor", "Second factor") }} {% if current_user.is_admin or totp_org %}<span class="hint">{{ de_en("bei Passwortanmeldung nötig", "required for password sign-in") }}</span>{% endif %}</h2>
+  {% if totp_org %}<p>{{ de_en("Ihre Organisation verlangt für jedes Konto einen zweiten Faktor. Er lässt sich deshalb nicht ausschalten.", "Your organisation asks every account for a second factor. It therefore cannot be switched off.") }}</p>{% endif %}
   {% if totp %}
   <p>{{ de_en("Eingeschaltet. Bei Passwortanmeldung wird ein Code verlangt.", "Switched on. Password sign-in requires a code.") }} {% if current_user.is_admin %}{{ de_en("Die Passwortanmeldung fragt nach einem Code; ORCID bleibt ohne zusätzlichen Pflichtcode.", "Password sign-in asks for a code; ORCID has no mandatory additional code.") }}{% endif %}</p>
+  {% if not totp_org %}
   <form method="post" action="{{ url_for('twofactor.disable') }}" class="row" autocomplete="off">
     {{ csrf() }}<label>{{ de_en("Aktueller Code", "Current code") }} <input type="text" name="code" inputmode="numeric" maxlength="8" autocomplete="one-time-code" required class="narrow"></label>
     <button class="button button-secondary">{{ de_en("Ausschalten", "Switch off") }}</button>
   </form>
+  {% endif %}
   <p class="muted">{{ de_en_n(backup_left, ("{n} Ersatzcode übrig", "{n} Ersatzcodes übrig"), ("{n} backup code left", "{n} backup codes left")) }}.</p>
   <form method="post" action="{{ url_for('twofactor.backup_codes') }}" class="row" autocomplete="off">
     {{ csrf() }}<label>{{ de_en("Aktueller Code", "Current code") }} <input type="text" name="code" inputmode="numeric" maxlength="8" autocomplete="one-time-code" required class="narrow"></label>

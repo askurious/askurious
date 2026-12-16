@@ -90,6 +90,9 @@ class Organisation(db.Model):
     # the organisation's admins switched the scope texts:ai off (MCP concept E9): no AI agent of these accounts gets
     # answer texts or transcripts for coding, whatever the token says
     agent_data_off: Mapped[bool] = mapped_column(default=False, server_default="0")
+    # the organisation's admins ask every account at home here for a second factor (orgs.factor_required,
+    # Ralf 2026-12-16): a password alone no longer signs in, and a browser signed in without a code sets one up first
+    factor_required: Mapped[bool] = mapped_column(default=False, server_default="0")
     # The organisation design, light and dark (app/org_designs.py, konzept-org-designs-2026-10-19.md, Ralf 2026-10-19):
     # a whole theme with preset "org" (app/theme.py), made by the organisation's admins; new surveys start with it and
     # members choose it, a copy each time. The templates are what site admins uploaded as a starting point for them.

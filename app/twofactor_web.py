@@ -5,7 +5,7 @@ import time
 from flask import current_app, flash, redirect, request, session, url_for
 from flask_login import current_user
 
-from app import twofactor
+from app import orgs, passkeys, twofactor
 from app.lang import de_en
 from app.links import local_path
 
@@ -93,6 +93,36 @@ def org_gate():
     if not verified():
         return redirect(url_for("twofactor.ask", next=back))
     return None
+
+
+# what a browser that still has to set up the factor its organisation asks for may open (org_rule): the setup, the
+# sign-in and sign-out, the terms and the setup assistant before it, and what has its own way in (participants,
+# shared links, tokens)
+ORG_RULE_OPEN = ("static", "auth.", "twofactor.", "passkeys.", "terms.", "account_setup.", "public.", "participate.",
+                 "media.", "healthz", "cron.", "board_share.", "quota_share.", "preview_share.", "data_access.api_",
+                 "mcp.", "api.", "oauth.")
+
+
+def org_rule():
+    """before_request: an account whose home organisation asks for a second factor (orgs.factor_required) goes on
+    only in a browser that signed in with ORCID, a passkey or password and code, or gave the code since; else it gives
+    the code or, without a factor, sets one up first (a browser signed in before the admins switched the rule on, or
+    with a one-time link)."""
+    if not current_user.is_authenticated or via() in (twofactor.VIA_ORCID, twofactor.VIA_PASSKEY, twofactor.VIA_CODE):
+        return None
+    endpoint = request.endpoint or ""
+    if any(endpoint == e or endpoint.startswith(e) for e in ORG_RULE_OPEN) or verified():
+        return None
+    if not orgs.factor_required(current_user):
+        return None
+    back = local_path(request.full_path.rstrip("?")) if request.method == "GET" else None
+    if twofactor.enabled(current_user) or passkeys.offered():
+        return redirect(url_for("twofactor.ask", next=back))
+    flash(de_en("Ihre Organisation verlangt für jedes Konto einen zweiten Faktor (Code aus einer Authenticator-App). "
+                "Bitte jetzt einrichten.",
+                "Your organisation asks every account for a second factor (a code from an authenticator app). "
+                "Please set it up now."), "warning")
+    return redirect(url_for("twofactor.setup", next=back))
 
 
 def admin_page():
