@@ -62,6 +62,12 @@ def version():
 # entries since then above the text, each with links to its sections (#abschnitt-N, the headings of licence.md and
 # terms_en.html). A new "Version:" line in licence.md needs its entry here (tests/ui/test_frame_account_admin.py).
 CHANGES = (
+    ("2026-12-17.1", "Dienste Dritter (Abschnitt 6): Mit dem neuen Bereich „Teilnahmelinks verwalten“ legt ein Programm "
+                     "oder KI-Agent als Admin einer Befragung eigene Links für Personen und ihre Gruppen an; deren Namen "
+                     "gehen an das Programm und seinen KI-Anbieter.",
+     "Third-party services (section 6): with the new scope “manage participation links” a program or AI agent of an "
+     "admin of a survey makes own links for people and their groups; their names go to the program and its AI "
+     "provider.", (6,)),
     ("2026-12-16.1", "Anonymität (Abschnitt 3): Wer Transkripte oder andere Texte aus einem früheren Projekt hochlädt, "
                      "bestätigt, dass eine Rechtsgrundlage vorliegt und die Texte pseudonymisiert sind.",
      "Anonymity (section 3): whoever uploads transcripts or other texts from an earlier project confirms that there "

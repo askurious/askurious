@@ -125,7 +125,8 @@ Accounts and AI processing: a newly chosen sign-in address needs a confirmation 
 A REST interface under `/api/v1` for scripts and programs (`app/api/`, tokens in `app/api_tokens.py`): a person creates
 a personal token `askpt_…` on “Account” › “Connections” › “Program access”. One set of scopes holds for `/api/v1` and
 `/mcp` alike, chosen in a table of content and activity: `surveys:read`, `surveys:write`, `surveys:create`,
-`data:read`, `interviews:read`, `interviews:write`, `audio:read`, `audio:write`, and two ticks of their own, `images`
+`data:read`, `interviews:read`, `interviews:write`, `audio:read`, `audio:write`, `links:write` (own links for
+people, their groups and dashboards; admins of a survey), and two ticks of their own, `images`
 (the prompt goes to the platform's image model) and `texts:ai` (“pass answers and interviews to AI”: data about
 participants go, masked, to the program's AI provider; recordings unmasked); the names of before (`agent:read`, `agent:edit`, `agent:create`, `agent:images`, `agent:data`,
 `drafts:write`) are still taken and count as the new ones they stand for (`api_tokens.ALIASES`); `monitoring:read` only for

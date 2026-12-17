@@ -203,6 +203,9 @@ GROUPS = {
                     "upload_audio_piece", "get_transcript", "get_transcript_text", "get_transcript_docx",
                     "get_audio_part", "get_coding", "get_coding_qdpx", "get_category_system_qdc", "upload_text",
                     "create_coding", "create_coding_from_qdc")),
+    "links": (("Teilnahmelinks", "Participation links"), "teilnahmelinks",
+              ("list_participant_links", "add_participant_links", "rename_participant_links", "save_link_group",
+               "delete_link_group", "set_link_target", "set_link_limit")),
 }
 
 
@@ -635,6 +638,9 @@ EDITOR_CALL_ENDPOINTS = frozenset({
     "editor.image_settings", "editor.generate", "editor.item_images_generate", "surveys.update_meta",
     "surveys.update_image_style", "editor.handle_comment", "flow_page.quota_add", "flow_page.quota_save",
     "flow_page.quota_delete", "boards.new", "boards.designer", "boards.delete",
+    # the own links of a survey (app/agent_tools_links.py)
+    "surveys.add_value_links", "surveys.name_value_links", "surveys.save_value_group", "surveys.delete_value_group",
+    "surveys.value_links_target", "surveys.limit_value_links",
 })
 
 

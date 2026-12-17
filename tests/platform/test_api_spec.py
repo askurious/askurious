@@ -158,6 +158,16 @@ VERSIONS = {
         ("post", "/surveys/{survey_id}/codings"): ("coding_create", ("survey_id", "name", "question", "start")),
         ("post", "/surveys/{survey_id}/codings/qdc"): ("coding_create_qdc", ("survey_id", "name", "question")),
     },
+    (1, 25): {  # own links, their groups and dashboards (concept "Teilnahmelinks und Gruppen über MCP", 2026-12-17)
+        ("get", "/surveys/{survey_id}/participant-links"): ("list_participant_links", ("survey_id", "param")),
+        ("post", "/surveys/{survey_id}/participant-links"): ("add_participant_links", ("survey_id",)),
+        ("patch", "/surveys/{survey_id}/participant-links/names"): ("rename_participant_links", ("survey_id",)),
+        ("post", "/surveys/{survey_id}/participant-links/groups"): ("save_link_group", ("survey_id",)),
+        ("delete", "/surveys/{survey_id}/participant-links/{param}/groups/{code}"): ("delete_link_group",
+                                                                                     ("survey_id", "param", "code")),
+        ("patch", "/surveys/{survey_id}/participant-links/target"): ("set_link_target", ("survey_id",)),
+        ("patch", "/surveys/{survey_id}/participant-links/limit"): ("set_link_limit", ("survey_id",)),
+    },
 }
 
 
