@@ -6,7 +6,7 @@ from datetime import datetime
 
 from app.extensions import db
 from app.models import Item, Response
-from tests.conftest import add, experiments_on
+from tests.conftest import add
 from tests.privacy.test_agent_access import _rpc, _tool
 from tests.privacy.test_mcp_survey_tools import _result, _token
 
@@ -25,7 +25,6 @@ def _answers(app):
 
 
 def test_results_in_numbers_with_small_cells(app, client, survey):
-    experiments_on(client, "agent")
     add(client, "single_choice")
     item_id = _answers(app)
     reading = _token(client, ["surveys:read"])
@@ -53,7 +52,6 @@ def test_a_large_survey_is_computed_as_a_job_and_asked_again(app, client, survey
     the answer says how far it is, and the next call after the job gives the results. API and MCP alike."""
     from app import background_jobs
 
-    experiments_on(client, "agent")
     add(client, "single_choice")
     item_id = _answers(app)
     app.config.update(REPORT_JOB_THRESHOLD=5, BACKGROUND_QUEUE=True)
@@ -72,7 +70,6 @@ def test_a_large_survey_is_computed_as_a_job_and_asked_again(app, client, survey
 
 
 def test_without_the_container_a_large_survey_is_computed_within_the_call(app, client, survey):
-    experiments_on(client, "agent")
     add(client, "single_choice")
     _answers(app)
     app.config["REPORT_JOB_THRESHOLD"] = 5
@@ -84,7 +81,6 @@ def test_without_the_container_a_large_survey_is_computed_within_the_call(app, c
 def test_a_failed_job_is_not_started_again_at_once(app, client, survey, monkeypatch):
     from app import api_queries, background_jobs
 
-    experiments_on(client, "agent")
     add(client, "single_choice")
     _answers(app)
     app.config.update(REPORT_JOB_THRESHOLD=5, BACKGROUND_QUEUE=True)
@@ -111,7 +107,6 @@ def test_model_results_only_what_is_kept_and_small_numbers_hidden(app, client, s
     from app import maxdiff_hb, quality
     from app.sem import versions as sem_versions
 
-    experiments_on(client, "agent")
     add(client, "maxdiff")
     token = _token(client, ["data:read"])
     api = app.test_client()
@@ -144,7 +139,6 @@ def test_model_results_only_what_is_kept_and_small_numbers_hidden(app, client, s
 
 
 def test_model_results_need_data_read(app, client, survey):
-    experiments_on(client, "agent")
     reading = _token(client, ["surveys:read"])
     tools = {t["name"] for t in _result(_rpc(app.test_client(), reading, "tools/list"))["tools"]}
     assert "get_model_estimates" not in tools

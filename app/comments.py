@@ -37,6 +37,19 @@ def target_label(block, item, lang=None):
     return (name[:max(TARGET_MAX - len(tail), 1)] + tail)[:TARGET_MAX]
 
 
+WHOLE = "Ganzer Fragebogen"  # the place of a comment on the whole questionnaire (end page of a test run)
+
+
+def whole_label(part_label=""):
+    """"Ganzer Fragebogen", in a diary study with the part whose end page it was written on (" · <part>")."""
+    return (WHOLE + (f" · {part_label}" if part_label else ""))[:TARGET_MAX]
+
+
+def is_whole(comment):
+    """A comment on the whole questionnaire: no block and no element (comments read in always name a block)."""
+    return comment.block_id is None and comment.item_id is None
+
+
 def _key(survey):
     return f"pc{survey.id}"
 
@@ -73,6 +86,12 @@ def for_page(survey, block, items):
     q = db.select(PreviewComment).filter_by(survey_id=survey.id, status=PreviewComment.OPEN, block_id=block.id)
     rows = db.session.scalars(q.order_by(PreviewComment.created_at.desc())).all()
     return [c for c in rows if c.item_id is None or c.item_id in ids]
+
+
+def for_end(survey):
+    """Open comments on the whole questionnaire, newest first: the list under the box on the end page."""
+    q = db.select(PreviewComment).filter_by(survey_id=survey.id, status=PreviewComment.OPEN, block_id=None, item_id=None)
+    return db.session.scalars(q.order_by(PreviewComment.created_at.desc())).all()
 
 
 def open_counts(survey):

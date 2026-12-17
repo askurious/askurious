@@ -3,7 +3,6 @@ and the write tools of a draft guide, which run the functions of the guide page 
 element editor: topics, guiding questions, sub-questions, changing and deleting; each a step in the undo history."""
 from app.extensions import db
 from app.models import EditStep, Item, Survey
-from tests.conftest import experiments_on
 from tests.interview.test_interview import first, make
 from tests.privacy.test_agent_access import _create, _tool
 from tests.privacy.test_mcp_survey_tools import _token
@@ -17,7 +16,6 @@ def _ok(r):
 
 def test_read_and_edit_a_guide_through_mcp(app, client):
     code, sid = make(app, client)
-    experiments_on(client, "agent")
     _, token = _create(client, scope="edit")
     api = app.test_client()
     guide = _ok(_tool(api, token, "get_guide", survey_id=sid))
@@ -51,7 +49,6 @@ def test_read_and_edit_a_guide_through_mcp(app, client):
 
 
 def test_guide_tools_refuse_a_questionnaire_and_a_running_guide(app, client, survey):
-    experiments_on(client, "agent")
     _, token = _create(client, scope="edit")
     api = app.test_client()
     assert _tool(api, token, "get_guide", survey_id=1).get_json()["result"]["isError"] is True
@@ -66,7 +63,6 @@ def test_guide_tools_refuse_a_questionnaire_and_a_running_guide(app, client, sur
 
 def test_undo_takes_back_the_agents_own_last_step_of_a_guide(app, client):
     code, sid = make(app, client)
-    experiments_on(client, "agent")
     _, token = _create(client, scope="edit")
     api = app.test_client()
     topic = next(p for p in _ok(_tool(api, token, "get_guide", survey_id=sid))["parts"] if p["part"] == "guide")

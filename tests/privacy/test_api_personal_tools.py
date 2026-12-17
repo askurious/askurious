@@ -36,7 +36,7 @@ def _answers(app):
 
 def test_the_data_set_only_with_the_tick_and_the_confirmation(app, client, survey):
     key = _survey(app, client)
-    experiments_on(client, "coding", "agent")
+    experiments_on(client, "coding")
     _answers(app)
     api = app.test_client()
     plain = _token(client, ["data:read"])
@@ -86,7 +86,6 @@ def test_rest_keeps_its_rules(app, client, survey):
 
 
 def test_interviews_only_where_the_analysis_allows_ai(app, client, survey):
-    experiments_on(client, "agent")
     token = _token(client, ["interviews:read", "audio:read", "texts:ai"])
     got = _result(_tool(app.test_client(), token, "get_transcript", survey_id=1, rid=1))
     assert got["isError"] is True                                                     # no interview, no checked text

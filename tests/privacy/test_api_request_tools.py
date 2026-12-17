@@ -4,7 +4,6 @@ request's own view for the agent's token, so its checks are those of /api/v1; a 
 import base64
 
 from app import agent_tools
-from tests.conftest import experiments_on
 from tests.privacy.test_agent_access import _programme_token, _rpc, _tool
 from tests.privacy.test_api import API
 from tests.privacy.test_api_writes import _call
@@ -16,7 +15,6 @@ def _result(r):
 
 
 def test_requests_are_tools(app, client, survey):
-    experiments_on(client, "agent")
     token = _programme_token(client, ["surveys:read"])
     api = app.test_client()
     names = {t["name"] for t in _rpc(api, token, "tools/list").get_json()["result"]["tools"]}
@@ -33,7 +31,6 @@ def test_requests_are_tools(app, client, survey):
 
 
 def test_the_checks_of_the_request_hold(app, client, survey):
-    experiments_on(client, "agent")
     client.post("/surveys/new", data={"title": "Andere", "languages": ["de"], "default_language": "de"})
     limited = _programme_token(client, ["surveys:read"], limit="1", survey="1")
     api = app.test_client()
@@ -43,7 +40,6 @@ def test_the_checks_of_the_request_hold(app, client, survey):
 
 
 def test_a_survey_file_read_in_through_mcp(app, client, survey):
-    experiments_on(client, "agent")
     body = client.get("/surveys/1/export/survey.json").data
     token = _programme_token(client, ["surveys:create"])
     api = app.test_client()

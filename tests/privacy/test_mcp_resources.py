@@ -1,7 +1,6 @@
 """Resources and prompts of the MCP endpoint (app/agent_resources.py; MCP concept E6 and E7): offered in server/discover
 and initialize, listed and read in both eras of the protocol; a resource of a survey goes through its tool (scope,
 role, withheld wording, the note that survey texts are data); prompts in the person's language, without brand names."""
-from tests.conftest import experiments_on
 from tests.privacy.test_agent_access import _create, _modern, _rpc
 from tests.privacy.test_mcp_survey_tools import _token
 
@@ -13,7 +12,6 @@ def _result(r):
 
 
 def test_both_eras_offer_resources_and_prompts(app, client, survey):
-    experiments_on(client, "agent")
     _, token = _create(client, scope="read")
     api = app.test_client()
     legacy = _result(_rpc(api, token, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
@@ -41,7 +39,6 @@ def test_both_eras_offer_resources_and_prompts(app, client, survey):
 
 
 def test_resources_follow_the_scopes_of_the_token(app, client, survey):
-    experiments_on(client, "agent")
     results_only = _token(client, ["data:read"])
     api = app.test_client()
     listed = {r["uri"] for r in _result(_rpc(api, results_only, "resources/list"))["resources"]}
@@ -52,7 +49,6 @@ def test_resources_follow_the_scopes_of_the_token(app, client, survey):
 
 
 def test_prompts_in_the_persons_language(app, client, survey):
-    experiments_on(client, "agent")
     _, token = _create(client, scope="read")
     api = app.test_client()
     names = {p["name"] for p in _result(_rpc(api, token, "prompts/list"))["prompts"]}

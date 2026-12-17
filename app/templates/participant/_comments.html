@@ -3,21 +3,28 @@
    In the researcher's language (tool(), Ralf 2026-10-07); testers on the phone link read the survey's language
    (data-t: the texts of comments.js).
    An image of the page goes along (app/comment_shots.py); on the phone link a test person sees only the images of
-   their own comments, members of the survey see all. #}
+   their own comments, members of the survey see all.
+   `whole`: the box on the end page of a test run (participant/_preview_summary.html), on the whole questionnaire:
+   open in place, without a choice of element and without "Seite aufnehmen"; `end_part` = the part of a diary study. #}
 {% from "_icons.html" import icon %}
 {% set mine = my_comments or [] %}
-<aside class="p-comments {% if stage %}is-stage{% endif %}"{{ tool_attrs() }} data-comments data-url="{{ comment_url }}" aria-label="{{ tool('Kommentare zu dieser Seite', 'Comments on this page') }}"
+{% set heading = tool("Kommentar zum ganzen Fragebogen", "Comment on the whole questionnaire") if whole else tool("Kommentare zu dieser Seite", "Comments on this page") %}
+<aside class="p-comments{% if stage %} is-stage{% endif %}{% if whole %} is-end{% endif %}"{{ tool_attrs() }} data-comments data-url="{{ comment_url }}" aria-label="{{ heading }}"
        data-t="{{ {'delete': tool('löschen', 'delete'), 'failed': tool('Konnte nicht gespeichert werden.', 'Could not be saved.'),
                    'offline': tool('Keine Verbindung. Bitte erneut versuchen.', 'No connection. Please try again.'),
                    'not_deleted': tool('Konnte nicht gelöscht werden. Bitte erneut versuchen.', 'Could not be deleted. Please try again.'),
                    'image': tool('Bild', 'Image'), 'image_alt': tool('Bild der Seite zu diesem Kommentar', 'Image of the page for this comment'),
                    'no_image': tool('Das ist kein Bild, das sich anhängen lässt.', 'This is not an image that can be attached.'),
                    'capture_failed': tool('Die Seite konnte nicht aufgenommen werden.', 'The page could not be captured.')}|tojson|forceescape }}">
-  {% if not stage %}<button type="button" class="p-comments-toggle" data-comments-toggle aria-expanded="false" aria-label="{{ tool('Kommentare ({n})', 'Comments ({n})', n=page_comments|length) if page_comments else tool('Kommentar', 'Comment') }}">{{ icon("message", 18) }} <span class="p-comments-word">{{ tool("Kommentar", "Comment") }}</span>{% if page_comments %} <span class="p-comments-count" aria-hidden="true">{{ page_comments|length }}</span>{% endif %}</button>{% endif %}
-  <div class="p-comments-panel" data-comments-panel>
-    <h2>{{ icon("message", 20) }} {{ tool("Kommentare zu dieser Seite", "Comments on this page") }}</h2>
+  {% if not stage and not whole %}<button type="button" class="p-comments-toggle" data-comments-toggle aria-expanded="false" aria-label="{{ tool('Kommentare ({n})', 'Comments ({n})', n=page_comments|length) if page_comments else tool('Kommentar', 'Comment') }}">{{ icon("message", 18) }} <span class="p-comments-word">{{ tool("Kommentar", "Comment") }}</span>{% if page_comments %} <span class="p-comments-count" aria-hidden="true">{{ page_comments|length }}</span>{% endif %}</button>{% endif %}
+  <div class="{{ "p-comments-inline" if whole else "p-comments-panel" }}" data-comments-panel>
+    {% if not whole %}<h2>{{ icon("message", 20) }} {{ heading }}</h2>{% endif %}
     <form data-comment-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if whole %}
+      <input type="hidden" name="whole" value="1">
+      {% if end_part %}<input type="hidden" name="part" value="{{ end_part }}">{% endif %}
+      {% else %}
       <input type="hidden" name="block_id" value="{{ block.id }}">
       <input type="hidden" name="page" value="{{ page }}">
       <label>{{ tool("Worauf bezieht sich der Kommentar?", "What does the comment refer to?") }}
@@ -27,12 +34,13 @@
           <option value="{{ it.id }}">{{ it.code }}{% set q = (it.text("question") or "")|striptags %}{% if q %} · {{ q|truncate(40) }}{% endif %}</option>
           {% endfor %}
         </select></label>
+      {% endif %}
       {% if on_phone %}<label>{{ tool("Ihr Name", "Your name") }} <span class="p-comments-hint">{{ tool("optional", "optional") }}</span><input name="name" maxlength="120" autocomplete="name"></label>{% endif %}
-      <label>{{ tool("Kommentar", "Comment") }}<textarea name="text" rows="3" maxlength="4000" required dir="auto" placeholder="{{ tool('Was ist unklar, fehlt oder funktioniert nicht?', 'What is unclear, missing or not working?') }}"></textarea></label>
+      <label>{{ heading if whole else tool("Kommentar", "Comment") }}<textarea name="text" rows="3" maxlength="4000" required dir="auto" placeholder="{{ tool('Was ist unklar, fehlt oder funktioniert nicht?', 'What is unclear, missing or not working?') }}"></textarea></label>
       <div class="p-comments-shot" data-shot>
         <span class="p-comments-label">{{ tool("Bild", "Image") }} <span class="p-comments-hint">{{ tool("optional", "optional") }}</span></span>
         <div class="p-comments-shot-buttons" data-shot-buttons>
-          <button type="button" class="p-comments-chip" data-shot-capture hidden>{{ icon("camera", 16) }} {{ tool("Seite aufnehmen", "Capture page") }}</button>
+          {% if not whole %}<button type="button" class="p-comments-chip" data-shot-capture hidden>{{ icon("camera", 16) }} {{ tool("Seite aufnehmen", "Capture page") }}</button>{% endif %}
           <button type="button" class="p-comments-chip" data-shot-pick>{{ icon("image", 16) }} {{ tool("Bild wählen", "Choose image") }}</button>
           {# Ctrl+V under Windows and Linux; comments.js puts ⌘V on a Mac and a hint about screenshots on a phone #}
           <span class="p-comments-hint" data-shot-paste data-mac="{{ tool('oder mit ⌘V einfügen', 'or paste with ⌘V') }}">{{ tool("oder mit Strg+V einfügen", "or paste with Ctrl+V") }}</span>
@@ -85,6 +93,6 @@
       </li>
       {% endfor %}
     </ul>
-    <p class="p-comments-hint">{{ tool("Kommentare zählen nicht als Antworten. Eigene Kommentare lassen sich bis zum nächsten „Von vorn“ löschen.", "Comments do not count as answers. Your own comments can be deleted until the preview starts again.") }}</p>
+    {% if not whole %}<p class="p-comments-hint">{{ tool("Kommentare zählen nicht als Antworten. Eigene Kommentare lassen sich bis zum nächsten „Von vorn“ löschen.", "Comments do not count as answers. Your own comments can be deleted until the preview starts again.") }}</p>{% endif %}
   </div>
 </aside>

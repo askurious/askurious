@@ -76,9 +76,7 @@ def test_the_rows_of_missed_prompts_are_masked_like_the_others(app, survey, monk
 
 def test_files_with_the_wording_stay_with_the_people_of_a_survey_with_licensed_instruments(app, client, survey,
                                                                                           monkeypatch):
-    from tests.conftest import experiments_on
 
-    experiments_on(client, "agent")
     token = _token(client, ["data:read", "surveys:read"])
     monkeypatch.setattr(export, "withheld", lambda s: {1})
     for name in ("get_codebook_csv", "get_ddi_codebook"):

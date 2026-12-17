@@ -18,7 +18,7 @@
 </div><!--flashes-->
 {# an AI agent changed this survey within the last minutes (app/agent_tools.py, edit_guard.agents_here): its steps are in
    the history under the arrow, named after its token #}
-{% if agents_now and experimental("agent", survey) %}
+{% if agents_now %}
 <div class="flash flash-warning" role="status" data-agent-banner>{{ icon("sparkles", 16) }}
   <span>{{ de_en("Gerade arbeitet ein KI-Agent an dieser Befragung: {names}. Seine Schritte stehen im Verlauf unter „Rückgängig“ und lassen sich dort zurücknehmen; neu laden zeigt seine letzten Änderungen.",
                  "An AI agent is working on this survey right now: {names}. Its steps are in the history under “Undo” and can be taken back there; reload to see its latest changes.", names=agents_now|join(", ")) }}</span>

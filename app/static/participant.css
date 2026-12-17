@@ -1449,6 +1449,9 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 @media (min-width: 1720px) {
   body:has(.p-sbs-wide) .p-comments:not(.is-stage) .p-comments-panel { width: min(320px, calc(50vw - 540px)); }
 }
+/* the box on the whole questionnaire in the summary of the end page of a test run (participant/_preview_summary.html) */
+.p-comments.is-end { margin: 12px 0 14px; padding: 12px; background: #fff; border: 1px solid #e3cf7a; border-radius: 8px; font-size: 0.9rem; }
+.p-comments.is-end .p-comments-list:empty { display: none; }
 .p-comments.is-stage { width: 300px; background: #fff; border: 1px solid #e3cf7a; border-radius: 12px; padding: 14px; align-self: flex-start; }
 
 /* Free text: optional text before and after the input box ("ca. [ 1,82 ] m") */

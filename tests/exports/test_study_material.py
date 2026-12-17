@@ -501,17 +501,18 @@ def test_the_zip_holds_the_material_and_one_pdf_per_variant(app, client, survey)
         assert "Teil 2:" not in text and "Teil 3:" not in text
 
 
-def test_the_zip_of_all_variants_is_experimental(app, client, survey):
-    """Whoever does not have the feature sees nothing of it, and its address answers 404 (app/experimental.py)."""
+def test_the_zip_of_all_variants_is_open_to_everyone(app, client, survey):
+    """No longer experimental since 2026-12-17: without any feature switched on the page offers it and it downloads."""
+    experiments_on(client)
     _randomised(app, client)
-    assert 'name="variants"' not in client.get("/surveys/1/data").data.decode()
-    assert client.get("/surveys/1/export/survey-material.pdf?variants=1").status_code == 404
+    assert 'name="variants"' in client.get("/surveys/1/data").data.decode()
+    answer = client.get("/surveys/1/export/survey-material.pdf?variants=1")
+    assert answer.mimetype == "application/zip"
     assert client.get("/surveys/1/export/survey-material.pdf").data[:5] == b"%PDF-"
 
 
 def test_the_export_page_offers_the_zip_only_when_ticked(app, client, survey):
     fill_consent(client)
-    experiments_on(client, "material_variants")
     assert 'name="variants"' not in client.get("/surveys/1/data").data.decode()  # nothing randomised
     _randomised(app, client)
     page = client.get("/surveys/1/data").data.decode()
@@ -525,7 +526,6 @@ def test_the_export_page_offers_the_zip_only_when_ticked(app, client, survey):
 
 def test_a_warning_from_50_and_no_download_above_250(app, client, survey, monkeypatch):
     _randomised(app, client)
-    experiments_on(client, "material_variants")
     monkeypatch.setattr(study_material, "variants_of", lambda _s: 50)
     assert "große Datei" not in client.get("/surveys/1/data").data.decode()
     monkeypatch.setattr(study_material, "variants_of", lambda _s: 51)

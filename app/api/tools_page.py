@@ -34,7 +34,6 @@ from app import (
     api_tokens,
     coding,
     edit_guard,
-    experimental,
     export,
     external,
     geoip,
@@ -537,7 +536,7 @@ def _refuse(de, en, **values):
 
 
 def _ai_ready(agent, survey, entry):
-    """The tick texts:ai, the feature, the organisation and the token's reach (else ToolError)."""
+    """The tick texts:ai, the organisation and the token's reach (else ToolError)."""
     if survey is None or api_tokens.reaches(_token_of(agent), agent.user, survey, entry.scope, None):
         _refuse("Keine Befragung mit dieser Nummer, die dieses Token erreicht.",
                 "No survey with this number that this token reaches.")
@@ -545,9 +544,6 @@ def _ai_ready(agent, survey, entry):
         _refuse("Angaben über Personen gibt die Schnittstelle einem KI-Agenten nur mit dem Haken „Antworten und "
                 "Interviews an KI weitergeben“ (Bereich texts:ai).", "The interface gives an AI agent data about "
                 "persons only with the tick “Pass answers and interviews to AI” (scope texts:ai).")
-    if not experimental.enabled(agent_tools.FEATURE, user=agent.user):
-        _refuse("Die Weitergabe von Antworten und Interviews an KI ist für dieses Konto nicht freigeschaltet.",
-                "Passing answers and interviews to AI is not switched on for this account.")
     if api_tokens.org_data_off(agent.user):
         _refuse("Ihre Organisation gibt KI-Agenten keine Antworten und Interviews.",
                 "Your organisation gives AI agents no answers and interviews.")

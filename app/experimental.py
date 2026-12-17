@@ -26,7 +26,9 @@ slides on the phones) since 2026-10-17: app/live/; Coscine since 2026-10-20: app
 in the interview since 2026-10-22: app/interview/screen.py; the diary study with its AI assistant and interviews without a
 network since 2026-10-27: app/diary/base.py, app/diary/ai.py, app/interview/offline.py; Interviews kodieren since
 2026-11-18: app/transcript_coding/base.py; the AI help at the fields of a question ("Formulieren", "Vorschlagen") since
-2026-11-27: app/ai_fields.py.)
+2026-11-27: app/ai_fields.py; the survey material per variant as a ZIP, the element "Datei hochladen" and the coding help
+of AI agents with answer texts (scope texts:ai) since 2026-12-17: app/surveys/exports.py, app/items/file_upload.py,
+app/agent_tools.py.)
 
 A new experimental feature: one entry in FEATURES, then gate its parts with its key; it is on for nobody until an
 admin switches it on. A feature that leaves the experimental group: remove its entry and its checks; switches and
@@ -53,14 +55,6 @@ FEATURES = [  # (key, label, text): in this order on Administration > Experiment
      "mit Platzhaltern für frühere Antworten; Felder der Antwort werden als Werte gespeichert, stehen in späteren Texten "
      "({{ws1_temp}}) und im Export. Nur https, nur öffentliche Server, höchstens 5 Sekunden. Erscheint im Reiter "
      "„Ablauf“ unter „Hinzufügen“."),
-    # since 2026-12-02 the agent interface itself is open to everyone (MCP concept E14); the key stays for the coding help
-    ("agent", "KI-Agent: Antworten und Interviews",
-     "Der Bereich „Antworten und Interviews an KI weitergeben“ für Programmzugänge auf der Seite „Konto › "
-     "Verbindungen“: Ein eigener KI-Agent liest "
-     "den Datensatz, offene Antworten, geprüfte Transkripte und Kodierungen, geschwärzt und ohne Teilnahmenummern, mit "
-     "„Tonaufnahmen lesen“ auch Tonaufnahmen (ungeschwärzt), und schlägt Kategorien und kodierte Stellen vor, die Sie "
-     "übernehmen. Nur echte Teilnahmen und nur bei Befragungen, deren Teilnehmende über die Übermittlung an einen "
-     "KI-Agenten informiert sind; die Daten gehen an den KI-Anbieter des Agenten, oft außerhalb der EU."),
     ("aca", "Adaptive Conjoint (ACA)",
      "Ein Element „Adaptive Conjoint (ACA)“ unter „Wahlexperimente“: Teilnehmende bewerten die Stufen und die Wichtigkeit "
      "der Merkmale, dann Paare aus Teilprodukten, die sich nach jeder Antwort anpassen (Johnson, 1987), optional eine "
@@ -77,29 +71,9 @@ FEATURES = [  # (key, label, text): in this order on Administration > Experiment
      "Schlüssel, Modell), nie aus dem persönlichen KI-Zugang oder dem der Plattform; seine Herkunft steht in der "
      "Dokumentation der Befragung. Anweisungen an das Modell je Sprache, Grenzen je Gespräch und Tag, ein Hinweis auf "
      "Hilfe bei Krisenwörtern, ein eigenes Häkchen in der Einwilligung."),
-    ("material_variants", "Befragungsmaterial je Variante als ZIP",
-     "Unter „Export“ am Befragungsmaterial einer randomisierten Befragung die Wahl „Zusätzlich je ein PDF pro Variante“: "
-     "ein ZIP mit dem Material und für jede Kombination der Bedingungen einem PDF mit dem, was eine Person in dieser "
-     "Variante gesehen hat. Ab 51 Varianten warnt die Seite vor Dauer und Größe, bis 250 Varianten geht der Download."),
-    ("file_upload", "Datei hochladen: Fotos und PDF-Dateien der Teilnehmenden",
-     "Ein Element „Datei hochladen“: Teilnehmende laden Fotos (mit der Kamera oder aus der Galerie) oder PDF-Dateien "
-     "hoch, auf Wunsch je Datei mit einer Beschreibung. Bilder werden ohne Metadaten (Ort, Gerät) neu geschrieben, "
-     "PDF-Dateien mit Skripten, eingebetteten Dateien oder Formularaktionen abgelehnt. Die Dateien stehen unter "
-     "„Export“ je Teilnahme und als ZIP, die Ergebnisseite zählt nur; nie an eine KI und nie über die Schnittstellen."),
 ]
 KEYS = [key for key, _label, _text in FEATURES]
 FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks them when the page is English
-    "file_upload": ("File upload: participants' photos and PDF files",
-                    "An element “File upload”: participants upload photos (with the camera or from the gallery) or PDF "
-                    "files, if wanted with a description per file. Images are written anew without metadata "
-                    "(location, device), PDF files with scripts, embedded files or form actions are refused. The files "
-                    "are under “Export” per participation and as a ZIP, the results page only counts them; never to "
-                    "an AI and never through the interfaces."),
-    "material_variants": ("Survey material per variant as a ZIP",
-                          "Under “Export”, at the survey material of a randomised survey, the choice “Also one PDF per "
-                          "variant”: a ZIP with the material and, for each combination of conditions, a PDF of what a "
-                          "person in that variant saw. From 51 variants on the page warns of the time and size; the "
-                          "download works up to 250 variants."),
     "ainstein": ("AInstein: develop a research question, sharpen it, operationalise it and turn it into the questionnaire",
                  "A brain button on the left of the header opens AInstein: from a project name and a rough idea, fill in a "
                  "research canvas in conversation with the AI (research question, design, sample, hypotheses, constructs, "
@@ -114,13 +88,6 @@ FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks the
                    "placeholders for earlier answers; fields of the answer are stored as values, appear in later texts "
                    "({{ws1_temp}}) and in the export. https only, public servers only, at most 5 seconds. Appears in the "
                    "tab “Flow” under “Add”."),
-    "agent": ("AI agent: answers and interviews",
-              "The scope “pass answers and interviews to AI” for program access on the page “Account › "
-              "Connections”: your own AI agent reads "
-              "the data set, open answers, checked transcripts and codings, masked and without participation numbers, "
-              "with “read audio recordings” also recordings (unmasked), and suggests categories and coded passages you "
-              "take over. Only real participations and only for surveys whose participants were told about the "
-              "transfer to an AI agent; the data go to the agent’s AI provider, often outside the EU."),
     "aca": ("Adaptive conjoint (ACA)",
             "An element “Adaptive conjoint (ACA)” under “Choice experiments”: participants rate the levels and the "
             "importance of the attributes, then pairs of partial offers that adapt after every answer (Johnson, 1987), "
@@ -143,12 +110,7 @@ FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks the
 
 # the texts that differ on the page "Profil und Anmeldung" (UI/UX audit 2026-10-09, X76; since Konto-Seiten B2 they
 # name the page "Verbindungen", where the tokens are): key: (German, English)
-ON_ACCOUNT = {
-    "agent": ("Der Bereich „Antworten und Interviews an KI weitergeben“ erscheint unter „Konto › Verbindungen“ "
-              "beim Anlegen eines Programmzugangs.",
-              "The scope “pass answers and interviews to AI” appears under “Account › Connections” when you "
-              "create a program access."),
-}
+ON_ACCOUNT: dict[str, tuple[str, str]] = {}  # none since "agent" left the group on 2026-12-17
 
 
 def features(on_account=False):

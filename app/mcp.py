@@ -159,8 +159,8 @@ def _authorised():
 def _programme_access(value):
     """(token row, its person, the agent) for a token of the program access with a scope some tool needs
     (api_tokens.for_mcp: the scopes of api_tokens.MCP_SCOPES, the names of before counted as today's), or a
-    response that refuses it. The feature "agent" is asked as
-    for the tokens before (agent_tools.call); each tool checks the role in its survey."""
+    response that refuses it. Each tool checks the role in its
+    survey."""
     row = api_tokens.find(value)
     if row is None:
         if not limits.allow_token_try(count=False):

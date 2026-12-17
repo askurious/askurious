@@ -6,7 +6,6 @@ from datetime import datetime
 
 from app.extensions import db
 from app.models import Response
-from tests.conftest import experiments_on
 from tests.privacy.test_agent_access import _create, _rpc, _tool
 
 
@@ -23,7 +22,6 @@ def _result(r):
 
 
 def test_check_and_translation_through_mcp(app, client, survey):
-    experiments_on(client, "agent")
     client.post("/surveys/new", data={"title": "Zweisprachig", "languages": ["de", "en"], "default_language": "de"})
     reading = _token(client, ["surveys:read"])
     api = app.test_client()
@@ -50,14 +48,12 @@ def test_check_and_translation_through_mcp(app, client, survey):
 
 def test_an_edit_token_of_before_writes_translations(app, client, survey):
     """agent:edit counts as drafts:write for MCP (E2): tokens made before keep their writing."""
-    experiments_on(client, "agent")
     _, token = _create(client, scope="edit")
     names = {t["name"] for t in _result(_rpc(app.test_client(), token, "tools/list"))["tools"]}
     assert {"set_translation", "check_survey", "get_translation"} <= names
 
 
 def test_field_counts_quotas_and_small_numbers(app, client, survey):
-    experiments_on(client, "agent")
     with app.app_context():
         for position, n in ((0, 2), (1, 6)):
             for _ in range(n):
@@ -77,7 +73,6 @@ def test_field_counts_quotas_and_small_numbers(app, client, survey):
 
 
 def test_changes_per_survey_are_limited(app, client, survey):
-    experiments_on(client, "agent")
     _, token = _create(client, scope="edit")
     api = app.test_client()
     app.config["AGENT_WRITE_LIMIT"] = 1
@@ -91,7 +86,6 @@ def test_changes_per_survey_are_limited(app, client, survey):
 
 
 def test_recent_calls_of_a_token_on_the_page(app, client, survey):
-    experiments_on(client, "agent")
     token = _token(client, ["surveys:read"])
     _tool(app.test_client(), token, "check_survey", survey_id=1)
     page = client.get("/account/connections").get_data(as_text=True)

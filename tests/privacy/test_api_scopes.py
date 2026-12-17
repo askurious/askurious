@@ -8,7 +8,6 @@ from datetime import timedelta
 from app import api_tokens, hosts
 from app.extensions import db
 from app.models import ApiToken, once_hash, utcnow
-from tests.conftest import experiments_on
 from tests.privacy.test_api import _create, _get
 
 BEFORE = {  # what each name of before allowed, in today's names
@@ -74,9 +73,7 @@ def test_the_dialog_shows_the_table(app, client, survey):
     for s in ("surveys:read", "surveys:write", "surveys:create", "data:read", "interviews:write", "audio:write",
               "images"):
         assert f'value="{s}"' in page, s
-    assert 'value="texts:ai"' not in page and "agent:" not in page                         # without the feature
-    experiments_on(client, "agent")
-    assert 'value="texts:ai"' in client.get("/account/connections").get_data(as_text=True)
+    assert 'value="texts:ai"' in page and "agent:" not in page            # for everyone since 2026-12-17
 
 
 def test_interviewer_links_have_no_tokens():

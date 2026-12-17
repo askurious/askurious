@@ -1,4 +1,4 @@
-"""Tokens of the AI agent interface and the MCP endpoint /mcp (app/mcp.py), experimental "agent": since 2026-12-02 the
+"""Tokens of the AI agent interface and the MCP endpoint /mcp (app/mcp.py), for everyone: since 2026-12-02 the
 tokens are tokens of the program access with agent scopes (app/api_tokens.py); those made before (app/agent_access.py,
 "askat_…") are refused with the way to a new one (MCP concept E15). A token only in the header, only its hash stored, refused when expired, revoked or
 without the feature; both eras of the protocol; every tool call in the access log; agents named in the undo history,
@@ -54,24 +54,22 @@ def _tool(api, token, name, **arguments):
     return _rpc(api, token, "tools/call", {"name": name, "arguments": arguments})
 
 
-def test_open_to_everyone_but_the_coding_help(app, client, survey):
-    """MCP concept E14: the interface and the scopes without the feature "agent"; only texts:ai (agent:data before)
-    needs it. The dialog names the scopes as a matrix (concept "Bereiche der Programmzugänge", E3)."""
+def test_open_to_everyone_with_the_coding_help(app, client, survey):
+    """MCP concept E14: the interface and the scopes for everyone; texts:ai (agent:data before) too since 2026-12-17,
+    when the feature "agent" left the experimental group. The dialog names the scopes as a matrix (concept "Bereiche
+    der Programmzugänge", E3)."""
     page = client.get("/account/connections").get_data(as_text=True)
-    assert "KI-Agenten-Schnittstelle" in page and 'value="surveys:read"' in page and "texts:ai" not in page
+    assert "KI-Agenten-Schnittstelle" in page and 'value="surveys:read"' in page and 'value="texts:ai"' in page
     assert "agent:read" not in page and "Befragungen" in page
     _, token = _create(client, scope="read")
     assert token is not None and _tool(app.test_client(), token, "list_surveys").get_json()["result"]["isError"] is False
     assert client.post("/account/agent-tokens/new", data={"name": "x", "understood": "1"}).status_code in (404, 405)
-    experiments_on(client, "agent")
-    assert 'value="texts:ai"' in client.get("/account/connections").get_data(as_text=True)
 
 
 def test_a_token_of_before_is_refused_with_the_way_to_a_new_one(app, client, survey):
     """MCP concept E15: /mcp takes only tokens of the program access; an agent token made before gets 401."""
     import secrets
 
-    experiments_on(client, "agent")
     token = "askat_" + secrets.token_urlsafe(32)                                    # the table went on 2026-12-02
     api = app.test_client()
     r = _tool(api, token, "list_surveys")
@@ -80,7 +78,6 @@ def test_a_token_of_before_is_refused_with_the_way_to_a_new_one(app, client, sur
 
 
 def test_token_needs_the_tick_is_shown_once_and_only_its_hash_is_stored(app, client, survey):
-    experiments_on(client, "agent")
     page = client.get("/account/connections").get_data(as_text=True)
     assert "KI-Agenten-Schnittstelle (MCP)" in page and "Daten verlassen über dieses Token die Plattform" in page
     assert _create(client, understood=False)[1] is None
@@ -98,7 +95,6 @@ def test_token_needs_the_tick_is_shown_once_and_only_its_hash_is_stored(app, cli
 
 
 def test_legacy_handshake_lists_and_calls_tools_without_a_cookie(app, client, survey):
-    experiments_on(client, "agent")
     _, token = _create(client, scope="read")
     api = app.test_client()
     r = _rpc(api, token, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
@@ -124,7 +120,6 @@ def test_legacy_handshake_lists_and_calls_tools_without_a_cookie(app, client, su
 
 
 def test_current_revision_with_headers(app, client, survey):
-    experiments_on(client, "agent")
     _, token = _create(client)
     api = app.test_client()
     found = _modern(api, token, "server/discover").get_json()["result"]
@@ -172,7 +167,6 @@ def test_create_survey_only_offered_to_who_may_create(app, client, survey, monke
 
 
 def test_refusals(app, client, survey):
-    experiments_on(client, "agent")
     _, token = _create(client)
     api = app.test_client()
     assert _rpc(api, token, "tools/list", path=f"/mcp?token={token}").status_code == 400   # never in the address
@@ -182,7 +176,6 @@ def test_refusals(app, client, survey):
     assert _rpc(api, token, "tools/list", headers={"Origin": "https://evil.example"}).status_code == 403
     experiments_on(client, )                                                          # feature off: still open (E14)
     assert _rpc(api, token, "tools/list").status_code == 200
-    experiments_on(client, "agent")
     with app.app_context():
         row = db.session.scalar(db.select(ApiToken))
         row.expires_at = utcnow() - timedelta(minutes=1)
@@ -201,7 +194,6 @@ def test_refusals(app, client, survey):
 
 
 def test_rate_limit_per_token(app, client, survey):
-    experiments_on(client, "agent")
     _, token = _create(client)
     api = app.test_client()
     limits._agent_calls.clear()
@@ -215,7 +207,6 @@ def test_rate_limit_per_token(app, client, survey):
 
 
 def test_survey_list_limits_the_token(app, client, survey):
-    experiments_on(client, "agent")
     client.post("/surveys/new", data={"title": "Zweite", "languages": ["de"], "default_language": "de"})  # survey 2
     _, token = _create(client, limit="1", survey="2")
     api = app.test_client()
@@ -226,7 +217,6 @@ def test_survey_list_limits_the_token(app, client, survey):
 
 
 def test_agent_changes_are_marked_in_history_presence_and_banner(app, client, survey):
-    experiments_on(client, "agent")
     _, token = _create(client, name="Claude")
     api = app.test_client()
     r = _tool(api, token, "add_item", survey_id=1, block_id=2, type="text_input").get_json()["result"]
@@ -248,7 +238,6 @@ def test_agent_changes_are_marked_in_history_presence_and_banner(app, client, su
 def test_a_valid_agent_token_goes_through_after_wrong_ones_from_its_address(app, client, survey, monkeypatch):
     """Wrong tokens of others behind the same address do not lock a valid token out of /mcp: only tokens that are not
     found are counted and refused."""
-    experiments_on(client, "agent")
     _, token = _create(client)
     api = app.test_client()
     monkeypatch.setitem(app.config, "TOKEN_TRY_LIMIT", 2)
@@ -270,7 +259,6 @@ def test_a_token_with_read_surveys_reads_through_mcp(app, client, survey):
     """MCP concept E2: a tool needs the scope of its logic. "surveys:read" opens every reading tool, those that
     answer what /api/v1 answers and the editor's reading ones, since agent:read and surveys:read are one scope
     (concept "Bereiche der Programmzugänge", E1); none that writes."""
-    experiments_on(client, "agent")
     token = _programme_token(client, ["surveys:read"])
     api = app.test_client()
     names = {t["name"] for t in _rpc(api, token, "tools/list").get_json()["result"]["tools"]}
@@ -295,7 +283,6 @@ def test_a_token_with_read_surveys_reads_through_mcp(app, client, survey):
 
 def test_a_token_gets_the_tools_of_its_scopes_only(app, client, survey):
     """Every scope has its tools since every request of /api/v1 is one (app/api/tools_page.py)."""
-    experiments_on(client, "agent")
     token = _programme_token(client, ["interviews:read"])
     r = _rpc(app.test_client(), token, "tools/list")
     names = {t["name"] for t in r.get_json()["result"]["tools"]}
@@ -305,7 +292,6 @@ def test_a_token_gets_the_tools_of_its_scopes_only(app, client, survey):
 
 def test_agent_read_still_counts_as_read_surveys(app, client, survey):
     """Tokens made before keep their tools: agent:read offers the requests' tools and the editor's."""
-    experiments_on(client, "agent")
     _, token = _create(client, scope="read")
     names = {t["name"] for t in _rpc(app.test_client(), token, "tools/list").get_json()["result"]["tools"]}
     assert {"list_surveys", "get_survey", "get_codebook", "get_field", "get_item", "list_constructs"} <= names

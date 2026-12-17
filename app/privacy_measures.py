@@ -678,7 +678,7 @@ def measures():
                    "point the researchers to a data protection impact assessment. Audio recordings (voice message) with "
                    "a tick of their own; they are not published. Which confirmations a survey asks is fixed from its "
                    "start"), "app/items/consent.py, app/design.py, app/lifecycle.py"),
-            (de_en("Dateien der Teilnehmenden (Element „Datei hochladen“, experimentell): Bilder werden auf dem Server neu "
+            (de_en("Dateien der Teilnehmenden (Element „Datei hochladen“): Bilder werden auf dem Server neu "
                    "geschrieben, ohne Metadaten (kein EXIF, keine GPS-Position, keine Kamera), höchstens 2560 Pixel, mit "
                    "einer Grenze für Pixelzahl und Speicherbedarf vor dem Lesen; PDF-Dateien werden vor dem Speichern "
                    "geprüft (jedes Objekt, auch komprimierte Teile) und mit Skripten, eingebetteten Dateien, Formular- "
@@ -688,7 +688,7 @@ def measures():
                    "und Leseaufwand), höchstens zwei Dateien werden je Server zugleich gelesen; Ablage außerhalb der "
                    "öffentlich erreichbaren Dateien; nie an KI, KI-Agenten oder Programmschnittstellen; Löschung mit der "
                    "Teilnahme, der Frist „Antworten“ und der Befragung",
-                   "Participants' files (element “File upload”, experimental): images are written anew on the server, "
+                   "Participants' files (element “File upload”): images are written anew on the server, "
                    "without metadata (no EXIF, no GPS position, no camera), at most 2560 pixels, with a bound on the "
                    "pixel count and the memory needed before reading; PDF files are checked before they are stored "
                    "(every object, compressed parts too) and refused with scripts, embedded files, form or launch "
