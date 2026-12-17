@@ -2,7 +2,7 @@
    also used by the Kurzfragebogen of interviews (interview/results.html). Import them "with context": fn reads
    the page's notes. #}
 {% from "_macros.html" import num, share_bar, share_n, content_lang %}
-{% from "_learn.html" import why, term %}
+{% from "_learn.html" import why, term, term_line %}
 {# ci (95 % intervals), omega_ci and omega_open: also in the omega part, which is drawn after the page (results.fill_omega) #}
 {% from "surveys/_omega_macros.html" import ci, omega_ci, omega_open, overview_open %}
 {# the short reference (APA) of one or more groups of sources (results.footnotes) in one parenthesis, linked to their
@@ -46,7 +46,7 @@
   </details>{% endif %}{% endmacro %}
 {# the exploratory factor analysis of all statements of a scale (app/efa.py, SEM extensions 2026-10-17, point 19) #}
 {% macro efa_part(x) %}
-  <details class="res-dist res-efa"><summary>{{ term("efa", de_en("Explorative Faktorenanalyse", "Exploratory factor analysis")) }} <span class="hint">{% if not x.k %}{{ de_en("kein Faktor nach der Parallelanalyse", "no factor after the parallel analysis") }}{% else %}{{ de_en("{k} Faktoren nach der Parallelanalyse", "{k} factors after the parallel analysis", k=x.k) if x.k != 1 else de_en("1 Faktor nach der Parallelanalyse", "1 factor after the parallel analysis") }}{% endif %}</span>{% if x.k and (not x.converged or x.heywood) %} <strong class="caution-text">{{ de_en("prüfen", "check") }}</strong>{% endif %}</summary>
+  <details class="res-dist res-efa"><summary>{{ de_en("Explorative Faktorenanalyse", "Exploratory factor analysis") }} <span class="hint">{% if not x.k %}{{ de_en("kein Faktor nach der Parallelanalyse", "no factor after the parallel analysis") }}{% else %}{{ de_en("{k} Faktoren nach der Parallelanalyse", "{k} factors after the parallel analysis", k=x.k) if x.k != 1 else de_en("1 Faktor nach der Parallelanalyse", "1 factor after the parallel analysis") }}{% endif %}</span>{% if x.k and (not x.converged or x.heywood) %} <strong class="caution-text">{{ de_en("prüfen", "check") }}</strong>{% endif %}</summary>{{ term_line("efa") }}
   {# audit 2026-10-21, E2: no eigenvalue above chance, so no loadings to show #}
   {% if not x.k %}<p class="small">{{ de_en("Die Parallelanalyse stützt keinen gemeinsamen Faktor: Schon der erste Eigenwert der Daten liegt nicht über dem zufälliger Daten gleicher Größe. Die Aussagen haben kaum gemeinsame Varianz; eine Ladungstabelle wäre hier erzwungen.", "The parallel analysis supports no common factor: not even the first eigenvalue of the data lies above that of random data of the same size. The statements share hardly any variance; a table of loadings would be forced here.") }}</p>{% else %}
   {# audit 2026-10-21, E1: a solution at the boundary or without convergence is said at the table, not as a banner #}

@@ -189,7 +189,7 @@
        "Schleifentabelle auffindbar", 2026-10-10) #}
     {% for lp in loop_tables_of(survey) %}{% set lp_title = de_en("Schleifentabelle „{name}“ (CSV)", "Loop table “{name}” (CSV)", name=(lp.name or lp.code)) %}
     {% call xp.row(de_en("Schleifentabelle „{name}“", "Loop table “{name}”", name=(lp.name or lp.code)), de_en("Eine Zeile je Durchgang", "One row per pass"), de_en("eine Zeile je Durchgang mit allen Spalten der Tabelle, auch den internen; „zeile“ ist die Nummer im Suffix _n der Antworten und in {code}_order. Für ein deutsches Excel oben „Semikolon“ wählen oder „Kopieren“ und in Excel einfügen.", "one row per pass with every column of the table, the internal ones too; “zeile” is the number in the suffix _n of the answers and in {code}_order. For a German Excel choose “Semicolon” above, or “Copy” and paste into Excel.", code=lp.code)) %}
-      <button class="button button-secondary" form="export-form" formaction="{{ url_for('surveys.export_loop_table', survey_id=survey.id, nid=lp.id) }}" aria-label="{{ de_en('{t} herunterladen', 'Download {t}', t=lp_title) }}">{{ icon("download", 16) }} CSV</button>
+      <button class="button button-secondary" form="export-form" formaction="{{ url_for('surveys.export_loop_table', survey_id=survey.id, nid=lp.id) }}" >{{ icon("download", 16) }} CSV<span class="visually-hidden">: {{ de_en('{t} herunterladen', 'Download {t}', t=lp_title) }}</span></button>
       <button type="button" class="button button-secondary" data-copy-tsv="{{ loop_table_tsv(survey, lp) }}" aria-label="{{ de_en('Schleifentabelle „{name}“ kopieren, zum Einfügen in Excel oder Word', 'Copy loop table “{name}”, to paste into Excel or Word', name=(lp.name or lp.code)) }}">{{ de_en("Kopieren", "Copy") }}</button>
     {% endcall %}
     {% endfor %}
@@ -500,7 +500,7 @@
         <select name="fmt" id="waves-fmt" form="waves-export"><option value="csv">CSV</option><option value="sav">SPSS (.sav)</option><option value="rds">R (.rds)</option></select></label>
     </div>
     <div class="form-actions"><button class="button button-secondary" form="waves-export" formaction="{{ url_for('surveys.data', survey_id=survey.id) }}#wellen" name="waves" value="report">{{ de_en("Abgleich ansehen", "View matching") }}</button>
-      <button class="button" form="waves-export" aria-label="{{ de_en('Zusammengeführte Daten herunterladen', 'Download merged data') }}">{{ icon("download", 16) }} {{ de_en("Zusammengeführte Daten (.zip)", "Merged data (.zip)") }}</button></div>
+      <button class="button" form="waves-export">{{ icon("download", 16) }} {{ de_en("Zusammengeführte Daten (.zip)", "Merged data (.zip)") }}<span class="visually-hidden">{{ de_en(" herunterladen", ": download") }}</span></button></div>
   </div>
   {% endif %}
   {% if waves_report and waves_report.busy %}

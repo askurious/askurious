@@ -51,7 +51,8 @@
   {% endfor %}
   <div data-rows>
   {# the heads only from the first parameter on (UI/UX audit 2026-10-05, V20; app.css: .param-table) #}
-  <table class="list-table is-edit param-table">
+  {# on a phone the table scrolls in its own box, never the page (UI/UX audit 2026-12-17, W02) #}
+  <div class="table-scroll"><table class="list-table is-edit param-table">
     <thead><tr><th>{{ de_en("Parameter", "Parameter") }}</th><th>{{ de_en("Umgang", "Handling") }}</th><th class="center">{{ de_en("Pflicht", "Required") }}</th><th>{{ de_en("Erlaubte Werte", "Allowed values") }} <span class="hint">{{ de_en("kommagetrennt, optional", "comma-separated, optional") }}</span></th><th><span class="visually-hidden">{{ de_en("entfernen", "remove") }}</span></th></tr></thead>
     <tbody data-param-rows>
       {# the saved parameters, then the template of a new one (app.js, "+ Parameter") #}
@@ -74,7 +75,7 @@
       {% if loop.last %}</template>{% endif %}
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   <button type="button" class="button button-small button-secondary" data-row-add>+ Parameter</button>
   </div>
   <p class="muted small">{{ de_en("Parameter übernehmen Werte aus dem Teilnahmelink, z. B. die Kennung eines Panels. Sie lassen sich in Texte einfügen und im Ablauf als Bedingung wählen.", "Parameters take values from the participation link, e.g. the ID of a panel. They can be inserted into texts and chosen as a condition in the flow.") }}</p>

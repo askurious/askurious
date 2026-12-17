@@ -47,3 +47,12 @@ def test_no_back_link_without_the_shared_style():
                 if re.search(r"<a (?![^>]*class=)[^>]*>\s*←", f.read()):
                     found.append(file)
     assert not found, "use class=\"back-link\" with icon(\"back\"): " + ", ".join(found)
+
+
+def test_a_link_in_the_accent_colour_with_a_class_is_semi_bold_too():
+    """The short references on the start page are links in the accent colour with a class of their own: they too are
+    semi-bold, else only their colour marks them (UI/UX audit 2026-12-17, W03; Ralf 2026-12-17: semi-bold, never
+    underlined)."""
+    rules = dict(_rules("app.css"))
+    assert "color: var(--accent)" in rules[".landing-features .cite"]
+    assert "font-weight: 600" in rules[".landing-features .cite"]

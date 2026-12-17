@@ -8,7 +8,8 @@
 .coding-defs dt { font-weight: 600; margin-top: 8px; }
 .paper-review .row label.check { white-space: nowrap; }
 .xp-field > legend, .xp-sub > legend { padding: 0; margin-bottom: 4px; font-weight: 600; font-size: 0.95rem; }
-.xp-sep select { width: auto; min-width: 220px; font-weight: 400; }
+.xp-sep select { width: auto; min-width: min(220px, 100%); max-width: 100%; font-weight: 400; }  /* never wider than a phone (UI/UX audit 2026-12-17, W02) */
+.xp-field > .xp-sep { min-width: 0; max-width: 100%; }
 @media (max-width: 900px) {
   .xp-count .button { margin-left: 0; }
 }

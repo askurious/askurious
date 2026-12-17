@@ -14,11 +14,13 @@
   <div class="xp-btns">{% if caller %}{{ caller() }}{% endif %}</div></li>
 {%- endmacro %}
 
-{# a format button with the download symbol: sent with the export form (pooled) or a plain link #}
+{# a format button with the download symbol: sent with the export form (pooled) or a plain link. Its name begins with
+   the visible format and adds what it downloads hidden, so speaking the visible word reaches it (WCAG 2.5.3; UI/UX
+   audit 2026-12-17, W04) #}
 {% macro fmt(label, url, what, pooled=true, primary=false, form="export-form") -%}
 {% set cls = "button" if primary else "button button-secondary" %}
-{%- if pooled %}<button class="{{ cls }}" form="{{ form }}" formaction="{{ url }}" aria-label="{{ what }}">{{ icon("download", 16) }} {{ label }}</button>
-{%- else %}<a class="{{ cls }}" href="{{ url }}" aria-label="{{ what }}">{{ icon("download", 16) }} {{ label }}</a>{% endif %}
+{%- if pooled %}<button class="{{ cls }}" form="{{ form }}" formaction="{{ url }}">{{ icon("download", 16) }} {{ label }}<span class="visually-hidden">: {{ what }}</span></button>
+{%- else %}<a class="{{ cls }}" href="{{ url }}">{{ icon("download", 16) }} {{ label }}<span class="visually-hidden">: {{ what }}</span></a>{% endif %}
 {%- endmacro %}
 
 {# a button that opens one of the dialogs below #}

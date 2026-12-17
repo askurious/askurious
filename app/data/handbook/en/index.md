@@ -111,7 +111,7 @@ The terms below are the ones a social scientist or a student meets first.
 | page | Seite | made inside a block by page breaks |
 | construct | Konstrukt | a validated scale or standard question from the shared pool, e.g. the Big Five Inventory (BFI-10) |
 | subscale | Subskala | one dimension of a multidimensional scale, with its own scale score |
-| answer mode | Antwortmodus | optional, request or required, per question |
+| answer mode | Antwortmodus | optional, remind or required, per question |
 
 ### Designing the study
 

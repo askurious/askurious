@@ -94,9 +94,9 @@ ANDERSON_GERBING = ("Anderson, J. C., & Gerbing, D. W. (1988). Structural equati
 # key: (title of the fold, text, sources as constants of this module or (module, NAME))
 REASONS = {
     "answer_mode": (
-        "Freiwillig, Nachfragen oder Pflicht?",
+        "Freiwillig, Erinnern oder Pflicht?",
         "Pflichtfragen verhindern Lücken, verleiten aber zu Zufallsantworten oder zum Abbruch, wenn jemand nicht "
-        "antworten kann oder will. „Nachfragen“ markiert die Frage einmal und lässt dann weiter: meist der beste Mittelweg; "
+        "antworten kann oder will. „Erinnern“ markiert die Frage einmal und lässt dann weiter: meist der beste Mittelweg; "
         "Pflicht vor allem für Fragen, ohne die der Rest nicht ausgewertet werden kann (z. B. die Versuchsbedingung).",
         (DOERING,)),
     "scale_points": (
@@ -1281,9 +1281,9 @@ SEM_SECTION = "Strukturgleichungsmodelle"  # for everyone since 2026-10-11 (befo
 # and example of each term; the sources stay those of the German tables. Read at call time by reason() and term().
 REASONS_EN = {
     "answer_mode": (
-        "Optional, request or required?",
+        "Optional, remind or required?",
         "Required questions prevent gaps but invite random answers or break-offs when someone cannot or will not "
-        "answer. “Request” marks the question once and then lets people go on: usually the best middle way; required mainly for "
+        "answer. “Remind” marks the question once and then lets people go on: usually the best middle way; required mainly for "
         "questions without which the rest cannot be analysed (e.g. the experimental condition)."),
     "scale_points": (
         "How many points should a scale have?",

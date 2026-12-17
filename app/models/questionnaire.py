@@ -97,7 +97,7 @@ class Item(db.Model):
         from app.lang import de_en
 
         return {"optional": (de_en("Freiwillig", "Optional"), de_en("Kann übersprungen werden", "Can be skipped")),
-                "nudge": (de_en("Nachfragen", "Request"),
+                "nudge": (de_en("Erinnern", "Remind"),
                           de_en("Fehlt eine Antwort, wird die Frage einmal markiert; ein zweiter Klick auf „Weiter“ geht "
                                 "ohne Antwort weiter.",
                                 "If an answer is missing, the question is marked once; a second click on “Next” continues "

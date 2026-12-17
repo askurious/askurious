@@ -104,12 +104,13 @@
     <p class="muted small">{{ de_en("Eine geschlossene Teilquote lässt niemanden mehr ein, unabhängig vom Stand; wer schon einen Platz hat, darf fertig machen. Ein niedrigeres Soll wirft niemanden hinaus.", "A closed sub-quota lets nobody in any more, whatever its count; anyone who already has a place may finish. A lower target throws nobody out.") }}</p>
     <div class="form-actions"><button class="button">{{ de_en("Steuerung speichern", "Save steering") }}</button></div>
     {% else %}
-    <table class="list-table is-edit quota-cells">
+    {# on a phone the editor scrolls in its own box, never the page (UI/UX audit 2026-12-17, W02) #}
+    <div class="table-scroll"><table class="list-table is-edit quota-cells">
       <thead><tr><th>{{ de_en("Teilquote", "Sub-quota") }}</th><th class="quota-code-col">{{ de_en("Code im Export", "Code in the export") }}</th><th>{{ de_en("Soll", "Target") }}</th><th>{{ de_en("Bedingungen", "Conditions") }} <span class="hint">{{ de_en("alle müssen zutreffen", "all must hold") }}</span></th>{% if editable %}<th class="center"><span class="visually-hidden">{{ de_en("löschen", "delete") }}</span></th>{% endif %}</tr></thead>
       <tbody data-cells>
         {% for cell in shown %}{{ cell_row("c" ~ loop.index0, cell) }}{% endfor %}
       </tbody>
-    </table>
+    </table></div>
     {% if editable %}
     <template data-cell-template>{{ cell_row("c__N__", none) }}</template>
     <div class="form-actions">

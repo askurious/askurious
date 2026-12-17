@@ -653,7 +653,7 @@ def test_learning_aids_follow_the_reader(app, client, survey):
         db.session.commit()
     client.post("/account/language", data={"lang": "en"})
     page = client.get("/surveys/1/editor/items/2").data.decode()
-    assert "Why? Optional, request or required?" in page and "Warum?" not in page
+    assert "Why? Optional, remind or required?" in page and "Warum?" not in page
     assert "Revilla, M. A., Saris, W. E., &amp; Krosnick, J. A. (2014)" in page
     glossary = client.get("/learn/glossary").data.decode()
     assert "Glossary of statistics" in glossary and "Confidence interval" in glossary and "Example:" in glossary

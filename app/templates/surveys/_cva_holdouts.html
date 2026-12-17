@@ -1,8 +1,8 @@
 {# Holdouts of the ratings-based conjoint (app/cva_analysis.py holdout_view): predicted against given answers. Needs: ho, num, fn. #}
 {% from "_macros.html" import pct, signed %}
-{% from "_learn.html" import term %}
+{% from "_learn.html" import term, term_line %}
 <details class="res-dist res-choice-fold" id="cva-holdout-{{ e.item.id }}">
-  <summary>{{ term("holdout", de_en("Holdout-Aufgaben", "Holdout tasks")) }} <span class="hint">{{ de_en("Vorhersage aus den Teilnutzen je Person", "prediction from the part-worths per person") }}</span>{{ fn("holdout") }}</summary>
+  <summary>{{ de_en("Holdout-Aufgaben", "Holdout tasks") }} <span class="hint">{{ de_en("Vorhersage aus den Teilnutzen je Person", "prediction from the part-worths per person") }}</span>{{ fn("holdout") }}</summary>{{ term_line("holdout") }}
   <div class="res-scroll"><table class="res-table">
     <thead><tr><th>{{ de_en("Holdout", "Holdout") }}</th><th>n</th><th>{{ de_en("Mittel gegeben", "Mean given") }}</th><th>{{ de_en("Mittel vorhergesagt", "Mean predicted") }}</th><th title="{{ de_en('mittlere absolute Abweichung je Person, in Punkten der Skala', 'mean absolute deviation per person, in points of the scale') }}">{{ de_en("Abweichung", "Deviation") }}</th><th title="{{ de_en('Korrelation zwischen vorhergesagter und gegebener Antwort über die Personen', 'correlation between predicted and given answer over the people') }}">{{ term("r") }}</th>{% if ho.pairs %}<th title="{{ de_en('Anteil der Personen, deren bevorzugte Seite vorhergesagt wird; Antworten „gleich“ ausgelassen; Zufall 50 %', 'share of people whose preferred side is predicted; answers “same” left out; chance 50%') }}">{{ de_en("Richtung", "Direction") }}</th>{% endif %}</tr></thead>
     <tbody>{% for r in ho.rows %}

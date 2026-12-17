@@ -31,9 +31,11 @@
      data-block-place-url="{{ url_for('editor.place_block', survey_id=survey.id, block_id=0, lang=lang) }}">
 
   {# ---- left: palette; the resize handle sits in the gap next to it ---- #}
-  <div class="sidebar-resizer" data-sidebar-resizer="left" role="separator" aria-orientation="vertical"
+  {# a focusable separator carries its value: the width in pixels, set anew by questionnaire.js (WCAG 4.1.2; UI/UX audit
+     2026-12-17, W05) #}
+  <div class="sidebar-resizer" data-sidebar-resizer="left" role="separator" aria-orientation="vertical" aria-valuemin="180" aria-valuemax="440" aria-valuenow="280"
        aria-label="{{ de_en('Breite der linken Seitenleiste ändern', 'Change the width of the left sidebar') }}" tabindex="0" title="{{ de_en('Ziehen: Breite ändern · Doppelklick: zurücksetzen', 'Drag: change width · double-click: reset') }}"></div>
-  <div class="sidebar-resizer sidebar-resizer-right" data-sidebar-resizer="right" role="separator" aria-orientation="vertical"
+  <div class="sidebar-resizer sidebar-resizer-right" data-sidebar-resizer="right" role="separator" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="480" aria-valuenow="270"
        aria-label="{{ de_en('Breite der rechten Seitenleiste ändern', 'Change the width of the right sidebar') }}" tabindex="0" title="{{ de_en('Ziehen: Breite ändern · Doppelklick: zurücksetzen', 'Drag: change width · double-click: reset') }}"></div>
   <aside class="sidebar sidebar-left" aria-label="{{ de_en('Hinzufügen: Elemente, Konstrukte, Rückmeldung', 'Add: elements, constructs, feedback') }}" data-sidebar="left">
     <div class="sidebar-head">

@@ -777,7 +777,10 @@
       var node = el("button", "rt-btn" + (spec.format ? " rt-btn-" + spec.format : ""), spec.text);
       node.type = "button";
       node.title = spec.title;
-      node.setAttribute("aria-label", spec.title);
+      // a word on the button begins its name, so speaking the visible word reaches it (WCAG 2.5.3); a single letter
+      // (F, K, U) is no word, there the title alone names it
+      var shown = spec.text + (spec.low || spec.high || "");
+      node.setAttribute("aria-label", shown.length > 1 ? shown + ": " + spec.title : spec.title);
       if (spec.format === "u") { node.textContent = ""; node.appendChild(el("u", "", spec.text)); }
       if (spec.low) node.appendChild(el("sub", "", spec.low));
       if (spec.high) node.appendChild(el("sup", "", spec.high));

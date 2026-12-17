@@ -216,7 +216,7 @@ Deleted questions stay in the bin below the blocks for seven days. Once a survey
 
 | Setting | Trade-off |
 |---|---|
-| Answer mode: optional, request, required | Required questions prevent gaps but invite random answers or breaking off; “Request” marks the question once and then lets people go on, usually the best middle way. Required mainly for questions without which the rest cannot be analysed (Döring, 2023). |
+| Answer mode: optional, remind, required | Required questions prevent gaps but invite random answers or breaking off; “Remind” marks the question once and then lets people go on, usually the best middle way. Required mainly for questions without which the rest cannot be analysed (Döring, 2023). |
 | Number of scale points | Five to seven labelled points measure most reliably; more add hardly any precision, fewer lose information (Krosnick & Presser, 2010; Revilla et al., 2014). |
 | "Don't know" counted as missing | Prevents guessed answers, but is also chosen out of convenience; offer it only where not knowing really occurs. |
 | Random order of options or statements | Spreads order effects evenly; not for scales with a natural order. In single and multiple choice, options with a text field ("Other"), "missing", "excludes others" or "fixed position" keep their place; the order shown is in the export in `<variable name>_order`. |

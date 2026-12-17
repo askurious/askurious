@@ -54,7 +54,7 @@
   --warn-bar: #e0b400;
   --on-warn: #ffffff;
   /* "check this" and negative values, apart from errors (red) and warnings (yellow) (UI audit 2026-10-04, R78) */
-  --caution: #b35c00;
+  --caution: #a35300;  /* 5.1:1 on the page, 5.5:1 on cards (was #b35c00, 4.36:1 on the page; UI/UX audit 2026-12-17, W08) */
   /* data colours of charts with several series (segments, profiles): Datenfarben tragen keine Bewertung. After Okabe
      & Ito (2008): blue, orange, bluish green, reddish purple, sky blue and yellow, darkened to 3:1 and more against
      the surface (WCAG 1.4.11) and kept apart from every colour with a meaning (OK, caution, warning, error, AI,
@@ -231,7 +231,7 @@ code { font-size: 0.85rem; word-break: break-all; background: var(--surface-3); 
 .find-input { flex: 1; min-width: 0; height: 56px; border: 0; background: transparent; color: var(--fg);
   font: inherit; font-size: 1.55rem; }
 .find-input:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 6px; }
-.find-input::placeholder { color: var(--subtle); }
+.find-input::placeholder { color: var(--muted); }  /* --subtle had 3.4:1 (WCAG 1.4.3; UI/UX audit 2026-12-17, W08) */
 .find-dialog .find-close { display: none; }
 .find-list { overflow-y: auto; padding: 6px 8px 10px; }
 .find-group-head { padding: 12px 12px 4px; color: var(--muted); font-size: 0.75rem; font-weight: 600;
@@ -489,7 +489,7 @@ input.description-field { max-width: 60ch; }  /* a line of description, not the 
 .link-add { margin-top: 12px; gap: 8px; align-items: center; flex-wrap: wrap; }
 .link-add select { width: auto; min-width: min(220px, 100%); max-width: 100%; }
 /* the parameters of the link: no empty table with heads before the first one (UI/UX audit 2026-10-05, V20) */
-.param-table:not(:has(tr[data-row])) { display: none; }
+.param-table:not(:has(tr[data-row])), .table-scroll:has(> .param-table:not(:has(tr[data-row]))) { display: none; }
 /* rows of the questionnaire and the flow: ↑ ↓ and the bin always, the rarer moves while the row is pointed at or has
    the focus; on touch screens always (UI audit 2026-10-04, R92) */
 @media (hover: hover) {
@@ -1360,6 +1360,7 @@ main.tabpage > .flow-page { max-width: min(calc(280px + var(--page-col) + 300px 
 .fl-slot-if { border-style: solid; background: color-mix(in srgb, var(--struct) 8%, transparent); }
 .fl-slot-if .fl-cond { font-size: 0.95rem; color: var(--fg); margin-left: 4px; }
 .fl-slot-if .fl-settings { margin: 2px 0 0 2px; }
+.fl-slot-if .fl-settings summary { color: color-mix(in srgb, var(--muted) 75%, var(--fg)); }  /* on the tinted slot --muted had 4.48:1 (WCAG 1.4.3; UI/UX audit 2026-12-17, W08) */
 .fl-slot.drop-into { background: color-mix(in srgb, var(--struct) 12%, transparent); border-style: solid; }
 .fl-slot .fl-list { margin: 0; }
 .fl-node.fl-end { border-color: var(--border-strong); background: var(--surface-3); }  /* an end is a regular step, not an error (R78) */
@@ -1984,6 +1985,7 @@ td.stmt-ai > input:not([type="hidden"]) { flex: 1; min-width: 0; }
   /* on a phone the numbers go under the bar, which keeps the width of the row (V57) */
   .results-page .res-bars > li, .results-page .res-bars.res-bars-ci > li, .results-page .res-bars.res-bars-cum > li { grid-template-columns: minmax(90px, 130px) minmax(0, 1fr); row-gap: 2px; }
   .results-page .res-bars > li > .res-bar-n { grid-column: 2; text-align: left; }
+  .res-bars-cum .res-bar-n { white-space: normal; }  /* the cumulative share wraps instead of widening the page at 320 px (UI/UX audit 2026-12-17, W02) */
 }
 /* item analysis: what to look at again (r_it below 0.30, alpha higher without the statement) */
 .res-flag { color: var(--warn); background: var(--warn-soft); font-weight: 600; }
@@ -2400,7 +2402,7 @@ td:has(> .cj-prohib-cell input:checked) { background: var(--surface-3); }  /* ex
 .sd-m3 { border-radius: 0; border: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .sd-dot.sd-m3 { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; }
 .sd-legend i.sd-m1, .sd-legend i.sd-m3 { width: 13px; height: 13px; }
-.res-dist > summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; color: var(--accent); width: fit-content; margin: 4px 0; }
+.res-dist > summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; color: var(--accent); width: fit-content; margin: 4px 0; min-height: 24px; }  /* min-height: a target of 24 px (WCAG 2.5.8; W07) */
 .res-dist[open] > summary { margin-bottom: 10px; }
 /* on a phone (and at 125 % text) the pair stands as a line over its row, the track takes the whole width (X89) */
 @media (max-width: 600px) {
@@ -2662,7 +2664,7 @@ td[data-mq-kind="text"] .mq-options { display: none; }
    quiet shades, so the eye stays in its line across a wide table. Variants: is-num (columns after the first are
    numbers), is-wide (whole width), is-lines (lines instead of shades), is-edit (rows of fields in the editors, below).
    :where() keeps every variant as specific as the single class it replaces. */
-.table-scroll { overflow-x: auto; max-width: 100%; margin: 4px 0 12px; }
+.table-scroll { overflow-x: auto; max-width: 100%; margin: 4px 0 12px; position: relative; }  /* relative: a visually hidden span in a head (position: absolute) stays inside instead of widening the page (as .res-scroll, X52; UI/UX audit 2026-12-17, W02) */
 .list-table { border-collapse: collapse; }
 .list-table:where(:not(.is-edit)) :is(th, td) { padding: 6px 8px; }
 .list-table:where(:not(.is-edit)) :is(th, td) + :is(th, td) { padding-left: 12px; }
@@ -3095,7 +3097,7 @@ a.pager-link:hover { background: var(--surface-3); }
 .census-table { width: auto; min-width: 320px; }
 .census-table tbody th { text-transform: none; letter-spacing: 0; font-size: 0.95rem; color: inherit; font-weight: 400; white-space: nowrap; }
 .census-table th.num, .census-table td.num { width: auto; padding-left: 14px; }
-.quota-cells { table-layout: fixed; }
+.quota-cells { table-layout: fixed; min-width: 640px; }  /* below that the conditions had no room; the box around it scrolls (W02) */
 .quota-cells th:nth-child(1) { width: 24%; }
 .quota-cells th:nth-child(2) { width: 150px; }
 .quota-cells th:nth-child(3) { width: 96px; }
@@ -3371,6 +3373,9 @@ label.consent-aff > input { flex: 1 1 auto; min-width: 0; }
                    background: var(--accent); color: var(--on-accent); border-radius: var(--radius) var(--radius) 0 0; }
 .live-block-name { flex: 1; }
 .live-block-name input { width: 100%; font-weight: 600; background: transparent; color: inherit; border-color: transparent; }
+/* The name sits on the accent head: in dark mode too it keeps the head's colour instead of the field colour of
+   dark inputs (text --on-accent on --surface-2 was 1.1:1, UI/UX audit 2026-12-17, W01). */
+:root[data-theme="dark"] .live-block-name input { background: transparent; }
 .live-block-name input:hover, .live-block-name input:focus { border-color: var(--on-accent); }
 .live-block-head .live-state { color: inherit; opacity: 0.9; }
 /* everything in the blue head in its text colour: the muted grey, the drag handle and the icon buttons were 1.3 : 1 there (UI audit 2026-10-12, U31) */
@@ -3949,7 +3954,7 @@ main:focus { outline: none; }  /* the target of the skip link, not a control */
   background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--fg); }
 
 /* Landing page: citations in the text (APA) and the references below, small and closed as on every page (W104) */
-.landing-features .cite { color: var(--accent); }
+.landing-features .cite { color: var(--accent); font-weight: 600; }  /* in the accent colour a link: semi-bold like every text link, so it stands out by more than its colour (WCAG 1.4.1; Ralf 2026-12-17: semi-bold, never underlined) */
 
 /* Landing page: a screenshot over the page (app.js, carousel); a click anywhere closes it */
 .shot-view { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 24px; box-sizing: border-box; border: 0;
@@ -3976,6 +3981,7 @@ main:focus { outline: none; }  /* the target of the skip link, not a control */
   border: 1px solid var(--border-strong); font-size: 0.75rem; font-weight: 600; color: var(--muted); text-decoration: none; vertical-align: 1px; }
 .learn-term:hover, .learn-term[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
 .learn-term-at { white-space: nowrap; }  /* the "?" stays beside its word, also in a label laid out as a column */
+.term-line { margin: 2px 0 8px; }  /* the "?" of a term named by the summary above it (_learn.html, term_line) */
 /* in a table head one block that the column must hold whole: a soft hyphen in the word let a browser size the column
    narrower than word and "?", and the "?" ran under the next head (Ralf, 2026-10-22, Zahlungsbereitschaft) */
 th .learn-term-at { display: inline-flex; align-items: baseline; }
@@ -4843,6 +4849,7 @@ form.live-add { display: flex; flex-wrap: wrap; gap: 8px; }  /* the "+ …" butt
 .cbox-filters { width: 250px; flex: none; overflow-y: auto; padding: 8px 16px 16px; border-right: 1px solid var(--border); font-size: 0.95rem; }
 .cbox-filters fieldset { border: 0; padding: 0; margin: 8px 0 4px; }
 .cbox-filters legend, .cbox-facet summary { font-size: 0.75rem; color: var(--muted); font-weight: 600; margin: 6px 0 2px; }
+.cbox-facet summary { min-height: 24px; padding-block: 3px; box-sizing: border-box; }  /* a target of 24 px (WCAG 2.5.8; UI/UX audit 2026-12-17, W07) */
 .cbox-filters label.check { display: flex; gap: 6px; padding: 1px 0; }
 .cbox-list { flex: 1; overflow-y: auto; padding: 12px 16px; }
 .cbox-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
