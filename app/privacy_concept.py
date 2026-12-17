@@ -615,28 +615,27 @@ def _services():
                                 "ist Auftragsverarbeiter der Forschenden, die einen Vertrag mit ihm brauchen.",
                                 "Depends on the provider of the survey's access (KI:connect.nrw: Germany); the provider "
                                 "is a processor of the researchers, who need a contract with it.")})
-    _data_on, agent_text = _feature_state("agent")
     rows.append({"name": de_en("KI-Agent der Forschenden (MCP)", "Researchers' AI agent (MCP)"),
                  "words": ("KI-Agenten-Schnittstelle",),
                  "data": de_en("Aufbau und Texte der Fragebögen, die das Token erreicht (ohne Antworten und ohne "
                                "lizenzpflichtige Wortlaute); in Entwürfen Änderungen des Agenten. Der Agent der Person ruft "
                                "ab; die Plattform schickt von sich aus nichts an ein Modell, nur beim Erzeugen eines Bildes "
                                "den Bild-Prompt an den Bilddienst der Plattform, wie der Knopf im Editor. Mit dem Bereich texts:ai "
-                               "(experimentell) auch offene Antworten und geprüfte Transkripte, geschwärzt, wo die "
+                               "auch offene Antworten und geprüfte Transkripte, geschwärzt, wo die "
                                "Teilnehmenden informiert sind.",
                                "Structure and texts of the questionnaires the token reaches (without answers and without "
                                "licensed wordings); in drafts the agent's changes. The person's agent fetches; the "
                                "platform sends nothing to a model on its own, only the image prompt to the platform's "
                                "image service when an image is generated, as the button in the editor does. With the scope "
-                               "texts:ai (experimental) also open answers and checked transcripts, masked, where the "
+                               "texts:ai also open answers and checked transcripts, masked, where the "
                                "participants were told."),
                  "who": de_en("Forschende (ihr Agent)", "Researchers (their agent)"),
-                 "switch": de_en("für alle, Token auf „Konto › Verbindungen“; Antworttexte nur mit experimentell „agent“ "
-                                 "und dem Bereich texts:ai", "for everyone, token on “Account › Connections”; answer "
-                                 "texts only with experimental “agent” and the scope texts:ai"),
-                 # the interface is on for everyone; the words name where the coding help (texts:ai) is on
-                 "state": (True, de_en("an für alle; Kodierhilfe mit Antworttexten: {t}",
-                                       "on for everyone; coding help with answer texts: {t}", t=agent_text or "-")),
+                 "switch": de_en("für alle, Token auf „Konto › Verbindungen“; Antworttexte nur mit dem Bereich texts:ai, "
+                                 "wo die Organisation ihn nicht abgeschaltet hat", "for everyone, token on “Account › "
+                                 "Connections”; answer texts only with the scope texts:ai, where the organisation has "
+                                 "not switched it off"),
+                 # the interface and its coding help with answer texts (texts:ai) are on for everyone since 2026-12-17
+                 "state": (True, de_en("an für alle", "on for everyone")),
                  "where": de_en("Je nach Wahl der Person; in ihrer Verantwortung (Nutzungsbedingungen Abschnitt 6)",
                                 "Depends on the person's choice; under their responsibility (terms of use section 6)")})
     transcribe = c.get("TRANSCRIBE_URL", "")
@@ -812,13 +811,12 @@ def _services():
                                "service."), "who": de_en("Teilnehmende", "Participants"),
                  "switch": de_en("Elementtyp „Sprachnachricht“", "element type “Voice message”"),
                  "state": (True, de_en("für alle", "for everyone")), "where": de_en("Entfällt", "Not applicable")})
-    # files and photos of participants stay on this server as well (experimental)
+    # files and photos of participants stay on this server as well (for everyone since 2026-12-17)
     rows.append({"name": de_en("Dateien der Teilnehmenden", "Participants' files"), "words": (),
                  "data": de_en("Bleiben auf diesem Server; kein externer Dienst, keine KI.", "Stay on this server; no "
                                "outside service, no AI."), "who": de_en("Teilnehmende", "Participants"),
-                 "switch": de_en("Elementtyp „Datei hochladen“ (experimentell)", "element type “File upload” "
-                                 "(experimental)"),
-                 "state": (True, de_en("experimentell", "experimental")), "where": de_en("Entfällt", "Not applicable")})
+                 "switch": de_en("Elementtyp „Datei hochladen“", "element type “File upload”"),
+                 "state": (True, de_en("für alle", "for everyone")), "where": de_en("Entfällt", "Not applicable")})
     return rows
 
 

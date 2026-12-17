@@ -1,4 +1,4 @@
-"""The tool layer for AI agents (app/agent_tools.py, experimental "agent"; concept KI-Agenten-Schnittstelle 2026-10-15,
+"""The tool layer for AI agents (app/agent_tools.py, for everyone; concept KI-Agenten-Schnittstelle 2026-10-15,
 decisions 1b and 2b): the tools run the editor's own views, so roles, drafts, undo steps and the pre-launch check hold as
 in the editor; reading gives no answers and no wording of NOT_SHARED constructs."""
 import json
@@ -33,7 +33,6 @@ def _refused(app, name, **args):
 
 @pytest.fixture
 def on(app, client, survey):
-    experiments_on(client, "agent")
     return survey
 
 
@@ -154,7 +153,6 @@ def test_viewer_cannot_edit_and_running_survey_is_refused(app, client, on):
     client.get("/auth/logout")
     client.get(f"/auth/dev-login?orcid={OTHER}&name=Kollegin")
     client.post("/terms/", data={"accept": "1"})
-    experiments_on(client, "agent", orcid=OTHER)
     assert _call(app, "get_survey", orcid=OTHER, survey_id=1)["blocks"]       # reading is fine
     assert "fehlen die Rechte" in _refused(app, "add_item", orcid=OTHER, survey_id=1, block_id=2, type="text_input")
     with app.app_context():
@@ -213,7 +211,7 @@ def test_interview_guide_is_refused_by_the_write_tools(app, client, on):
     the pages a guide has not (interview.guard)."""
     from tests.interview.test_interview import blocks, make
 
-    experiments_on(client, "agent", "interview")
+    experiments_on(client, "interview")
     code, sid = make(app, client)
     before = blocks(app, sid)
     assert "Interviewleitfäden" in _refused(app, "add_block", survey_id=sid)

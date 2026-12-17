@@ -120,10 +120,7 @@ def test_w88_the_wording_state_is_words_not_the_yellow_of_paused(client):
 
 
 def test_w89_w95_texts(client):
-    from app import experimental
-
-    text = dict((k, t) for k, _l, t in experimental.FEATURES)["agent"]  # Coscine left the group on 2026-10-20
-    assert "auf der Seite „Konto › Verbindungen“" in text and "unten" not in text
+    # the text of the feature "agent" (W89) went with it from the experimental group on 2026-12-17
     page = client.application.test_client().get("/auth/sign-in").data.decode()
     assert "Für ein neues Konto mit Passwort wenden Sie sich bitte an einen Admin der Plattform" in page and "Betreiber" not in page
 

@@ -27,7 +27,7 @@ def _result(r):
 
 def test_open_answers_only_once_the_participants_were_told(app, client, survey):
     key = _survey(app, client)
-    experiments_on(client, "coding", "agent")
+    experiments_on(client, "coding")
     with app.app_context():
         db.session.add(Response(survey_id=1, source="real", is_preview=False, status=Response.COMPLETED, pid="pm",
                                 qversion=1, answers={"2": "Schreiben Sie mir an anna@example.org"}, layout={},
@@ -66,7 +66,7 @@ def test_open_answers_only_once_the_participants_were_told(app, client, survey):
 def test_no_texts_go_out_before_there_is_a_scheme(app, client, survey):
     """Texts went to the agent while suggest_codings could not take a suggestion yet (probe 2026-12-03)."""
     key = _survey(app, client)
-    experiments_on(client, "coding", "agent")
+    experiments_on(client, "coding")
     with app.app_context():
         db.session.add(Response(survey_id=1, source="real", is_preview=False, status=Response.COMPLETED, pid="pm",
                                 qversion=1, answers={"2": "Zu teuer"}, layout={}, started_at=datetime(2026, 11, 2)))
@@ -81,7 +81,7 @@ def test_no_texts_go_out_before_there_is_a_scheme(app, client, survey):
 
 def test_the_organisation_switches_it_off(app, client, survey, monkeypatch):
     _survey(app, client)
-    experiments_on(client, "coding", "agent")
+    experiments_on(client, "coding")
     token = _data_token(client)
     monkeypatch.setattr(api_tokens, "org_data_off", lambda user: True)
     r = _result(_tool(app.test_client(), token, "list_coding_columns", survey_id=1))
@@ -110,7 +110,6 @@ def test_transcripts_only_where_the_analysis_allows_ai(app, client):
     from tests.interview.test_transcript_coding_ai import _setup
 
     code, pid, rid, base, main, bea = _setup(app, client)
-    experiments_on(client, "agent")
     with app.app_context():
         sid = db.session.get(Response, rid).survey_id
     token = _data_token(client)
@@ -133,16 +132,16 @@ def test_transcripts_only_where_the_analysis_allows_ai(app, client):
         assert db.session.get(CodingProject, pid).ai_allowed
 
 
-def test_the_coding_help_stays_experimental(app, client, survey):
-    """MCP concept E14: the interface is open to everyone, texts:ai (agent:data before) only with the feature "agent"."""
+def test_the_coding_help_is_open_to_everyone(app, client, survey):
+    """The feature "agent" left the experimental group on 2026-12-17: texts:ai (agent:data before) is offered and
+    works without it, as the rest of the interface since 2026-12-02 (MCP concept E14)."""
     _survey(app, client)
-    experiments_on(client, "coding", "agent")
+    experiments_on(client, "coding")
     token = _data_token(client)
-    experiments_on(client, "coding")                                                   # "agent" switched off
     r = _result(_tool(app.test_client(), token, "list_coding_columns", survey_id=1))
-    assert r["isError"] and "nicht freigeschaltet" in r["content"][0]["text"]
+    assert "nicht freigeschaltet" not in r["content"][0]["text"]
     from app.models import User
 
     with app.app_context():
         user = db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X"))
-        assert "texts:ai" not in api_tokens.offered(user)
+        assert "texts:ai" in api_tokens.offered(user)

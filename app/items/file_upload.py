@@ -1,4 +1,4 @@
-"""Datei hochladen: participants answer with photos or PDF files (experimental, feature "file_upload").
+"""Datei hochladen: participants answer with photos or PDF files (for everyone since 2026-12-17, experimental before).
 
 Each element has slots for at most `max_files` files (1 to 10); a required element needs at least one. A slot takes an
 image (JPEG, PNG, WebP; HEIC where the server can read it) or, unless the element takes images only, a PDF, and,
@@ -43,7 +43,6 @@ from app.lang import Both
 from app.models import Response, Survey
 from app.ui_i18n import pick, tr
 
-FEATURE = "file_upload"
 MAX_BYTES = 8 * 1024 * 1024  # one file as sent
 EXTRA_BYTES = 8 * 1024 * 1024  # what the files of a page may add to the form at most: the page stays below 10 MB
 MIN_FILES, MAX_FILES, DEFAULT_FILES = 1, 10, 1
@@ -403,7 +402,6 @@ class FileUpload(ItemType):
     files = SimpleNamespace(used=used, root=root, records=records_of, remove_survey=remove_survey, commit=commit,
                             discard=discard, run=run, find=find, listing=listing, path=path, export_name=export_name,
                             zip_file=zip_file)
-    experimental = FEATURE
     label = Both("Datei hochladen", "File upload")
     short = Both("Foto oder Datei senden", "Send a photo or file")
     description = Both("Teilnehmende laden Fotos, Bilder oder PDF-Dateien hoch, auf Wunsch mit einer kurzen Beschreibung",

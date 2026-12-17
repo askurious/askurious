@@ -1204,7 +1204,7 @@ class Consent(ItemType):
             "voice_recordings": ("participants may answer by speaking; the recording of their voice is stored on the "
                                  "platform's own server, no other service, and deleted with the answers")
             if __import__("app.items.voice", fromlist=["used"]).used(item.survey) else None,
-            # files and photos of participants (app/items/file_upload.py, experimental)
+            # files and photos of participants (app/items/file_upload.py; for everyone since 2026-12-17)
             "participant_files": ("participants may upload photos, images or PDF files; images are stored without "
                                   "metadata such as the place taken, the files on the platform's own server, no other "
                                   "service, never passed to an AI, and deleted with the answers")

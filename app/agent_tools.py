@@ -1,4 +1,4 @@
-"""Tools for AI agents (for everyone since 2026-12-02; the coding help of texts:ai experimental "agent"; concept konzept-webmcp-prefetch-demografie-2026-10-15.md, part 1,
+"""Tools for AI agents (for everyone since 2026-12-02, the coding help of texts:ai since 2026-12-17; concept konzept-webmcp-prefetch-demografie-2026-10-15.md, part 1,
 decisions 1b and 2b, Ralf: "alles wie empfohlen").
 
 One registry (TOOLS) describes every tool once: its name, a JSON schema of its arguments, the role it needs in the
@@ -79,7 +79,6 @@ from app.lang import de_en
 from app.live import base as live_base
 from app.models import ApiToken, BackgroundJob, Block, Item, SurveyMember, UserLogin, utcnow
 
-FEATURE = "agent"  # app/experimental.py: only the coding help (scope texts:ai) stays behind it (MCP concept E14)
 # scope of an agent token (askat_): reading; and changing drafts; and new drafts
 READ, EDIT, CREATE = "read", "edit", "create"
 # the scopes of the program access (app/api_tokens.py) the scope of an agent token stands for
@@ -311,15 +310,10 @@ def acting(agent):
 def call(agent, name, arguments):
     """Run tool `name` for `agent`; returns its result (a dict). Raises ToolError for a refusal; KeyError for an
     unknown tool (or one the token's scope does not offer)."""
-    from app import experimental
-
     found = TOOLS.get(name)
     if found is None or found not in available(agent):
         raise KeyError(name)
     with acting(agent):
-        if found.scope == "texts:ai" and not experimental.enabled(FEATURE, user=agent.user):
-            raise ToolError(de_en("Die Kodierhilfe mit Antworttexten ist für dieses Konto nicht freigeschaltet.",
-                                  "The coding help with answer texts is not switched on for this account."))
         args = dict(arguments or {})
         _check_args(found, args)
         key = args.pop("idempotency_key", None)

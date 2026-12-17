@@ -13,7 +13,7 @@ ends as every token does. No refresh tokens: when the token ends, the person agr
 
 MCP clients (MCP concept E11): a program may also name itself by the address of a client-ID metadata document
 (app/oauth_clients.py), from a domain the admins listed; the agent scopes may be asked like the others (the person's
-feature "agent" decides whether a token gets them, api_tokens.offered). A request may name the resource the token is
+organisation decides whether a token gets texts:ai, api_tokens.offered). A request may name the resource the token is
 for (RFC 8707: RESOURCES, /mcp or /api/v1); the token keeps it, and each of the two takes only its own tokens or ones
 without a resource. The protected resources describe themselves (RFC 9728, resource_metadata)."""
 import base64

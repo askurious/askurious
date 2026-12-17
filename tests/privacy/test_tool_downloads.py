@@ -25,7 +25,7 @@ def _fetch(api, url, token):
 
 def test_a_large_masked_file_comes_once_by_link(app, client, survey, monkeypatch):
     key = _survey(app, client)
-    experiments_on(client, "coding", "agent")
+    experiments_on(client, "coding")
     _answers(app)
     client.post(f"/surveys/1/categorise/{key}/ai/informed", data={"informed": "1", "to": "agent_data"})
     token, other = _token(client, ["data:read", "texts:ai"]), _token(client, ["data:read", "texts:ai"])
@@ -71,7 +71,7 @@ def test_kept_files_go_when_their_time_is_over(app, monkeypatch):
 def _large_data_set(app, client, monkeypatch):
     """A survey with the data set confirmed for AI agents, every data set counted as one that runs as a job."""
     key = _survey(app, client)
-    experiments_on(client, "coding", "agent")
+    experiments_on(client, "coding")
     _answers(app)
     client.post(f"/surveys/1/categorise/{key}/ai/informed", data={"informed": "1", "to": "agent_data"})
     monkeypatch.setitem(app.config, "REPORT_JOB_THRESHOLD", 1)

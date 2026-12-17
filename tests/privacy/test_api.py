@@ -58,8 +58,8 @@ def _answers(app, client):
 def test_making_a_token_needs_the_tick_and_shows_it_once(app, client, survey):
     page = client.get("/account/connections").get_data(as_text=True)
     assert 'id="programmzugaenge"' in page and 'data-dialog-open="dlg-api-token"' in page
-    # the agent scopes are open to everyone since 2026-12-02 (MCP concept E14); texts:ai needs the feature "agent"
-    assert "Daten verlassen über dieses Token die Plattform" in page and "texts:ai" not in page
+    # the agent scopes are open to everyone since 2026-12-02 (MCP concept E14), texts:ai too since 2026-12-17
+    assert "Daten verlassen über dieses Token die Plattform" in page and 'value="texts:ai"' in page
     assert _create(client, understood=False)[1] is None
     assert _create(client, scopes=())[1] is None                                     # no scope
     assert _create(client, days="366")[1] is None
