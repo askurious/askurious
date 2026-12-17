@@ -35,6 +35,7 @@ REVIEWED = {
                                   "proof, no browser that signed in",
     # depend on the endpoint: checked below for every view of EDITOR_CALL_ENDPOINTS
     "app.factory.routing.install.<locals>._small_forms_for_participants": "participants' blueprints only",
+    "app.factory.routing._plan_forms": "the forms of the research plan only; it only lets them take more fields",
     "app.live.control._redirect_pages": "pages of a live vote, GET only",
     "app.interview.pages._guard": "run by editor_call itself (interview.guard)",
     "app.ai_access._ai_off_page": "AI pages only (AI_PAGES)",
@@ -46,7 +47,8 @@ REVIEWED = {
     "app.org_admin_page._org_admins_only": "blueprint org",
     "app.participate_page._remember_session": "blueprint participate",
 }
-ENDPOINT_HOOKS = {"app.factory.routing.install.<locals>._small_forms_for_participants", "app.live.control._redirect_pages",
+ENDPOINT_HOOKS = {"app.factory.routing.install.<locals>._small_forms_for_participants", "app.factory.routing._plan_forms",
+                  "app.live.control._redirect_pages",
                   "app.ai_access._ai_off_page", "app.account_setup.gate"}
 
 
