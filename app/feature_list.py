@@ -131,7 +131,7 @@ def groups() -> list[Group]:
             (de_en("Sprachnachricht: Teilnehmende sprechen ihre Antwort ein",
                    "Voice message: participants speak their answer"), None),
             (de_en("Datei hochladen: Teilnehmende senden Fotos, Bilder oder PDF-Dateien",
-                   "File upload: participants send photos, images or PDF files"), "file_upload"),
+                   "File upload: participants send photos, images or PDF files"), None),
         ]),
         ("rueckmeldung", de_en("Rückmeldung an Teilnehmende", "Feedback to participants"), [
             (de_en("Stichprobenvergleich, 2D-Streubild und Rückmeldung als Menschenmenge: wo eine Person im Vergleich zu allen Bisherigen "
@@ -240,7 +240,7 @@ def groups() -> list[Group]:
             (de_en("Offene Antworten kategorisieren (nach Mayring), mit KI-Vorschlägen",
                    "Categorise open answers (after Mayring), with AI suggestions"), "coding"),
             (de_en("KI-Agent: offene Antworten und Transkripte kodieren lassen, geschwärzt, nur als Vorschlag",
-                   "AI agent: have open answers and transcripts coded, masked, as suggestions only"), "agent"),
+                   "AI agent: have open answers and transcripts coded, masked, as suggestions only"), None),
             (de_en("Interviews kodieren: Textstellen in Transkripten gemeinsam Kategorien zuordnen, auch über Interviewlinks "
                    "ohne Konto, Zusammenführen, gegenseitiger Probe, Kodierleitfaden und Export für QDA-Programme",
                    "Code interviews: assign passages of transcripts to categories together, also through interviewer "
@@ -262,7 +262,7 @@ def groups() -> list[Group]:
             (de_en("Datenpaket zu Zenodo (als Entwurf, Veröffentlichen ist ein eigener Schritt)",
                    "Data package to Zenodo (as a draft, publishing is a step of its own)"), None),
             (de_en("Befragungsmaterial je Variante: ein ZIP mit einem PDF für jede Kombination der Bedingungen",
-                   "Survey material per variant: a ZIP with one PDF for each combination of conditions"), "material_variants"),
+                   "Survey material per variant: a ZIP with one PDF for each combination of conditions"), None),
             (de_en("Coscine (Forschungsdatenarchiv der RWTH Aachen): Datenpaket, Präregistrierung und Fassungen eines "
                    "Interviewleitfadens ablegen, auf Wunsch automatisch",
                    "Coscine (research data archive of RWTH Aachen University): store the data package, "

@@ -171,10 +171,11 @@ def test_x75_export_of_several_names_the_real_button_and_the_kind(client, survey
 def test_x76_the_features_themselves_may_change_and_coscine_without_pointing_at_this_page(client):
     from tests.conftest import experiments_on
 
-    experiments_on(client, "agent")  # Coscine left the group on 2026-10-20
+    experiments_on(client, "webservice")  # Coscine left the group on 2026-10-20, "agent" on 2026-12-17
     page = re.sub(r"\s+", " ", client.get("/account/").data.decode())
     assert "Die Funktionen selbst können sich noch ändern." in page
-    assert "erscheint unter „Konto › Verbindungen“ beim Anlegen eines Programmzugangs" in page
+    # the text of "agent" for this page (ON_ACCOUNT) went with it from the experimental group on 2026-12-17
+    assert "erscheint unter „Konto › Verbindungen“ beim Anlegen eines Programmzugangs" not in page
     assert "auf ihrer Seite „Konto“" not in page
 
 

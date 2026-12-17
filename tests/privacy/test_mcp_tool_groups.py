@@ -5,7 +5,6 @@ an unknown group too. Without a choice everything stays as before. The address s
 from urllib.parse import parse_qs, urlsplit
 
 from app import agent_tools
-from tests.conftest import experiments_on
 from tests.privacy.test_agent_access import LEGACY_HEADERS, _rpc
 from tests.privacy.test_mcp_survey_tools import _token
 from tests.privacy.test_oauth_mcp_clients import BACK, DOC, _base, _document, _pkce
@@ -115,7 +114,6 @@ def test_a_token_bound_to_mcp_holds_with_a_choice(app, client, survey, monkeypat
     """The resource of a token (RFC 8707) is …/mcp; asked with the choice in it, it is stored as …/mcp as well. The
     description of the resource and the 401 header name …/mcp, with and without a choice."""
     _document(monkeypatch)
-    experiments_on(client, "agent")
     client.post("/admin/programs/domains", data={"domain": "example.org"})
     base = _base(app)
     api = app.test_client()

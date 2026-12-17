@@ -2,13 +2,11 @@
 request GET /results/crosstabs and the tool get_crosstabs give the same tables, with the scope data:read and the role
 "Bearbeiten", unweighted from the saved data pool; a count under 5 as "< 5" and then without its percentage."""
 from tests.analysis.test_compare import ROWS, setup
-from tests.conftest import experiments_on
 from tests.privacy.test_agent_access import _rpc, _tool
 from tests.privacy.test_mcp_survey_tools import _result, _token
 
 
 def test_cross_tables_as_request_and_tool(app, client, survey):
-    experiments_on(client, "agent")
     setup(app, client, ROWS)
     api = app.test_client()
     reading = _token(client, ["surveys:read"])

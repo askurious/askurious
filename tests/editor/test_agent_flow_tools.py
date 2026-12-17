@@ -12,7 +12,6 @@ from PIL import Image
 from app import agent_tools, ai, flow, media
 from app.extensions import db
 from app.models import AccessLog, Asset, EditStep, Item, Survey, User
-from tests.conftest import experiments_on
 from tests.helpers import mcp_output
 
 ORCID = "0000-0000-0000-001X"
@@ -34,7 +33,6 @@ def _refused(app, tool, /, **args):
 
 @pytest.fixture
 def on(app, client, survey):
-    experiments_on(client, "agent")
     return survey
 
 

@@ -190,19 +190,11 @@ def hashed(token):
     return once_hash(token or "")
 
 
-def data_feature(user):
-    """The coding help with answer texts and transcripts (texts:ai, formerly agent:data, MCP concept E9) stays behind
-    the experimental feature "agent"; the agent interface itself is open to everyone since 2026-12-02 (E14)."""
-    from app import experimental
-
-    return experimental.enabled("agent", user=user)
-
-
 def offered(user, oauth=False):
-    """The scopes this person may give a new token: texts:ai only with the feature "agent" and while the person's
-    organisation has not switched it off; monitoring:read only to admins of the platform or of an organisation, and
+    """The scopes this person may give a new token: texts:ai (for everyone since 2026-12-17, before only with the
+    experimental feature "agent") while the person's organisation has not switched it off; monitoring:read only to admins of the platform or of an organisation, and
     never to a program through OAuth."""
-    return [s for s in SCOPES if (s != DATA_SCOPE or (data_feature(user) and not org_data_off(user)))
+    return [s for s in SCOPES if (s != DATA_SCOPE or not org_data_off(user))
             and (s not in OWN_ONLY or (not oauth and monitors(user)))]
 
 
@@ -353,7 +345,7 @@ def reaches(row, owner, survey, scope, need=None):
 
 def for_mcp(row):
     """The token has a scope some MCP tool needs (agent_tools.TOOLS): it may use the endpoint (open to everyone since
-    2026-12-02; the tools of texts:ai ask the feature "agent", data_feature)."""
+    2026-12-02, the tools of texts:ai too since 2026-12-17)."""
     from app import agent_tools
 
     return bool(expand(row.scopes) & {t.scope for t in agent_tools.TOOLS.values()})

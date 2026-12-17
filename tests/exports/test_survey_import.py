@@ -13,7 +13,6 @@ from app.models import PreviewComment, Survey
 from app.survey_import import conditions, formats, langs, richtext, safe_xml, sosci_php
 from app.survey_import.builder import Unreadable
 from app.surveys import LANGUAGE_NAMES
-from tests.conftest import experiments_on
 from tests.exports.test_transfer import _preview, _upload
 from tests.privacy.test_agent_access import _programme_token, _tool
 
@@ -198,7 +197,6 @@ def test_an_unsafe_file_is_refused_on_the_page(app, client):
 
 
 def test_read_in_through_mcp(app, client):
-    experiments_on(client, "agent")
     token = _programme_token(client, ["surveys:create"])
     got = _tool(app.test_client(), token, "import_survey_file",
                 content_base64=base64.b64encode(_raw("beispiel_sosci.xml")).decode(),

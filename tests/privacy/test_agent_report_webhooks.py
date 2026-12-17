@@ -15,7 +15,7 @@ from tests.privacy.test_webhooks_oauth import URL
 
 def test_the_report_as_pdf_through_both_doors(app, client, survey, monkeypatch):
     key = _survey(app, client)
-    experiments_on(client, "coding", "agent")
+    experiments_on(client, "coding")
     _answers(app)
     api = app.test_client()
     plain = _token(client, ["data:read"])
@@ -69,7 +69,7 @@ def test_licensed_wording_is_not_told_for_a_survey_out_of_reach(app, client, sur
     from tests.accounts.test_roles import _login_other
 
     _login_other(app, client)
-    experiments_on(client, "coding", "agent")
+    experiments_on(client, "coding")
     api = app.test_client()
     token = _token(client, ["data:read", "texts:ai"])
     plain = _result(_tool(api, token, "get_results_report", survey_id=1))

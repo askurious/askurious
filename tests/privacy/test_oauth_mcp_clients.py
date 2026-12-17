@@ -10,7 +10,6 @@ from urllib.parse import parse_qs, urlsplit
 
 from app.extensions import db
 from app.models import ApiToken, OAuthClient
-from tests.conftest import experiments_on
 from tests.privacy.test_agent_access import _rpc
 
 DOC = "https://agent.example.org/oauth/client.json"
@@ -64,7 +63,6 @@ def test_the_resources_describe_themselves(app, client, survey):
 
 def test_a_client_named_by_its_document_only_from_a_listed_domain(app, client, survey, monkeypatch):
     calls = _document(monkeypatch)
-    experiments_on(client, "agent")
     base = _base(app)
     verifier, challenge = _pkce()
     query = {"response_type": "code", "client_id": DOC, "redirect_uri": BACK, "scope": "agent:read",
@@ -114,7 +112,6 @@ def test_the_person_picks_the_scopes(app, client, survey, monkeypatch):
     from app import api_tokens
 
     _document(monkeypatch)
-    experiments_on(client, "agent")
     client.post("/admin/programs/domains", data={"domain": "example.org"})
     base = _base(app)
     challenge = _rpc(app.test_client(), None, "tools/list").headers["WWW-Authenticate"]
@@ -160,7 +157,6 @@ def test_the_consent_page_may_send_its_form_on_to_the_program(app, client, surve
     page names the origin, and only the one validated redirect_uri, loopback addresses of local programs included."""
     _document(monkeypatch, {"client_id": DOC, "client_name": "Ein Agent",
                             "redirect_uris": [BACK, "https://claude.example.org/api/mcp/auth_callback"]})
-    experiments_on(client, "agent")
     client.post("/admin/programs/domains", data={"domain": "example.org"})
     _, challenge = _pkce()
     query = {"response_type": "code", "client_id": DOC, "redirect_uri": BACK, "scope": "agent:read", "state": "s",
@@ -188,7 +184,6 @@ def test_a_local_program_may_come_back_on_any_port(app, client, survey, monkeypa
     _document(monkeypatch, {"client_id": DOC, "client_name": "Ein Agent",
                             "redirect_uris": ["http://127.0.0.1/callback", "http://localhost:3000/cb",
                                               "https://agent.example.org/cb"]})
-    experiments_on(client, "agent")
     client.post("/admin/programs/domains", data={"domain": "example.org"})
     base = _base(app)
     verifier, challenge = _pkce()
