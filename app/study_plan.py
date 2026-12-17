@@ -714,6 +714,7 @@ def plan_of(survey):
             "archive": archive_of(raw.get("archive"))}
 
 
+LAYOUT_BENDS = 30  # waypoints of one long arrow
 LAYOUT_NODES = 200  # places kept for the drawing of the model; more variables than a plan can name
 LAYOUT_RANGE = 20000  # pixels from the origin in each direction
 
@@ -733,7 +734,34 @@ def layout_of(raw):
             continue
         if abs(x) <= LAYOUT_RANGE and abs(y) <= LAYOUT_RANGE:
             nodes[code] = [x, y]
-    return {"v": 1, "nodes": nodes}
+    return {"v": 1, "nodes": nodes, "bends": _bends_of(raw, nodes)}
+
+
+def _layout_point(raw):
+    """[x, y] in pixels within LAYOUT_RANGE, or None."""
+    try:
+        x, y = (int(round(float(v))) for v in raw)
+    except (TypeError, ValueError):
+        return None
+    return [x, y] if abs(x) <= LAYOUT_RANGE and abs(y) <= LAYOUT_RANGE else None
+
+
+def _bends_of(raw, nodes):
+    """The waypoints of the long arrows of the drawing (2026-12-17): {"a|b": {"ends": [xa, ya, xb, yb], "via": [[x, y],
+    ...]}} for two variables of `nodes`; the drawing uses them only while both still stand at `ends`."""
+    found = raw.get("bends") if isinstance(raw, dict) and isinstance(raw.get("bends"), dict) else {}
+    out = {}
+    for key, bend in list(found.items())[:2 * LAYOUT_NODES]:
+        ends = key.split("|") if isinstance(key, str) else []
+        if len(ends) != 2 or not all(e in nodes for e in ends) or not isinstance(bend, dict):
+            continue
+        at = bend.get("ends")
+        pair = [_layout_point(at[:2]), _layout_point(at[2:])] if isinstance(at, list) and len(at) == 4 else [None]
+        via = [_layout_point(v) for v in bend.get("via") or [] if isinstance(v, list)][:LAYOUT_BENDS]
+        if None in pair or not via or None in via:
+            continue
+        out[key] = {"ends": pair[0] + pair[1], "via": via}
+    return out
 
 
 def _randomizers(survey):
@@ -1423,6 +1451,8 @@ def rename_codes(survey, names):
     places = (plan.get("layout") or {}).get("nodes")
     if isinstance(places, dict) and any(code in names for code in places):  # the drawing keeps its places
         plan["layout"]["nodes"] = {names.get(code, code): xy for code, xy in places.items()}
+        plan["layout"]["bends"] = {"|".join(names.get(c, c) for c in key.split("|")): bend
+                                   for key, bend in (plan["layout"].get("bends") or {}).items()}
         changed = True
     if changed:
         survey.study_plan = plan

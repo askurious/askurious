@@ -35,21 +35,24 @@ def test_the_places_are_kept_cleaned_and_follow_a_renamed_variable(app, client, 
     experiments_on(client, "sem")
     _survey(app, client, n=10, plan=False)
     _plan(client, ["effect"], ["tb"], ["einst"], [""],
-          layout={"v": 1, "nodes": {"tb": [100.4, 80], "einst": ["x", 1], "far": [99999, 0], "": [1, 1], "ok": [8, 16]}})
+          layout={"v": 1, "nodes": {"tb": [100.4, 80], "einst": ["x", 1], "far": [99999, 0], "": [1, 1], "ok": [8, 16]},
+                  "bends": {"tb|ok": {"ends": [100, 80, 8, 16], "via": [[56, 48]]}, "tb|far": {"ends": [1, 1, 1, 1], "via": [[1, 1]]}}})
     with app.app_context():
         s = db.session.get(Survey, 1)
         plan = study_plan.plan_of(s)
-        assert plan["layout"] == {"v": 1, "nodes": {"tb": [100, 80], "ok": [8, 16]}}
+        assert plan["layout"] == {"v": 1, "nodes": {"tb": [100, 80], "ok": [8, 16]},
+                                  "bends": {"tb|ok": {"ends": [100, 80, 8, 16], "via": [[56, 48]]}}}
         # "Einfluss" is a path only the model tests
         assert plan["hypotheses"][0]["kind"] == "effect" and plan["hypotheses"][0]["analysis"] == "sem"
         assert study_plan.suggest(s, plan["hypotheses"][0]) == "sem"
         study_plan.rename_codes(s, {"tb": "tech"})
         db.session.commit()
         assert study_plan.plan_of(s)["layout"]["nodes"] == {"tech": [100, 80], "ok": [8, 16]}
+        assert list(study_plan.plan_of(s)["layout"]["bends"]) == ["tech|ok"]  # the waypoints follow the name
         # a survey file keeps them (app/transfer.py)
         assert study_plan.clean({"layout": {"nodes": {"a": [1, 2]}}, "hypotheses": [
             {"text": "x", "kind": "effect", "iv": "a", "dv": "b", "analysis": "r"}]})["hypotheses"][0]["analysis"] == "sem"
-        assert study_plan.clean({"layout": {"nodes": {"a": [1, 2]}}})["layout"] == {"v": 1, "nodes": {"a": [1, 2]}}
+        assert study_plan.clean({"layout": {"nodes": {"a": [1, 2]}}})["layout"] == {"v": 1, "nodes": {"a": [1, 2]}, "bends": {}}
     # a form without the field (the setup wizard) keeps the stored places; moving them is no deviation
     _plan(client, ["effect"], ["tech"], ["einst"], [""])
     with app.app_context():

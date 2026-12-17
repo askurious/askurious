@@ -21,8 +21,12 @@
   var editable = !!data.editable;
   var vars = {};
   (data.vars || []).forEach(function (v) { vars[v.code] = v; });
-  var layout = {};
-  try { layout = (JSON.parse(layoutInput.value || "{}").nodes) || {}; } catch (e) { layout = {}; }
+  var layout = {}, bends = {};
+  try {
+    var saved = JSON.parse(layoutInput.value || "{}");
+    layout = saved.nodes || {};
+    bends = saved.bends || {};
+  } catch (e) { layout = {}; bends = {}; }
   var extra = [];        // placed without a relation yet: not saved (F6)
   var selected = [];     // codes, for "Ausrichten"
   var focusKey = null;   // the item that holds the roving focus
@@ -125,7 +129,12 @@
   function commit(what) {
     var used = {};
     nodes().forEach(function (code) { if (extra.indexOf(code) < 0 && layout[code]) used[code] = layout[code]; });
-    layoutInput.value = JSON.stringify({ v: 1, nodes: used });
+    var kept = {};  // the waypoints of the long arrows that still fit their two variables
+    Object.keys(bends).forEach(function (k) {
+      var ends = k.split("|");
+      if (used[ends[0]] && used[ends[1]] && bendOf(ends[0], ends[1])) kept[k] = bends[k];
+    });
+    layoutInput.value = JSON.stringify({ v: 1, nodes: used, bends: kept });
     saveButton.setAttribute("data-undo-what", what);
     saveButton.click();
   }
@@ -182,9 +191,14 @@
   }
   function circle(a, b, skip) { return reaches(b, a, directed(skip)); }
 
-  // automatic places (Ralf, 2026-10-11: as few crossing lines as possible): a column per step along the arrows, a
-  // variable moved right up to the column before its nearest target; a variable linked only without a direction
-  // stands in the column of its partner. Within the columns the order with the fewest crossings: first by the mean
+  // automatic places (Ralf, 2026-10-11: as few crossing lines as possible; 2026-12-17: the parts of the model apart,
+  // a relation without a direction side by side, long arrows in a gap of their own). The model falls into parts that
+  // share no relation; each part is laid out by itself (layered) and the parts are packed onto the width (auto).
+  // Within a part: a column per step along the arrows, a relation without a direction counted as an arrow from its
+  // first variable to its second (unless that closes a circle), a variable moved right up to the column before its
+  // nearest target. An arrow over several columns gets a waypoint in each column between (the layered layout of
+  // Sugiyama, Tagawa & Toda, 1981), ordered with the variables, so that it runs through a gap of its own. Within the
+  // columns the order with the fewest crossings: first by the mean
   // row of the neighbours (barycentre, in both directions), then every order of a column up to six variables, swaps
   // of neighbours beyond, counted on the drawn straight lines (a line through a variable counts three times). All
   // this within BUDGET steps of counting, so the page never stands still for long (audit 2026-10-11, N15: before,
@@ -201,9 +215,12 @@
     return out;
   }
   var BUDGET = 4e6;  // steps of cost() in auto(): about 30 ms on a desktop, about 0.2 s on a slow tablet
-  function auto(codes, all) {
+  var GAP_X = 104, GAP_Y = 88;  // the room between two columns and between two rows of variables
+  function layered(codes) {
     var edges = links().filter(function (l) { return codes.indexOf(l[0]) >= 0 && codes.indexOf(l[1]) >= 0 && l[0] !== l[1]; });
-    var arrows = edges.filter(function (l) { return l[2]; }), depth = {};
+    var arrows = [];
+    edges.forEach(function (l) { if (l[2] || !reaches(l[1], l[0], arrows)) arrows.push([l[0], l[1], true]); });
+    var depth = {};
     codes.forEach(function (c) { depth[c] = 0; });
     for (var k = 0; k < codes.length; k++) {
       arrows.forEach(function (p) { depth[p[1]] = Math.max(depth[p[1]], depth[p[0]] + 1); });
@@ -220,15 +237,37 @@
                          .map(function (l) { return l[0] === v ? l[1] : l[0]; })[0];
       if (partner) depth[v] = depth[partner];
     });
+    // waypoints: an edge over more than one column becomes a chain through every column between
+    var chains = [];
+    codes = codes.slice();
+    edges = edges.reduce(function (out, l) {
+      var lo = depth[l[0]] <= depth[l[1]] ? l[0] : l[1], hi = lo === l[0] ? l[1] : l[0];
+      if (depth[hi] - depth[lo] <= 1) { out.push(l); return out; }
+      var prev = lo, chain = { a: l[0], b: l[1], via: [] };
+      for (var d = depth[lo] + 1; d < depth[hi]; d++) {
+        var w = "~" + chains.length + ":" + d;
+        depth[w] = d; codes.push(w); chain.via.push(w); out.push([prev, w, true]); prev = w;
+      }
+      out.push([prev, hi, true]);
+      if (lo !== l[0]) chain.via.reverse();
+      chains.push(chain);
+      return out;
+    }, []);
     var columns = [];
     codes.forEach(function (c) { (columns[depth[c]] = columns[depth[c]] || []).push(c); });
     columns = columns.filter(Boolean);
     var tall = Math.max.apply(null, columns.map(function (col) { return col.length; }));
+    // the gap between two columns grows with the lines through it, so that they and their labels have room
+    var colX = [W / 2];
+    for (var g0 = 1; g0 < columns.length; g0++) {
+      var through = edges.filter(function (l) { return Math.min(depth[l[0]], depth[l[1]]) === g0 - 1 && Math.max(depth[l[0]], depth[l[1]]) === g0; }).length;
+      colX.push(colX[g0 - 1] + W + Math.min(240, GAP_X + 24 * Math.max(0, through - 3)));
+    }
     function places(cols) {
       var out = {};
       cols.forEach(function (col, d) {
-        var top = (tall - col.length) * (H + 88) / 2;
-        col.forEach(function (c, i) { out[c] = [W / 2 + 32 + d * (W + 104), H / 2 + 72 + top + i * (H + 88)]; });
+        var top = (tall - col.length) * (H + GAP_Y) / 2;
+        col.forEach(function (c, i) { out[c] = [colX[d], H / 2 + top + i * (H + GAP_Y)]; });
       });
       return out;
     }
@@ -252,11 +291,11 @@
     function cost(cols) {
       spent += steps;
       for (var d = 0; d < cols.length; d++) {
-        var col = cols[d], top = (tall - col.length) * (H + 88) / 2;
+        var col = cols[d], top = (tall - col.length) * (H + GAP_Y) / 2;
         for (var i = 0; i < col.length; i++) {
           var k = index[col[i]];
-          px[k] = W / 2 + 32 + d * (W + 104);
-          py[k] = H / 2 + 72 + top + i * (H + 88);
+          px[k] = colX[d];
+          py[k] = H / 2 + top + i * (H + GAP_Y);
         }
       }
       var n = 0, length = 0, e, c;
@@ -336,9 +375,46 @@
       });
       if (!better) break;
     }
-    var found = places(columns), out = {};
-    codes.forEach(function (c) { if (all || !layout[c]) out[c] = [snap(found[c][0]), snap(found[c][1])]; });
+    return { at: places(columns), chains: chains };
+  }
+  function parts(codes) {  // the parts of the model that share no relation, in the order of the list
+    var parent = {};
+    function root(c) { while (parent[c] !== c) c = parent[c] = parent[parent[c]]; return c; }
+    codes.forEach(function (c) { parent[c] = c; });
+    links().forEach(function (l) { if (parent[l[0]] !== undefined && parent[l[1]] !== undefined) parent[root(l[0])] = root(l[1]); });
+    var out = [], at = {};
+    codes.forEach(function (c) {
+      var r = root(c);
+      if (at[r] === undefined) { at[r] = out.length; out.push([]); }
+      out[at[r]].push(c);
+    });
     return out;
+  }
+  // every part as high up as it fits beside those already placed (a skyline), at the left where several places are
+  // equally high, so that small parts fill the room beside a tall one; returns {at: {code: [x, y]}, bends}
+  function auto(codes) {
+    var limit = Math.max(area.clientWidth / zoom - 2, 3 * (W + GAP_X)), boxes = [], at = {}, made = {};
+    parts(codes).forEach(function (part) {
+      var p = layered(part), x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      Object.keys(p.at).forEach(function (c) {  // the variables and the waypoints
+        x0 = Math.min(x0, p.at[c][0]); y0 = Math.min(y0, p.at[c][1]); x1 = Math.max(x1, p.at[c][0]); y1 = Math.max(y1, p.at[c][1]);
+      });
+      var w = x1 - x0 + W + 96, h = y1 - y0 + H + 72, best = null;
+      [0].concat(boxes.map(function (b) { return b[0] + b[2]; })).forEach(function (x) {
+        if (x > 0 && x + w > limit) return;
+        var y = 0;
+        boxes.forEach(function (b) { if (b[0] < x + w && x < b[0] + b[2]) y = Math.max(y, b[1] + b[3]); });
+        if (!best || y < best[1] || (y === best[1] && x < best[0])) best = [x, y];
+      });
+      boxes.push([best[0], best[1], w, h]);
+      function put(q) { return [snap(best[0] + 32 + W / 2 + q[0] - x0), snap(best[1] + 40 + H / 2 + q[1] - y0)]; }
+      part.forEach(function (c) { at[c] = put(p.at[c]); });
+      p.chains.forEach(function (ch) {
+        var a = at[ch.a], b = at[ch.b];
+        made[ch.a + "|" + ch.b] = { ends: [a[0], a[1], b[0], b[1]], via: ch.via.map(function (v) { return put(p.at[v]); }) };
+      });
+    });
+    return { at: at, bends: made };
   }
   function snap(v) { return Math.round(v / GRID) * GRID; }
   function overlaps(code, x, y) {
@@ -365,11 +441,33 @@
     }
     return [x, y];
   }
+  // a variable without a place: on an empty area all are arranged; beside a drawing, a new one goes beside its
+  // partner (right of the variable it comes from, left of the one it leads to), else below the drawing
   function ensurePlaces() {
     var codes = nodes(), missing = codes.filter(function (c) { return !layout[c]; });
     if (!missing.length) return;
-    var found = auto(codes, !Object.keys(layout).length);
-    Object.keys(found).forEach(function (c) { layout[c] = free(c, found[c][0], found[c][1]); });
+    if (!codes.some(function (c) { return layout[c]; })) {
+      var found = auto(codes);
+      codes.forEach(function (c) { layout[c] = found.at[c]; });
+      bends = found.bends;
+      return;
+    }
+    missing.forEach(function (c) {
+      var spot = null;
+      links().some(function (l) {
+        var other = l[0] === c ? l[1] : l[1] === c ? l[0] : null;
+        if (!other || !layout[other]) return false;
+        var side = l[1] === c ? 1 : -1;
+        spot = [layout[other][0] + side * (W + GAP_X), layout[other][1]];
+        return true;
+      });
+      if (!spot) {
+        var bottom = 0;
+        codes.forEach(function (o) { if (layout[o]) bottom = Math.max(bottom, layout[o][1]); });
+        spot = [W / 2 + 32, bottom + H + GAP_Y];
+      }
+      layout[c] = free(c, snap(spot[0]), snap(spot[1]));
+    });
   }
 
   // --- geometry ----------------------------------------------------------------------------------------------------
@@ -393,10 +491,117 @@
       return false;
     });
   }
-  // an edge from a to b: straight where nothing stands in its way, else bent around (one side, then the other);
-  // a relation without a direction is always a little bent
+  // where an edge meets the side of a variable: the edges on one side spread over it, in the order of where they go
+  // (top to bottom), so that they neither meet in one point nor cross just before the box; built once per drawing
+  var ports = {};
+  function buildPorts() {
+    ports = {};
+    var seen = {};
+    links().forEach(function (l) {
+      var a = l[0], b = l[1], key = a < b ? a + "|" + b : b + "|" + a;
+      if (seen[key] || !layout[a] || !layout[b] || Math.abs(layout[a][0] - layout[b][0]) <= W + 8) return;
+      seen[key] = true;
+      var via = bendOf(a, b);
+      [[a, b, via ? via[0] : layout[b]], [b, a, via ? via[via.length - 1] : layout[a]]].forEach(function (end) {
+        var right = end[2][0] > layout[end[0]][0], side = end[0] + (right ? ">" : "<");
+        (ports[side] = ports[side] || []).push([end[1], end[2][1]]);
+      });
+    });
+    Object.keys(ports).forEach(function (k) { ports[k].sort(function (p, q) { return p[1] - q[1]; }); });
+  }
+  function port(code, other, right) {
+    var c = layout[code], list = ports[code + (right ? ">" : "<")] || [], n = list.length, i = 0;
+    list.forEach(function (p, j) { if (p[0] === other) i = j; });
+    var step = Math.min(14, (H - 16) / Math.max(1, n - 1));
+    return [c[0] + (right ? W / 2 : -W / 2), c[1] + (n > 1 ? (i - (n - 1) / 2) * step : 0)];
+  }
+  // the waypoints of a long arrow from a to b, as long as both still stand where they stood when the waypoints were
+  // made and no variable has moved onto one of them
+  function bendOf(a, b) {
+    var k = bends[a + "|" + b], back = false;
+    if (!k) { k = bends[b + "|" + a]; back = true; }
+    if (!k || !k.via || !k.via.length || !layout[a] || !layout[b]) return null;
+    var p = back ? [layout[b], layout[a]] : [layout[a], layout[b]];
+    if (p[0][0] !== k.ends[0] || p[0][1] !== k.ends[1] || p[1][0] !== k.ends[2] || p[1][1] !== k.ends[3]) return null;
+    var hit = k.via.some(function (v) {
+      return nodes().some(function (o) {
+        return o !== a && o !== b && layout[o] && Math.abs(layout[o][0] - v[0]) < W / 2 + GAP && Math.abs(layout[o][1] - v[1]) < H / 2 + 6;
+      });
+    });
+    if (hit) return null;
+    return back ? k.via.slice().reverse() : k.via;
+  }
+  // a path from side to side: an S-curve between two columns, straight through the gap a waypoint holds
+  function sideways(pts) {
+    var d = "M" + f(pts[0][0]) + " " + f(pts[0][1]), line = [pts[0]];
+    for (var j = 1; j < pts.length; j++) {
+      var p0 = pts[j - 1], p1 = pts[j];
+      if (j % 2) {
+        var k = Math.max(24, Math.abs(p1[0] - p0[0]) * 0.5), dir = p1[0] > p0[0] ? 1 : -1;
+        var c1 = [p0[0] + dir * k, p0[1]], c2 = [p1[0] - dir * k, p1[1]];
+        d += " C" + f(c1[0]) + " " + f(c1[1]) + " " + f(c2[0]) + " " + f(c2[1]) + " " + f(p1[0]) + " " + f(p1[1]);
+        for (var i = 1; i <= 16; i++) {
+          var t = i / 16, u = 1 - t;
+          line.push([u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p1[0],
+                     u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p1[1]]);
+        }
+      } else {
+        d += " L" + f(p1[0]) + " " + f(p1[1]);
+        line.push(p1);
+      }
+    }
+    return { d: d, line: line };
+  }
+  function crossesBox(line, a, b) {  // does a drawn line run through another variable?
+    return nodes().some(function (o) {
+      if (o === a || o === b || o === dragging || !layout[o]) return false;
+      return line.some(function (q) { return Math.abs(q[0] - layout[o][0]) < W / 2 + 6 && Math.abs(q[1] - layout[o][1]) < H / 2 + 6; });
+    });
+  }
+  // a point of an edge at t (0 to 1 along its length) with the direction there: [x, y, dx, dy]
+  function along(g, t) {
+    if (g.line) {
+      if (!g.lens) {
+        g.lens = [0];
+        for (var i = 1; i < g.line.length; i++) {
+          g.lens.push(g.lens[i - 1] + Math.hypot(g.line[i][0] - g.line[i - 1][0], g.line[i][1] - g.line[i - 1][1]));
+        }
+      }
+      var goal = t * g.lens[g.lens.length - 1], j = 1;
+      while (j < g.lens.length - 1 && g.lens[j] < goal) j++;
+      var p0 = g.line[j - 1], p1 = g.line[j], seg = (g.lens[j] - g.lens[j - 1]) || 1, s = (goal - g.lens[j - 1]) / seg;
+      var vx = p1[0] - p0[0], vy = p1[1] - p0[1], vn = Math.hypot(vx, vy) || 1;
+      return [p0[0] + s * vx, p0[1] + s * vy, vx / vn, vy / vn];
+    }
+    var u = 1 - t, x, y, tx, ty;
+    if (g.bow) {
+      x = u * u * g.x1 + 2 * u * t * g.cx + t * t * g.x2; y = u * u * g.y1 + 2 * u * t * g.cy + t * t * g.y2;
+      tx = 2 * u * (g.cx - g.x1) + 2 * t * (g.x2 - g.cx); ty = 2 * u * (g.cy - g.y1) + 2 * t * (g.y2 - g.cy);
+    } else {
+      x = g.x1 + t * (g.x2 - g.x1); y = g.y1 + t * (g.y2 - g.y1); tx = g.x2 - g.x1; ty = g.y2 - g.y1;
+    }
+    var n = Math.hypot(tx, ty) || 1;
+    return [x, y, tx / n, ty / n];
+  }
+  // an edge from a to b. Variables in different columns: from side to side, along the waypoints of a long arrow
+  // where it has them, else one S-curve; where that runs through another variable, and between variables above each
+  // other, as before: straight where nothing stands in its way, else bent around (one side, then the other); a
+  // relation without a direction above each other is always a little bent
   function geometry(a, b, bend, both) {
     var ca = layout[a], cb = layout[b];
+    if (!bend && Math.abs(cb[0] - ca[0]) > W + 8) {
+      var right = cb[0] > ca[0], dir = right ? 1 : -1, via = bendOf(a, b) || [];
+      var s0 = port(a, b, right), s1 = port(b, a, !right), pts = [[s0[0] + (both ? dir * 7 : 0), s0[1]]];
+      via.forEach(function (v) { pts.push([v[0] - dir * W / 2, v[1]], [v[0] + dir * W / 2, v[1]]); });
+      pts.push([s1[0] - dir * 7, s1[1]]);
+      var path = sideways(pts);
+      if (via.length || !crossesBox(path.line, a, b)) {
+        var g = { d: path.d, line: path.line, x1: s0[0], y1: s0[1], x2: s1[0], y2: s1[1], bow: 0 };
+        var mid = along(g, 0.5);
+        g.lx = mid[0]; g.ly = mid[1];
+        return g;
+      }
+    }
     var dx = cb[0] - ca[0], dy = cb[1] - ca[1], dist = Math.sqrt(dx * dx + dy * dy) || 1;
     var nx = -dy / dist, ny = dx / dist, tries = bend ? [bend, bend * 2, -bend, -bend * 2] : [0, 48, -48, 96, -96, 150, -150];
     var out = null;
@@ -421,9 +626,8 @@
   function near(g, x, y) {  // the distance of a point to an edge
     var best = Infinity;
     for (var i = 0; i <= 30; i++) {
-      var t = i / 30, px = g.bow ? (1 - t) * (1 - t) * g.x1 + 2 * (1 - t) * t * g.cx + t * t * g.x2 : g.x1 + t * (g.x2 - g.x1);
-      var py = g.bow ? (1 - t) * (1 - t) * g.y1 + 2 * (1 - t) * t * g.cy + t * t * g.y2 : g.y1 + t * (g.y2 - g.y1);
-      best = Math.min(best, Math.sqrt((px - x) * (px - x) + (py - y) * (py - y)));
+      var p = along(g, i / 30);
+      best = Math.min(best, Math.sqrt((p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y)));
     }
     return best;
   }
@@ -484,12 +688,10 @@
     }) || chips.some(function (c) { return Math.abs(c[0] - x) < (c[2] + w) / 2 + 4 && Math.abs(c[1] - y) < 26; });
   }
   function chipAt(g, w) {  // on the arrow first; where every place on it is covered, just beside it
-    var spot = [g.lx, g.ly], dx = g.x2 - g.x1, dy = g.y2 - g.y1, len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var spot = [g.lx, g.ly], ts = g.line ? [0.5, 0.42, 0.58, 0.35, 0.65] : [0.5, 0.4, 0.6, 0.32, 0.68, 0.25, 0.75];
     [0, 26, -26, 44, -44].some(function (off) {
-      return [0.5, 0.4, 0.6, 0.32, 0.68, 0.25, 0.75].some(function (t) {
-        var u = 1 - t;
-        var x = (g.bow ? u * u * g.x1 + 2 * u * t * g.cx + t * t * g.x2 : g.x1 + t * dx) - off * dy / len;
-        var y = (g.bow ? u * u * g.y1 + 2 * u * t * g.cy + t * t * g.y2 : g.y1 + t * dy) + off * dx / len;
+      return ts.some(function (t) {
+        var p = along(g, t), x = p[0] - off * p[3], y = p[1] + off * p[2];
         if (chipHits(x, y, w)) return false;
         spot = [x, y];
         return true;
@@ -500,6 +702,7 @@
   }
   function render() {
     ensurePlaces();
+    buildPorts();
     chips = [];
     var codes = nodes(), list = hyps();
     var maxX = 0, maxY = 0;
@@ -529,7 +732,7 @@
         if (!layout[e.a] || !layout[e.b] || e.type === "mod") return;
         // two hypotheses over the same two variables (a mediation's leg and a path of its own): side by side
         var pair = [e.a, e.b].sort().join("|"), k = pairs[pair] = (pairs[pair] || 0) + 1;
-        var side = e.a < e.b ? 1 : -1, bend = e.type === "cov" ? 40 : 0;
+        var side = e.a < e.b ? 1 : -1, bend = e.type === "cov" && Math.abs(layout[e.a][0] - layout[e.b][0]) <= W + 8 ? 40 : 0;
         if (k > 1 && e.type !== "direct") bend = side * (bend || 0) + side * 34 * Math.ceil((k - 1) / 2) * (k % 2 ? -1 : 1);
         var g = geometry(e.a, e.b, bend, e.type === "cov");
         if (e.type === "direct") {  // in the model, but no hypothesis of its own
@@ -566,9 +769,7 @@
           el("path", { d: base.d, class: "pm-edge-base", "marker-end": "url(#pm-arrow)", "aria-hidden": "true" }, edgeLayer);
         }
         // a little before the middle of the path, so that its label stays free
-        var t = 0.4, u = 1 - t;
-        var mx = base.bow ? u * u * base.x1 + 2 * u * t * base.cx + t * t * base.x2 : base.x1 + t * (base.x2 - base.x1);
-        var my = base.bow ? u * u * base.y1 + 2 * u * t * base.cy + t * t * base.y2 : base.y1 + t * (base.y2 - base.y1);
+        var on4 = along(base, 0.4), mx = on4[0], my = on4[1];
         var p1 = rim(e.a, mx, my), dx = mx - p1[0], dy = my - p1[1], len = Math.sqrt(dx * dx + dy * dy) || 1;
         var g = { x1: p1[0], y1: p1[1], x2: mx - 5 * dx / len, y2: my - 5 * dy / len, bow: 0 };
         g.d = "M" + f(g.x1) + " " + f(g.y1) + " L" + f(g.x2) + " " + f(g.y2);
@@ -608,9 +809,10 @@
         el("text", { x: c[0], y: c[1] + top + 16 * i, "text-anchor": "middle", class: "sem-node-label" }, group).textContent = row;
       });
       var t2 = el("text", { x: c[0], y: c[1] + top + 16 * rows.length + 1, "text-anchor": "middle", class: "sem-node-sub" }, group);
-      t2.textContent = (code.length > 14 ? code.slice(0, 13) + "…" : code) + " · " + info;
+      // removed from the questionnaire: the short word inside the box, the whole sentence in the tooltip
+      t2.textContent = (code.length > 14 ? code.slice(0, 13) + "…" : code) + " · " + (v ? info : de_en("entfernt", "removed"));
       var title = el("title", {}, group);
-      title.textContent = label + (v && v.question && v.question !== label ? ": " + v.question : "");
+      title.textContent = label + (v && v.question && v.question !== label ? ": " + v.question : !v ? ": " + info : "");
       if (editable) {  // the dot to connect from, with a target of 24 px (WCAG 2.5.8)
         el("circle", { cx: c[0] + W / 2, cy: c[1], r: 12, class: "pm-handle pm-handle-hit", "aria-hidden": "true" }, group);
         el("circle", { cx: c[0] + W / 2, cy: c[1], r: 7, class: "pm-handle", "aria-hidden": "true" }, group);
@@ -1451,8 +1653,9 @@
     var b = e.target.closest("button");
     if (!b) return;
     if (b.hasAttribute("data-pm-auto") && editable) {
-      var found = auto(nodes(), true);
-      Object.keys(found).forEach(function (c) { layout[c] = found[c]; });
+      var found = auto(nodes());
+      Object.keys(found.at).forEach(function (c) { layout[c] = found.at[c]; });
+      bends = found.bends;
       render();
       commit(de_en("Modell: automatisch angeordnet", "Model: arranged automatically"));
       announce(de_en("Automatisch angeordnet. Strg+Z holt die alte Anordnung zurück.", "Arranged automatically. Ctrl+Z brings back the old arrangement."));
