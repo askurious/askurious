@@ -394,12 +394,9 @@ const SHOTS = {
     await save(p, "guide-waves-plan", clip);
   },
   "guide-waves-results": async (p) => {
-    await open(p, `/surveys/${S.waves[2].code}/results`, { wait: 2500 });
-    await helpers(p);
-    await p.eval(`(() => { const h = __q('details summary h2', ['${T("Längsschnitt über die Wellen", "Longitudinal analysis over the waves")}']);
-      const d = h.closest('details'); d.open = true; d.setAttribute('data-shot', '1'); return true; })()`);
-    await sleep(500);
-    const clip = await area(p, "details[data-shot]", "details[data-shot]", { offset: 130, pad: 12, maxH: 1500 });
+    // the models over the waves have a page of their own under "Ergebnisse" (/results/longitudinal)
+    await open(p, `/surveys/${S.waves[2].code}/results/longitudinal`, { wait: 2500 });
+    const clip = await area(p, "main h1", ".analysis-page", { offset: 130, pad: 12, maxH: 1500 });
     await save(p, "guide-waves-results", clip);
   },
 
