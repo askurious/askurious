@@ -5,7 +5,7 @@ import json
 
 from werkzeug.datastructures import MultiDict
 
-from app import flow, quotas, runtime
+from app import dummy, flow, quotas, runtime
 from app.extensions import db
 from app.models import Quota, QuotaCell, Response, Survey
 from app.panel import entry as panel
@@ -797,7 +797,13 @@ def test_soft_quota_lets_in_until_the_target_is_completed(app, client, survey):
 # --- what never counts ----------------------------------------------------------------------------------
 
 
-def test_preview_tries_out_both_ways_and_counts_nothing(app, client, survey):
+DUMMY_SEED = 7
+
+
+def test_preview_tries_out_both_ways_and_counts_nothing(app, client, survey, monkeypatch):
+    # a fixed seed: 12 dummies drawn at random had fewer than two men in about 3 of 1000 runs
+    drawn = dummy.generate
+    monkeypatch.setattr(dummy, "generate", lambda *a, **k: drawn(*a, **{**k, "seed": k.get("seed", DUMMY_SEED)}))
     build(app, client, cells=[("Männer", "m", 1, [(2, "eq", "1")])])
     html = client.get(E + "/preview?restart=1").data.decode()
     assert "Quote: frei" in html and "voll simulieren" in html and "qfull=qn1&on=1" in html
