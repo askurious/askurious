@@ -3953,7 +3953,7 @@ main:focus { outline: none; }  /* the target of the skip link, not a control */
   background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--fg); }
 
 /* Landing page: citations in the text (APA) and the references below, small and closed as on every page (W104) */
-.landing-features .cite { color: var(--accent); }
+.landing-features .cite { color: var(--accent); font-weight: 600; }  /* in the accent colour a link: semi-bold like every text link, so it stands out by more than its colour (WCAG 1.4.1; Ralf 2026-12-17: semi-bold, never underlined) */
 
 /* Landing page: a screenshot over the page (app.js, carousel); a click anywhere closes it */
 .shot-view { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 24px; box-sizing: border-box; border: 0;
