@@ -349,3 +349,10 @@ p.start-check { margin: 0 0 12px; }
 .prca-steps { display: flex; flex-wrap: wrap; gap: 16px; }
 .prca-cat { white-space: nowrap; }
 .prca-cat-basic, .prca-cat-performance, .prca-cat-excitement { font-weight: 600; }
+
+/* Einstellungen: a long part as one line with what is set and a button; its fields in a dialog (UI/UX audit
+   2026-12-17, W17) */
+.settings-dialog-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin: 0 0 16px; }
+.settings-dialog-row h3 { margin: 0; }
+.settings-dialog-row .hint { margin: 2px 0 0; }
+.settings-dialog .wizard-panel, .settings-dialog > .muted { margin-top: 0; }

@@ -152,3 +152,28 @@ def test_links_to_copy_are_on_the_field_page(app, client, survey):
     field = client.get("/surveys/1/field").data.decode()
     assert 'id="panel-link"' in field and "PID=…&amp;src=…" in field
     assert "src=a" in field and "src=b" in field          # links per value of a parameter that is not stored
+
+
+def test_long_parts_stand_as_a_line_with_their_fields_in_a_dialog(app, client, survey):
+    """UI/UX audit 2026-12-17, W17 (variant B, Ralf: no menu of its own for the sections): the key facts of the
+    consent and the style of the AI images stand as one line with what is set; their fields open in a dialog that
+    saves by itself, and the line is drawn anew after a save (data-live)."""
+    fill_consent(client)
+    page = _page(client)
+    for anchor in ("consent-facts", "image-style"):
+        row = page.split(f'id="{anchor}" data-hash-opens="{anchor}-dialog"')[1].split("</div>\n<dialog")[0]
+        assert f'data-live="sum-{anchor}"' in row and f'data-dialog-open="{anchor}-dialog"' in row
+        dialog = page.split(f'<dialog class="person-dialog xp-dialog settings-dialog" id="{anchor}-dialog"')[1]
+        dialog = dialog.split("</dialog>")[0]
+        assert "data-autosave-form" in dialog and "data-dialog-close" in dialog
+    facts = page.split('<dialog class="person-dialog xp-dialog settings-dialog" id="consent-facts-dialog"')[1]
+    assert 'name="min_age"' in facts.split("</dialog>")[0]
+    assert "Keine KI-Bilder" in page.split('data-live="sum-image-style">')[1].split("</p>")[0]
+    with app.app_context():
+        s = db.session.get(Survey, 1)
+        s.consent_item.config = {**(s.consent_item.config or {}), "min_age": 18}
+        s.image_style = {"key": "custom", "custom": "Bleistift"}
+        db.session.commit()
+    page = _page(client)
+    assert "Mindestalter 18" in page.split('data-live="sum-consent-facts">')[1].split("</p>")[0]
+    assert "Eigener Stil" in page.split('data-live="sum-image-style">')[1].split("</p>")[0]
