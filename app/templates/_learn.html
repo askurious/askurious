@@ -47,3 +47,10 @@
    aria-label="{{ de_en('{name}: Was heißt das?', '{name}: what does it mean?', name=t.name) }}">?</button></span>
 {%- else %}{{ shown if shown is not none else t.symbol }}{% endif %}
 {%- endmacro %}
+
+{# term_line(key): the "?" of a term as the first line of a fold, for a fold whose summary names the term: a button
+   inside a summary is a control inside a control, which a screen reader cannot reach (WCAG 4.1.2; UI/UX audit
+   2026-12-17, W06). The summary keeps the plain word. #}
+{% macro term_line(key) -%}
+{%- if learning_on() and learning.show_term(key) %}<p class="term-line hint">{{ term(key) }}</p>{% endif %}
+{%- endmacro %}

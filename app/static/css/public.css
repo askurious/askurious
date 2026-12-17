@@ -82,10 +82,12 @@
 .shots-prev { left: -20px; }
 .shots-next { right: -20px; }
 .shots-nav[disabled] { opacity: 0.35; cursor: default; }
-.shots-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-.shots-dots button { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 0; background: var(--border-strong); cursor: pointer; position: relative; }
-.shots-dots button::before { content: ""; position: absolute; inset: -8px; }  /* a 25 px target around the 9 px dot (WCAG 2.5.8, R70) */
-.shots-dots button[aria-current="true"] { background: var(--accent); }
+.shots-dots { display: flex; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+/* each button is a 24 px target of its own with the 9 px dot drawn in its middle, so neighbouring targets do not
+   overlap (WCAG 2.5.8, R70; UI/UX audit 2026-12-17, W07) */
+.shots-dots button { --dot: var(--border-strong); width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.shots-dots button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--dot); }
+.shots-dots button[aria-current="true"] { --dot: var(--accent); }
 @media (max-width: 1040px) { .shots-prev { left: 6px; } .shots-next { right: 6px; } }
 @media (prefers-reduced-motion: reduce) { .shots-track { scroll-behavior: auto; } }
 /* landing page: pronunciation and origin of the name, two small grey lines next to the title */
@@ -128,6 +130,6 @@
 /* the stage of the head: the ghost sits on the upper edge of the live poll, the screenshot stays free */
 .pg-stage { position: relative; padding-top: 112px; }
 .pg-ghost-hero { position: absolute; top: 0; right: 22px; z-index: 1; pointer-events: none; }
-.pg-hero .shots-dots button { background: rgba(232, 239, 237, 0.3); }
-.pg-hero .shots-dots button[aria-current="true"] { background: #5fe0bf; }
+.pg-hero .shots-dots button { --dot: rgba(232, 239, 237, 0.3); }
+.pg-hero .shots-dots button[aria-current="true"] { --dot: #5fe0bf; }
 .pg-hero .shots-nav { background: rgba(17, 24, 25, 0.85); border-color: rgba(232, 239, 237, 0.25); color: #e8efed; }

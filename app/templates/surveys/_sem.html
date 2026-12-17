@@ -4,7 +4,7 @@
    sem_boot), what the block shows; this template only builds the markup). #}
 {% from "_icons.html" import icon %}
 {% from "_macros.html" import num %}
-{% from "_learn.html" import why, term %}
+{% from "_learn.html" import why, term, term_line %}
 {% set boot = sv.boot %}
 {% set fit = sv.fit %}
 {% set cb = sem.method != "pls" %}
@@ -117,7 +117,7 @@
   <p class="muted small">{{ de_en("Orientierung nach", "Orientation after") }} {{ apa.cite([S.HU_BENTLER], narrative=true) }}{{ de_en(": CFI und TLI ab 0,95, RMSEA bis 0,06, SRMR bis 0,08 (✓, grün; sonst ⚠ mit dem Grund). Das sind Konventionen, kein Test; ein signifikantes χ² ist bei großen Stichproben die Regel. RMSEA mit 90-%-Intervall.", ": CFI and TLI from 0.95, RMSEA up to 0.06, SRMR up to 0.08 (✓, green; otherwise ⚠ with the reason). These are conventions, not a test; a significant χ² is the rule with large samples. RMSEA with its 90% interval.") }} {{ de_en("Die obere Zeile ist normaltheoretisch: aus dem ML-χ². Die untere ist mit den Satorra-Bentler-Faktoren des Modells und des Nullmodells korrigiert; bei schiefen oder gipfligen Antworten, wie oft bei Likert-Aussagen, ist sie die genauere.", "The upper row is normal-theory: from the ML χ². The lower one is corrected with the Satorra-Bentler factors of the model and of the null model; with skewed or peaked answers, as often with Likert statements, it is the more precise one.") }} {{ apa.cite([S.BROSSEAU_LIARD, S.BROSSEAU_SAVALEI]) }}.</p>
   {% set resid = sv.residuals %}
   {% if resid %}
-  <details class="res-dist" id="sem-residuals"{% if resid|selectattr("large")|list %} open{% endif %}><summary>{{ term("residual_cor", de_en("Größte Residuen (Diagnose)", "Largest residuals (diagnosis)")) }}</summary>
+  <details class="res-dist" id="sem-residuals"{% if resid|selectattr("large")|list %} open{% endif %}><summary>{{ de_en("Größte Residuen (Diagnose)", "Largest residuals (diagnosis)") }}</summary>{{ term_line("residual_cor") }}
     <div class="res-scroll"><table class="res-table">
       <thead><tr><th>{{ de_en("Aussagen", "Statements") }}</th><th class="num">{{ de_en("beobachtet − Modell (r)", "observed − model (r)") }}</th></tr></thead>
       <tbody>{% for r in resid %}<tr><td><code>{{ r.a }}</code> {{ r.text_a }}<br><code>{{ r.b }}</code> {{ r.text_b }}</td><td class="num{% if r.large %} is-warn{% endif %}">{{ num(r.value) }}{% if r.large %} <span class="sem-mark">⚠</span>{% endif %}</td></tr>{% endfor %}</tbody>
@@ -410,7 +410,7 @@
   {% endif %}
   {% set pred = sv.prediction %}
   {% if pred %}
-  <details class="res-dist" id="sem-predict"><summary>{{ term("plspredict", de_en("Vorhersagekraft (PLSpredict)", "Predictive power (PLSpredict)")) }} <span class="hint">{% for label, word in pred.constructs %}{{ label }}: {{ word }}{{ " · " if not loop.last }}{% endfor %}</span></summary>
+  <details class="res-dist" id="sem-predict"><summary>{{ de_en("Vorhersagekraft (PLSpredict)", "Predictive power (PLSpredict)") }} <span class="hint">{% for label, word in pred.constructs %}{{ label }}: {{ word }}{{ " · " if not loop.last }}{% endfor %}</span></summary>{{ term_line("plspredict") }}
     <div class="res-scroll"><table class="res-table">
       <thead><tr><th>{{ de_en("Aussage", "Statement") }}</th><th class="num">Q²<sub>predict</sub></th><th class="num">RMSE PLS</th><th class="num">RMSE LM</th></tr></thead>
       <tbody>{% for i in pred["items"] %}<tr><td><code>{{ i.item }}</code> {{ i.text }} <span class="hint">{{ i.label }}</span></td><td class="num{% if i.q2 <= 0 %} is-warn{% endif %}">{{ num(i.q2) }}</td><td class="num{% if i.better %} is-sig{% endif %}">{{ num(i.rmse, 3) }}</td><td class="num">{{ num(i.rmse_lm, 3) }}</td></tr>{% endfor %}</tbody>

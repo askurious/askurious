@@ -362,6 +362,8 @@
       grid.style.setProperty(prop, w + "px");
       var shown = Math.round(bar.getBoundingClientRect().width);
       if (shown && shown < w) { w = Math.max(c.min, shown); grid.style.setProperty(prop, w + "px"); }
+      handle.setAttribute("aria-valuenow", w);
+      handle.setAttribute("aria-valuetext", de_en("{n} Pixel breit", "{n} pixels wide").replace("{n}", w));
       return w;
     }
     function setCollapsed(on) {

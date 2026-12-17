@@ -49,7 +49,7 @@ Choice = Mapping[Any, Iterable[int]]  # {randomisation id: indices of its drawn 
 # "Data Colada 140"). Each is 4.5 : 1 and more on white (tests/exports/test_study_material.py).
 ROLES = {"logic": "--accent", "random": "--chart-4", "check": "--caution", "variable": "--muted", "source": "--ok"}
 # the values of app.css at the time of writing: used only if the style sheet cannot be read
-FALLBACK = {"--accent": "#2957a4", "--chart-4": "#8d5273", "--caution": "#b35c00", "--muted": "#6b6b66",
+FALLBACK = {"--accent": "#2957a4", "--chart-4": "#8d5273", "--caution": "#a35300", "--muted": "#6b6b66",
             "--ok": "#1f6b2a", "--fg": "#1c1c1a", "--border-strong": "#cfcdc5"}
 MODES = {"required": ("Pflicht", "Required"), "nudge": ("Hinweis, wenn leer", "Prompt if empty"),
          "optional": ("Freiwillig", "Optional")}
