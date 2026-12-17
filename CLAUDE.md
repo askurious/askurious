@@ -418,7 +418,7 @@ Several assistant threads run on one machine with 24 logical CPUs, and about 4 o
   a deploy: write it for both, or let it say which database it means (`db.engine.dialect.name`).
 - A `--full` run of everything on Windows splits itself: the deploy tests (bash) and about half of the other test
   files run in WSL meanwhile, on a copy of the files in /tmp, with as many workers as on Windows
-  (tests/helpers/wsl_deploy.py, venv `~/askurious-test-venv` with Python 3.12 from `~/.local/python3.12`). The
+  (tests/helpers/wsl_deploy.py, venv `~/askurious-test-venv` with Python 3.14 from `~/.local/python3.14`, as in the Docker image). The
   halves are balanced by `tests/file_durations.txt`; files that need Node or a browser stay on Windows, and a test
   WSL skips runs again on Windows at the end. The green mark is written on Windows as before. `WSL_SPLIT=0` hands
   over only the deploy tests, `WSL_TESTS=0` keeps everything on Windows.
