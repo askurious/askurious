@@ -68,7 +68,7 @@
     </details>
     {# Ralf, 2026-10-09: on request a dashboard with only the number of own participations, the same one at every run #}
     {% set own_board = value_board(survey, own_param) if value_board is defined else none %}
-    <label class="check"><input type="checkbox" name="board" value="1" {% if own_board %}checked{% endif %}> {{ de_en("Für jede Person einen Dashboard-Link anlegen", "Create a dashboard link for each person") }}
+    <label class="check"><input type="checkbox" name="board" value="1" {% if own_board %}checked{% endif %}> {{ de_en("Für jede Person und Gruppe einen Dashboard-Link anlegen", "Create a dashboard link for each person and group") }}
       <span class="hint">{% if own_board %}{{ de_en("zum Dashboard „{b}“ vom ersten Mal", "to the dashboard “{b}” from the first time", b=own_board.name) }}{% else %}{{ de_en("ein neues Dashboard, das nur die Zahl der eigenen Teilnahmen zeigt (und das Soll, wenn eines gesetzt ist); beim nächsten Mal wird es wieder genutzt", "a new dashboard that shows only the number of own participations (and the target, if one is set); it is used again next time") }}{% endif %}{% if not first %}{{ de_en("; ohne neue Namen ergänzt es nur die fehlenden Dashboard-Links", "; without new names it only adds the missing dashboard links") }}{% endif %}</span></label>
     <div class="form-actions">{% if in_dialog %}<button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button>{% endif %}<button class="button">{{ de_en("Links anlegen", "Create links") }}</button></div>
   </form>
@@ -143,7 +143,7 @@
         <th colspan="3" class="center value-count-head">{{ de_en("Teilnahmen über diesen Link", "Participations through this link") }}</th>
         {% if with_soll %}<th rowspan="2">{{ de_en("Soll", "Target") }}{% if per_person %} <span class="hint">{{ de_en("{n} je Person", "{n} per person", n=per_person) }}</span>{% endif %}</th>{% endif %}
         {# the person's own dashboard link, to copy as the participation link (UI/UX audit 2026-10-09, X57, S19) #}
-        {% if with_board %}<th rowspan="2">{{ de_en("Ihr Stand", "Their status") }} <span class="hint">{{ de_en("Link für die Person: Zeigt ihr nur die Teilnahmen über ihren Link", "link for the person: shows them only the participations through their link") }}</span></th>{% endif %}
+        {% if with_board %}<th rowspan="2">{{ de_en("Ihr Stand", "Their status") }} <span class="hint">{{ de_en("Link für die Person: Zeigt ihr nur die Teilnahmen über ihren Link, der einer Gruppe die über alle ihre Links", "link for the person: shows them only the participations through their link, a group's those through all its links") }}</span></th>{% endif %}
         {% if is_admin %}<th rowspan="2"><span class="visually-hidden">{{ de_en("entfernen", "remove") }}</span></th>{% endif %}</tr>
       <tr><th class="num" title="{{ de_en('echte Teilnahmen, auch abgebrochene', 'real participations, also broken-off ones') }}">{{ de_en("begonnen", "started") }}</th><th class="num">{{ de_en("abgeschlossen", "completed") }}</th><th class="num" title="{{ de_en('abgeschlossen und nicht von der Qualitätssicherung markiert', 'completed and not marked by quality assurance') }}">{{ de_en("verwertbar", "usable") }}</th></tr>
     </thead>
@@ -156,7 +156,7 @@
         <td class="num">{{ g.started }}</td><td class="num">{{ g.completed }}</td>
         <td class="num"><span data-group-sum="{{ g.key }}">…</span>{% if g.target %} / {{ g.target }}{% endif %}</td>
         <td>{% if g.target %}<span class="value-group-state"><span class="value-bar" aria-hidden="true"><span class="value-bar-fill" data-group-bar="{{ g.key }}"></span></span> <span class="value-state" data-group-state="{{ g.key }}"></span></span>{% endif %}</td>
-        {% if with_board %}<td></td>{% endif %}
+        {% if with_board %}<td>{% set group_url = group_shares.get((section.param, g.code)) %}{% if group_url %}<div class="value-link-copy"><input value="{{ group_url }}" readonly data-select-all id="vg-board-{{ g.code }}" aria-label="{{ de_en('Stand-Link der Gruppe „{g}“', 'Status link of the group “{g}”', g=g.name) }}"><button type="button" class="button button-small button-secondary" data-copy="#vg-board-{{ g.code }}">{{ de_en("Kopieren", "Copy") }}</button></div>{% endif %}</td>{% endif %}
         {% if is_admin %}<td><button type="button" class="link-button small" data-dialog-open="vg-{{ g.code }}" aria-haspopup="dialog" aria-label="{{ de_en('Gruppe „{g}“ bearbeiten', 'Edit the group “{g}”', g=g.name) }}">{{ de_en("bearbeiten", "edit") }}</button></td>{% endif %}</tr>
       {% elif own_groups and section.rows and not section.rows[0].rest %}
       <tr class="value-group value-group-none"><th scope="rowgroup" colspan="{{ 6 + (1 if with_soll else 0) + (1 if with_board else 0) + (1 if is_admin else 0) }}">{{ de_en("ohne Gruppe", "without a group") }}</th></tr>

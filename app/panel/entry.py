@@ -1083,8 +1083,8 @@ def forget_names(survey):
         return 0
     rest = {k: v for k, v in cfg.items() if k not in ("value_labels", "value_groups")}
     survey.panel = {**rest, **({"value_groups": neutral_groups(groups)} if groups else {})}
-    for share in (s for b in survey.boards for s in b.shares if s.param and s.label != s.value):
-        share.label = (share.value or "")[:100]
+    for share in (s for b in survey.boards for s in b.shares if s.param and s.label != (s.value or s.link_group)):
+        share.label = (share.value or share.link_group or "")[:100]  # a group's link: by its code (E8)
     return n
 
 

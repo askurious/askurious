@@ -10,7 +10,8 @@ makes its request of /api/v1 from it.
   "unvollständig" at once.
 - The names of the people (value_labels) go to the program, as the person gave them to it (E5; licence.md says so).
 - Counts per link and per group follow the rule of small cells ("< 5", app/small_cells.py); the dashboards of the
-  links show each person their own state (E7, Ralf 2026-12-17 to E9): their addresses come with the list.
+  links and of the groups show each person and each group their own state (E7, E8, Ralf 2026-12-17 to E9): their
+  addresses come with the list.
 """
 from app import links, small_cells
 from app.agent_tools import ARR, INT, MESSAGES, SURVEY_ID, TOOLS, ToolError, answer, editor_call, tool, with_controls
@@ -56,6 +57,7 @@ def _state(survey, only=None):
     stops, the maximum per link and the participations without an own link."""
     rows = panel.group_counts(survey)
     shares = board_render.value_share_urls(survey)
+    group_shares = board_render.group_share_urls(survey)
     out = []
     for p in _params(survey):
         name = p["name"]
@@ -77,6 +79,7 @@ def _state(survey, only=None):
                        "usable": _count(r["usable"])} for r in linked],
             "groups": [{"code": g["code"], "name": g["name"], "members": g["values"],
                         "target": link_groups.group_target(g, per) or None, "own_target": g.get("target") or None,
+                        "dashboard_url": group_shares.get((name, g["code"])),
                         **{k: _count(_sum([r for r in linked if r["value"] in g["values"]], k))
                            for k in ("started", "completed", "usable")}} for g in groups],
             "without_own_link": {"started": _count(rest["started"]), "completed": _count(rest["completed"])},
@@ -92,7 +95,8 @@ def _changed(survey, result, name=None):
 @tool("list_participant_links", "The own links of a survey (\"Eigene Links für Personen oder Gruppen\" on "
       "\"Datenerhebung\"): per URL parameter each link with the name of its person, its group, its participation "
       "address, the address of its dashboard (if any) and its participations (started, completed, usable: completed "
-      "and not marked by quality assurance; small numbers as \"< 5\"); the groups with members, target and sums; "
+      "and not marked by quality assurance; small numbers as \"< 5\"); the groups with members, target, sums and "
+      "the address of their dashboard (if any); "
       "the target per person, whether a group that reached its target takes nobody more, the maximum per link. "
       "Needs the scope links:write and the role admin.",
       {"survey_id": SURVEY_ID, "param": PARAM}, ["survey_id"], role="admin", scope=LINKS_SCOPE, editor=True,
@@ -118,8 +122,9 @@ def _people(args):
 @tool("add_participant_links", "Make own links as \"Links anlegen\" on \"Datenerhebung\": one per person of `people` "
       "(name, optional group: made if new) or `count` links without names (at most " + str(panel.MAX_ALLOWED) + " per "
       "parameter). Each link carries a random value of the URL parameter; the name stays with the survey. "
-      "dashboards true: each link also gets a dashboard link that shows its person how many took part through it "
-      "(\"Dashboard für jede Person anlegen\"; with neither people nor count only that, for the links there are). "
+      "dashboards true: each link also gets a dashboard link that shows its person how many took part through it, "
+      "and each group one with the sum of its links against its target (\"Für jede Person und Gruppe einen "
+      "Dashboard-Link anlegen\"; with neither people nor count only that, for the links and groups there are). "
       "Works while the survey runs. Needs the scope links:write and the role admin.",
       {"survey_id": SURVEY_ID, "param": PARAM,
        "people": {"type": "array", "items": {"type": "object", "properties": {

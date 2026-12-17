@@ -45,7 +45,10 @@ def _page(board, state, live_url, share=None, hall=False, frame=False, arrange=F
             person_qr = render._qr(person_url)
         # the person's own number against their target and the sum of their group (E9 of
         # anwerbe-links-gruppensoll-konzept.md): never a name or a number of another member
-        if link_groups.per_person(survey, share.param) or link_groups.groups_of(survey, share.param):
+        if share.link_group:  # the link of a group (E8): its sum against its target, no member's name or number
+            group = link_groups.group_status(survey, share.param, share.link_group, panel.group_counts(survey))
+            person = {"own": None, "target": 0, "group": group} if group else None
+        elif link_groups.per_person(survey, share.param) or link_groups.groups_of(survey, share.param):
             person = link_groups.person_status(survey, share.param, share.value, panel.group_counts(survey))
     page = render_template("boards/view.html", person_url=person_url, person_qr=person_qr, person=person, board=board, survey=survey, state=state, tiles=Markup(render.render_tiles(board, state)),
                            share=share, expires=expiry(share) if share else None, hall=hall, frame=frame, embed=embed, arrange=arrange, images=images, qr=qr, live_url=live_url, join_url=links.participant_url(survey) if hall else None,

@@ -271,6 +271,9 @@ class BoardShare(SharedLinkToken, db.Model):
     # provider's own); such a link shows the figures of the fieldwork and the quotas, never results of questions
     param: Mapped[str] = mapped_column(String(41), default="")
     value: Mapped[str] = mapped_column(String(100), default="")
+    # the code of a group of the links per person (app/panel/link_groups.py): then the link shows the participations
+    # through every link of that group, its sum and target (concept "Teilnahmelinks und Gruppen über MCP", E8)
+    link_group: Mapped[str] = mapped_column(String(20), default="", server_default="")
     expires_at: Mapped[datetime]
     # "field": the link was made to work until some days after the field end and follows it when it is moved
     # (boards.expiry); empty for links with a fixed end and for those from before this column

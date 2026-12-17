@@ -19963,5 +19963,18 @@
   "pt": "Fazemos uma pergunta sensível de forma que indica apenas quantas afirmações de uma lista se aplicam a si; a sua resposta por si só não mostra se a afirmação sensível se aplica.",
   "ar": "نطرح سؤالاً حساساً واحداً بطريقة تذكر فيها فقط عدد العبارات من قائمة التي تنطبق عليك؛ ولا تُظهر إجابتك وحدها ما إذا كانت العبارة الحساسة تنطبق.",
   "de-du": "Eine heikle Frage stellen wir so, dass du nur nennst, wie viele Aussagen einer Liste auf dich zutreffen; aus deiner Antwort allein lässt sich nicht ablesen, ob die heikle Aussage zutrifft."
+ },
+ "Only participations through the links of your group. This link does not show results of questions.": {
+  "es": "Solo participaciones a través de los enlaces de su grupo. Este enlace no muestra resultados de preguntas.",
+  "fr": "Uniquement les participations via les liens de votre groupe. Ce lien n’affiche pas les résultats des questions.",
+  "it": "Solo partecipazioni tramite i link del suo gruppo. Questo link non mostra i risultati delle domande.",
+  "pl": "Tylko udziały przez linki Twojej grupy. Ten link nie pokazuje wyników pytań.",
+  "ru": "Только участия по ссылкам вашей группы. Эта ссылка не показывает результаты вопросов.",
+  "tr": "Yalnızca grubunuzun bağlantıları üzerinden yapılan katılımlar. Bu bağlantı soruların sonuçlarını göstermez.",
+  "zh-Hans": "仅通过您小组的链接的参与。此链接不显示问题的结果。",
+  "nl": "Alleen deelnames via de links van uw groep. Deze link toont geen resultaten van vragen.",
+  "pt": "Apenas participações através das ligações do seu grupo. Esta ligação não mostra resultados de perguntas.",
+  "ar": "فقط المشاركات عبر روابط مجموعتك. لا يعرض هذا الرابط نتائج الأسئلة.",
+  "de-du": "Nur Teilnahmen über die Links deiner Gruppe. Ergebnisse von Fragen zeigt dieser Link nicht."
  }
 }
