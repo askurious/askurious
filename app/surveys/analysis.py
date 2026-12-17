@@ -413,7 +413,7 @@ def _multi_view(survey, item):
             row_weights = [found["weights"][r["resp_id"]] for r in rows]
     if f["drop"] and row_weights is None:
         rows = rows.keep(lambda r: r.get("qc_marked") != 1)
-    labels = [plain(o["label"]) for o in item.kind.options(item, survey.default_language)]
+    labels = [plain(o["label"]) for o in item.kind.options(item, survey.default_language) if not o.get("missing")]
     return _turf_keep(turf_view.multi_view(item, labels, list(rows), row_weights, request.args, units.page_lang()))
 
 

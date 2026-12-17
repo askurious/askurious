@@ -461,7 +461,7 @@ def test_missing_option_stays_out_of_the_statistics(app, client, survey):
     assert 'name="option_missing" value="d" aria-label="zählt als fehlend" checked' in page
 
 
-def test_missing_option_needs_two_valid_ones_and_is_single_choice_only(app, client, survey):
+def test_missing_option_needs_two_valid_ones_and_excludes_the_others_on_multiple_choice(app, client, survey):
     from app.models import Item
 
     add(client, "single_choice")                                    # 2
@@ -474,8 +474,11 @@ def test_missing_option_needs_two_valid_ones_and_is_single_choice_only(app, clie
         ("option_id", "b"), ("option_code", "2"), ("option_label", "B"), ("option_missing", "b")]))
     with app.app_context():
         assert any("nicht als fehlend" in p for p in db.session.get(Item, 2).kind.validate(db.session.get(Item, 2)))
-        assert not any(o.get("missing") for o in db.session.get(Item, 3).config["options"])
-    assert 'name="option_missing"' not in client.get("/surveys/1/editor/items/3").data.decode()
+        # multiple choice since 2026-12-17 (Ralf): kept, but only together with "schließt andere aus"
+        multi = db.session.get(Item, 3)
+        assert any(o.get("missing") for o in multi.config["options"])
+        assert any("ausschließen" in p for p in multi.kind.validate(multi))
+    assert 'name="option_missing"' in client.get("/surveys/1/editor/items/3").data.decode()
 
 
 def test_percentages_round_half_up():

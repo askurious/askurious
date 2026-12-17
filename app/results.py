@@ -442,16 +442,23 @@ def multi_lists(item, table, passes=(), lang=None, weights=None, owners=None, co
     """Multiple choice as one list (per loop pass): per option how many ticked it, out of the people who saw the
     option and answered the question (0 or 1 in its column; -77 = option not shown, empty = question not
     answered), sorted by frequency with the residual answers last. The shares add up to more than 100 %.
+    Options marked "fehlend" ("keine Angabe") are no rows: whoever ticked one is missing in the other columns and
+    outside the base; their counts stand under "apart".
     weights (one per row of the table): the shares weighted, the counts as they are."""
     from app.items.base import answer_label
 
     lang = lang or item.survey.default_language
     others = other_codes(item)
-    options = item.kind.options(item, lang)
+    everything = item.kind.options(item, lang)
+    options = [o for o in everything if not o.get("missing")]
+    apart_options = [o for o in everything if o.get("missing")]  # "keine Angabe": counted apart, outside the base
     out = []
     for n in passes or [None]:
         suffix = f"_{n}" if n else ""
         cols = [f"{item.code}_{o['code']}{suffix}" for o in options]
+        apart = [{"value": str(o["code"]), "label": answer_label(plain(o["label"])),
+                  "count": sum(1 for r in table if _num(r.get(f"{item.code}_{o['code']}{suffix}")) == 1)}
+                 for o in apart_options]
         rows = []
         for o, col in zip(options, cols):
             current_weights = (column_weights or {}).get(col, weights)
@@ -481,7 +488,7 @@ def multi_lists(item, table, passes=(), lang=None, weights=None, owners=None, co
             rows.append(row)
         persons = sum(1 for r in table if any(_num(r.get(c)) in (0, 1) for c in cols))
         out.append({"pass": n, "n": persons, "partial": any(row["n"] != persons for row in rows),
-                    "rows": by_count(rows)})
+                    "rows": by_count(rows), "apart": [a for a in apart if a["count"]]})
     return out
 
 

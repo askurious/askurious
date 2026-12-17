@@ -969,7 +969,10 @@ def _multi(rep, m, title):
                      [[label, str(r.get("count")), rep.pct(r.get("share")), rep.ci(r.get("ci"), share=True)]
                       for label, r in zip(labels, rows)],
                      rep.say("n = {n} Personen, die die Frage beantwortet haben.", "n = {n} people who answered.",
-                             n=m.get("n")), widths=[0.52, 0.12, 0.14, 0.22])
+                             n=m.get("n")) + "".join(
+                         rep.say(" Als fehlend gewertet: {o} ({k}).", " Counted as missing: {o} ({k}).",
+                                 o=a.get("label") or a.get("value"), k=a.get("count")) for a in m.get("apart") or []),
+                     widths=[0.52, 0.12, 0.14, 0.22])
     return out
 
 

@@ -105,7 +105,7 @@ def presentation(form, field):
 class _Choice(ItemType):
     codes_in_columns = False  # True where every answer option has its own export column <code>_<answer code>
 
-    supports_missing = False  # options that count as missing (single choice only)
+    supports_missing = False  # options that count as missing (single choice; multiple choice only with "exclusive")
     supports_text = False  # options with a text field ("Anderes: ..."), exported as <code>_<answer code>_text
     supports_exclusive = False  # options that exclude the others ("keine davon", multiple choice only)
     # "Optionen in zufälliger Reihenfolge zeigen" (config "randomize"): an order per participation, drawn once in
@@ -702,6 +702,9 @@ class MultipleChoice(_Choice):
     supports_text = True
     supports_images = True
     supports_exclusive = True
+    # "keine Angabe", "weiß nicht": an option marked "fehlend" also excludes the others (validate); whoever ticks it
+    # is missing in the columns of the other options and leaves the base of their shares (Ralf, 2026-12-17)
+    supports_missing = True
     supports_shuffle = True
     short = Both("Mehrere Antworten möglich", "Several answers possible")
     description = Both("Mehrere Antworten möglich (eckige Kästchen)", "Several answers possible (square tick boxes)")
@@ -814,9 +817,16 @@ class MultipleChoice(_Choice):
         if not chosen and self.skipped_when_empty(item, unseen):
             return {**{f"{item.code}_{o['code']}": None for o in item.config.get("options", [])},
                     **self._text_values(item, answer)}
-        return {**{f"{item.code}_{o['code']}": rows.NOT_SHOWN if o["code"] in unseen else int(o["code"] in chosen)
+        # "keine Angabe" ticked (an option marked "fehlend"): 1 in its own column, missing in those of the others
+        unknown = chosen & self.missing_options(item)
+        return {**{f"{item.code}_{o['code']}": rows.NOT_SHOWN if o["code"] in unseen
+                   else None if unknown and not o.get("missing") else int(o["code"] in chosen)
                    for o in item.config.get("options", [])},
                 **self._text_values(item, answer)}
+
+    def missing_options(self, item):
+        """The codes of the options marked "fehlend" ("keine Angabe", "weiß nicht")."""
+        return {o["code"] for o in item.config.get("options", []) if o.get("missing")}
 
     def validate(self, item):
         problems = super().validate(item)
@@ -824,6 +834,11 @@ class MultipleChoice(_Choice):
         if lo and hi and lo > hi:
             problems.append(de_en("Minimum ist größer als Maximum", "minimum is greater than maximum"))
         n = len(item.config.get("options", []))
+        loose = [o["code"] for o in item.config.get("options", []) if o.get("missing") and not o.get("exclusive")]
+        if loose:
+            problems.append(de_en("Eine Option, die als fehlend zählt, muss auch die anderen ausschließen (Code {codes})",
+                                  "an option that counts as missing must also exclude the others (code {codes})",
+                                  codes=", ".join(str(c) for c in loose)))
         if lo and lo > 1 and any(o.get("exclusive") for o in item.config.get("options", [])):
             problems.append(de_en("Eine Option, die andere ausschließt, verträgt sich nicht mit einer Mindestzahl über 1", "an option that excludes the others does not go with a minimum above 1"))
         if lo and lo > n:  # a required question could never be answered

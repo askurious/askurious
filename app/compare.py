@@ -294,7 +294,7 @@ def multi(item: Any, table: Any, member: Member, groups: Sequence[Group], passes
     for n in passes or [None]:
         suffix = f"_{n}" if n else ""
         options = [(plain(o["label"]), str(o["code"]) in others, f"{item.code}_{o['code']}{suffix}", str(o["code"]))
-                   for o in item.kind.options(item, lang)]
+                   for o in item.kind.options(item, lang) if not o.get("missing")]  # "keine Angabe": outside the base
         kept, sizes, lines = _ticks(table, member, groups, options, weights, least)
         out.append({"kind": "multi", "pass": n, "groups": kept, "n": sizes, "weighted": weights is not None,
                     "rows": res.by_count(lines)})
