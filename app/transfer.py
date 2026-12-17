@@ -34,7 +34,7 @@ import secrets
 
 from flask import current_app
 
-from app import comments, item_condition, item_jump, item_texts, storage
+from app import comments, item_condition, item_jump, item_texts, storage, study_plan
 from app.digits import is_whole
 from app.extensions import db
 from app.interview import gate as interview_gate
@@ -516,8 +516,6 @@ def _settings(raw, title):
     out = {"title": own_title or _str(raw.get("title"), 300, line=True), "languages": languages, "default_language": default,
            "project": _str(raw.get("project"), 300, line=True), "description": _str(raw.get("description"), 20000).strip(),
            "research_question": _str(raw.get("research_question"), 2000).strip()}
-    from app import study_plan
-
     out["study_plan"] = study_plan.clean(raw.get("study_plan"))
     if not out["title"]:
         raise Refused(de_en("Die Datei nennt keinen Titel. Bitte einen Titel für die neue Befragung eingeben.",
@@ -580,6 +578,16 @@ def _settings(raw, title):
         out["image_style"] = {"key": key if isinstance(key, str) and (key in IMAGE_STYLES or key == "custom") else None,
                               "custom": _str(style.get("custom"), 1000)}
     return out
+
+
+def _hypotheses_beyond(raw, notes):
+    """A note on the hypotheses of the file's plan beyond study_plan.MAX_HYPOTHESES, which study_plan.clean leaves out
+    (not silently, Ralf 2026-12-17)."""
+    dropped = study_plan.dropped_hypotheses(len(study_plan.given_hypotheses(raw)))
+    if dropped:
+        notes.append(de_en("Höchstens {m} Hypothesen je Studienplan: {n} weitere aus der Datei wurden nicht übernommen.",
+                           "At most {m} hypotheses per research plan: {n} more from the file were not imported.",
+                           m=study_plan.MAX_HYPOTHESES, n=dropped))
 
 
 def _panel(raw, notes):
@@ -1826,6 +1834,7 @@ def create(data, user, title="", fetch=None, budget=None, origin=None):
 
     notes = []
     entry = _dict(data.get("survey"))
+    _hypotheses_beyond(entry.get("study_plan"), notes)
     uid = secrets.token_urlsafe(9)
     try:
         new = Survey(uid=uid, status=Survey.DRAFT, created_by_id=user.id, **_settings(entry, title))

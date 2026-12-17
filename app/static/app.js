@@ -2612,13 +2612,19 @@ document.addEventListener("click", function (e) {
 // Rows that are added and removed in place ([data-rows] with a <template data-row-template> of an empty row, a
 // "+ …" button [data-row-add] and × [data-row-remove] in each row [data-row]): link parameters, link rules, values
 // of an external section. The click on the button saves a form that saves by itself (autosave) or marks a form
-// with its own "Speichern" as changed (data-dirty-guard).
+// with its own "Speichern" as changed (data-dirty-guard). data-row-max on [data-rows]: no row beyond that number,
+// the message data-row-full instead (hypotheses of the research plan).
 document.addEventListener("click", function (e) {
   var button = e.target.closest("[data-row-add], [data-row-remove]");
   if (!button) return;
   if (button.hasAttribute("data-row-add")) {
-    var template = button.closest("[data-rows]").querySelector("template[data-row-template]");
+    var set = button.closest("[data-rows]"), template = set.querySelector("template[data-row-template]");
     if (!template) return;
+    var most = +set.getAttribute("data-row-max");
+    if (most && set.querySelectorAll(":scope > [data-row]").length >= most) {
+      flash(set.getAttribute("data-row-full") || "", "warning");
+      return;
+    }
     // "__N__" in the template (field names of a line, e.g. the rules "r__N___…") becomes a number of its own
     var holder = document.createElement(template.parentNode.tagName === "TBODY" ? "tbody" : "div");  // a <tr> needs a table body
     holder.innerHTML = template.innerHTML.replace(/__N__/g, String(Date.now() % 100000000));

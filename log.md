@@ -9060,3 +9060,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-15: Datenexport für Stata
 - Reiter „Export“: „Stata (.dta)“ neben .sav, .omv und .rds, mit denselben Einstellungen (Datenpool, Skalenwerte, Standardvariablen). Eigener Schreiber app/dta.py (Format 118, ab Stata 14, UTF-8, ohne neue Abhängigkeit): Variablen- und Wertelabels wie beim SPSS-Export, Codes, die als fehlend zählen, als `.a`, `.b` … mit dem Code im Wertelabel, Datumsangaben als Stata-Datum (%td, %tm, %tc), lange Texte als strL. Namen, die Stata nicht kennt, werden umbenannt; die Notizen der Datei und das Codebuch nennen die neuen Namen (Lückenbericht E7).
 - Schnittstelle 1.22.0: `GET /api/v1/surveys/{id}/data.dta` („Daten lesen“) und das Werkzeug `get_data_stata` mit denselben Regeln wie `get_data_spss` (geschwärzt, nur echte Teilnahmen, lizenzierte Wortlaute nicht an KI). Protokoll „Datenexport .dta“, README und Handbuch nachgezogen.
+
+## 2026-12-17: Bis zu 100 Hypothesen je Studienplan
+- `study_plan.MAX_HYPOTHESES` 100 statt 20 (Ralf). Seite und Assistent nehmen dafür beim Speichern des Studienplans bis zu 20.000 Formularfelder an (`PLAN_FORM_PARTS` in app/factory/routing.py, sonst Fehler 413 ab etwa 65 Hypothesen).
+- Nichts wird mehr still abgeschnitten: „+ Hypothese“ fügt über der Grenze keine Zeile an und meldet sie, das Speichern nennt verworfene Hypothesen, der Datei-Import nennt sie unter den Hinweisen. Leere Hypothesen einer Datei zählen nicht mehr gegen die Grenze. Schnittstelle 1.24.1 (Beschreibung von `add_hypothesis`).

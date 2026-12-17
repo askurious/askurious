@@ -594,7 +594,10 @@ def uses_sem(plan):
                for h in plan["hypotheses"])
 
 
-MAX_HYPOTHESES = 20
+# hypotheses of one plan (Ralf 2026-12-17: 100 instead of 20); more are not stored, and whoever sends them is told
+# so (study_plan_web.apply, transfer); the form of the plan sends about 15 fields per hypothesis, so its pages take
+# more fields than Flask's 1000 (PLAN_FORM_PARTS in app/factory/routing.py)
+MAX_HYPOTHESES = 100
 SEM_METHODS = ("cb", "pls")
 LANG_GROUPS = "_lang"  # the language of the survey as the groups of the test of invariance (point 4)
 SINGLE_REL = 0.7  # the reliability a single question in the model gets unless typed otherwise (Petrescu, 2013)
@@ -1651,27 +1654,37 @@ def apply_aims(survey, form):
     survey.study_plan = plan
 
 
+def given_hypotheses(raw):
+    """The hypotheses with a text in a plan of a survey file (or of the API), before the limit MAX_HYPOTHESES."""
+    found = raw.get("hypotheses") if isinstance(raw, dict) else None
+    return [h for h in found if isinstance(h, dict) and text_of(h.get("text"))] if isinstance(found, list) else []
+
+
+def dropped_hypotheses(count):
+    """How many of `count` hypotheses are beyond MAX_HYPOTHESES and so not stored."""
+    return max(0, count - MAX_HYPOTHESES)
+
+
 def clean(raw):
     """A plan read from a survey file (app/transfer.py): only known keys and values, ids kept."""
     if not isinstance(raw, dict):
         return None
     hs = []
-    for h in (raw.get("hypotheses") or [])[:MAX_HYPOTHESES]:
-        if isinstance(h, dict) and text_of(h.get("text")):
-            hs.append({"id": str(h.get("id") or secrets.token_hex(4))[:16], "text": text_of(h.get("text")),
-                       "kind": h.get("kind") if h.get("kind") in KINDS else "correlation",
-                       "direction": h.get("direction") if h.get("direction") in DIRECTIONS else "",
-                       **({"iv": "", "dv": text_of(h.get("dv") or h.get("iv"), 64)} if h.get("kind") in ONE_VARIABLE
-                          else {"iv": text_of(h.get("iv"), 64), "dv": text_of(h.get("dv"), 64)}),
-                       "analysis": "describe" if h.get("kind") in ONE_VARIABLE else
-                       "sem" if h.get("kind") in ("effect", "moderation") else
-                       "panel" if h.get("kind") == "lagged" else h.get("analysis") if h.get("analysis") in ANALYSES else "",
-                       **_power_fields(h.get("effect"), h.get("basis"), h.get("basis_note"), h.get("power")),
-                       **({"mv": text_of(h.get("mv"), 64)} if h.get("kind") == "mediation" else {}),
-                       **({"wv": text_of(h.get("wv"), 64)} if h.get("kind") == "moderation" else {}),
-                       **({"groups": [text_of(str(c), 40) for c in h["groups"][:50]]}
-                          if isinstance(h.get("groups"), list) and h["groups"] else {}),
-                       **({"after_start": True} if h.get("after_start") is True else {})})
+    for h in given_hypotheses(raw)[:MAX_HYPOTHESES]:
+        hs.append({"id": str(h.get("id") or secrets.token_hex(4))[:16], "text": text_of(h.get("text")),
+                   "kind": h.get("kind") if h.get("kind") in KINDS else "correlation",
+                   "direction": h.get("direction") if h.get("direction") in DIRECTIONS else "",
+                   **({"iv": "", "dv": text_of(h.get("dv") or h.get("iv"), 64)} if h.get("kind") in ONE_VARIABLE
+                      else {"iv": text_of(h.get("iv"), 64), "dv": text_of(h.get("dv"), 64)}),
+                   "analysis": "describe" if h.get("kind") in ONE_VARIABLE else
+                   "sem" if h.get("kind") in ("effect", "moderation") else
+                   "panel" if h.get("kind") == "lagged" else h.get("analysis") if h.get("analysis") in ANALYSES else "",
+                   **_power_fields(h.get("effect"), h.get("basis"), h.get("basis_note"), h.get("power")),
+                   **({"mv": text_of(h.get("mv"), 64)} if h.get("kind") == "mediation" else {}),
+                   **({"wv": text_of(h.get("wv"), 64)} if h.get("kind") == "moderation" else {}),
+                   **({"groups": [text_of(str(c), 40) for c in h["groups"][:50]]}
+                      if isinstance(h.get("groups"), list) and h["groups"] else {}),
+                   **({"after_start": True} if h.get("after_start") is True else {})})
     sample = raw.get("sample") if isinstance(raw.get("sample"), dict) else {}
     goals = goals_of(raw)
     return {"goal": goals[0] if goals else "", "goals": goals,
