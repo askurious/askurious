@@ -1,4 +1,5 @@
 """Response patterns as quality indicators (app/quality.py)."""
+import re
 from types import SimpleNamespace
 
 from werkzeug.datastructures import MultiDict
@@ -855,10 +856,10 @@ def test_results_can_include_the_marked_participations_to_compare(app, client, s
         p.post(f"/s/{uid}", data={"nav": "next", "i2_s1": "5", "i2_s2": "1", "i2_s3": "4", "i3": "1"})
     client.post("/surveys/1/quality", data={"source": "real", "qc_min": "1", "qc_flag": ["bot"]})
     page = client.get("/surveys/1/results?go=1").data.decode()
-    assert "Grundlage: <strong>1</strong> Teilnahme · ohne 1 Markierte" in page   # S6: the state in one sentence
+    assert re.search(r"Grundlage: <strong>1</strong> Teilnahme <span class=\"res-pool-words\">\([^)]*\)</span> · ohne 1 Markierte", page)   # S6: the state in one sentence
     assert 'name="markierte" value="1"  data-submit-on-change> Markierte einbeziehen' in page
     page = client.get("/surveys/1/results?markierte=1&go=1").data.decode()
-    assert "Grundlage: <strong>2</strong> Teilnahmen · mit 1 Markierten" in page and "enthalten" in page
+    assert re.search(r"Grundlage: <strong>2</strong> Teilnahmen <span class=\"res-pool-words\">\([^)]*\)</span> · mit 1 Markierten", page) and "enthalten" in page
     assert 'name="markierte" value="1" checked data-submit-on-change' in page
     quality_page = client.get("/surveys/1/quality").data.decode()
     assert 'id="agents"' in quality_page and "Schutz vor Bots und KI-Agenten" in quality_page and "Westwood, S. J. (2025)" in quality_page

@@ -8,7 +8,7 @@ This page describes the results, the dashboards and the export.
 
 **What it is.**
 The results of the basis chosen above, live while data come in.
-At the top is **Basis and view**: one line says what the figures rest on; the button “Data pool …” opens in a dialog what is saved for the survey (data sources, marked participations, weighting), and the page computes anew after it closes. “This view only” below changes only this page: include marked ones, weighted, split into groups, show only.
+At the top is **Basis and view**: one line says what the figures rest on (number of participations, sources, marked ones, weighting, groups); the “i” behind it says what applies here only and when the figures were last computed; the button “Data pool …” opens in a dialog what is saved for the survey (data sources, marked participations, weighting), and the page computes anew after it closes. “This view only” below changes only this page: include marked ones, weighted, split into groups, show only.
 The order below is fixed: results per hypothesis, analyses, scales at a glance, scales by groups, then the questions (open at first). Quotas with target and actual are under “Flow” › “Quotas”, no longer here; the PDF results report still contains them.
 
 In detail:
