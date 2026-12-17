@@ -8,7 +8,7 @@ Diese Seite beschreibt die Ergebnisse, die Dashboards und den Export.
 
 **Was es ist.**
 Die Ergebnisse auf der oben gewählten Grundlage, laufend aktuell, während Daten eingehen.
-Oben steht **Grundlage und Ansicht**: eine Zeile nennt, worauf die Zahlen beruhen; der Knopf „Datenpool …“ öffnet in einem Dialog, was für die Befragung gespeichert ist (Datenquellen, markierte Teilnahmen, Gewichtung), und die Seite rechnet nach dem Schließen neu. „Nur diese Ansicht“ darunter ändert nur diese Seite: Markierte einbeziehen, gewichtet, nach Gruppen aufteilen, nur zeigen.
+Oben steht **Grundlage und Ansicht**: eine Zeile nennt, worauf die Zahlen beruhen (Zahl der Teilnahmen, Quellen, Markierte, Gewichtung, Gruppen); das „i“ dahinter sagt, was nur hier gilt und wann zuletzt gerechnet wurde; der Knopf „Datenpool …“ öffnet in einem Dialog, was für die Befragung gespeichert ist (Datenquellen, markierte Teilnahmen, Gewichtung), und die Seite rechnet nach dem Schließen neu. „Nur diese Ansicht“ darunter ändert nur diese Seite: Markierte einbeziehen, gewichtet, nach Gruppen aufteilen, nur zeigen.
 Die Reihenfolge darunter ist fest: Ergebnisse je Hypothese, Analysen, Skalen im Überblick, Skalen nach Gruppen, dann die Fragen (anfangs aufgeklappt). Quoten mit Soll und Ist stehen unter „Ablauf“ › „Quoten“, nicht mehr hier; der PDF-Ergebnisbericht enthält sie weiter.
 
 Im Einzelnen:

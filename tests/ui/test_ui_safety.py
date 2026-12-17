@@ -214,14 +214,14 @@ def test_results_and_export_share_the_pool_and_texts_name_real_places(app, clien
     add(client, "info")                                                 # 2
     client.post("/surveys/1/quality", data={"source": ["real", "dummy"], "drop": "1"})   # the pool is set once, for the survey
     results = client.get("/surveys/1/results").data.decode()
-    assert "Datenpool: Echte Teilnahmen, Dummy-Daten" in results and 'href="/surveys/1/quality"' in results
+    # the sources stand once, in the line of the basis (UI/UX audit 2026-12-17, W12)
+    assert "(echte und Dummy-Daten, nur abgeschlossene)" in results and 'href="/surveys/1/quality"' in results
+    assert "Verwendete Daten" not in results and "res-state-more" not in results
     # pre-test 2026-10-20, 12: German capitalises the phrase after the colon, English keeps lower case
     assert "Nicht gespeichert: Ändert nur diese Seite" in results
-    assert results.split("<strong>Verwendete Daten:</strong>")[1].split()[:2] == ["Echte", "Teilnahmen,"]
     client.post("/account/language", data={"lang": "en"})
     english = client.get("/surveys/1/results").data.decode()
-    assert "Data pool: real participations, dummy data" in english
-    assert english.split("<strong>Data used:</strong>")[1].split()[:2] == ["real", "participations,"]
+    assert "(real and dummy data, completed only)" in english
     client.post("/account/language", data={"lang": "de"})
     assert "Neu berechnen" not in results and "data-results-stale" not in results  # computed by itself when needed
     data = client.get("/surveys/1/data").data.decode()

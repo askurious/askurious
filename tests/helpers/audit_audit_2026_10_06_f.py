@@ -81,7 +81,7 @@ def _quiet(client):
 
 def _body(html):
     """The page without the line that says when it was computed and without the CSRF tokens."""
-    html = re.sub(r'<p class="muted small res-state-more".*?</p>', "", html, flags=re.S)  # when it was computed (S6)
+    html = re.sub(r'<span class="res-computed">.*?</span>', "", html, flags=re.S)  # when it was computed (S6, W12)
     return re.sub(r'(csrf[-_]token"? (?:content|value)=")[^"]*', r"", html)
 
 

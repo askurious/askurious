@@ -18,12 +18,15 @@
 {% set stored = basis is defined and survey.live is none and not outside %}
 {% set shown_groups %}{% if only %}{% for code, label in only.groups if code in only_codes %}„{{ label }}“{{ de_en(" oder ", " or ") if not loop.last }}{% endfor %}{% endif %}{% endset %}
 <section class="panel basis res-basis"{% if stored %} id="pool"{% endif %}>
-  <h2>{{ de_en("Grundlage und Ansicht", "Basis and view") }}</h2>
-  {% from "surveys/_used_data.html" import used_data with context %}
-  {% if not outside %}{{ used_data(f, r.n_rows, f.weighted and r.weighting) }}
-  <p class="hint">{% if survey.live is not none %}{{ de_en("Ansichtsfilter gelten nur hier. Proben (als Probe gekennzeichnete Durchgänge) stehen auch im Export, mit der Quelle „test“.", "View filters apply here only. Trials (runs marked as a trial) are in the export too, with the source “test”.") }}{% else %}{{ de_en("Ansichtsfilter und Gewichtung gelten nur hier. Im Export wählen Sie Quellen und Ausschlüsse separat; Dashboards verwenden den gespeicherten Datenpool und schließen Testdurchläufe sowie markierte Teilnahmen aus.", "View filters and weighting apply here only. In the export, choose sources and exclusions separately; dashboards use the saved data pool and exclude test runs and marked participations.") }}{% endif %}</p>{% endif %}
+  {# one line says what the page counts, with the number once; what a reader asks next ("why not all?", "where else
+     does it apply?") is in the "i" beside it, the saved pool in its dialog (UI/UX audit 2026-12-17, W12: the number,
+     "unweighted" and the sources each stood twice, with a paragraph in between). The heading stays for screen
+     readers: the line itself begins with "Grundlage". #}
+  <h2 class="visually-hidden">{{ de_en("Grundlage und Ansicht", "Basis and view") }}</h2>
+  {% set pool_words = {"real": de_en("echte", "real"), "test": source_names["test"], "dummy": source_names["dummy"]} %}
   {# where the page stands, in one sentence: what it counts, without or with the marked, weighted or not, groups #}
-  <p class="res-state" id="basis-line">{{ de_en("Grundlage", "Basis") }}: <strong>{{ r.n_rows|thousands }}</strong> {{ de_en("Teilnahmen", "participations") if r.n_rows != 1 else de_en("Teilnahme", "participation") }}
+  <div class="res-state" id="basis-line">{{ de_en("Grundlage", "Basis") }}: <strong>{{ r.n_rows|thousands }}</strong> {{ de_en("Teilnahmen", "participations") if r.n_rows != 1 else de_en("Teilnahme", "participation") }}
+    {%- if not outside %} <span class="res-pool-words">({% for s in f.sources %}{{ pool_words[s] }}{{ de_en(" und ", " and ") if loop.revindex == 2 else (", " if not loop.last else "") }}{% endfor %}, {{ de_en("auch abgebrochene", "also broken-off ones") if f.all else de_en("nur abgeschlossene", "completed only") }})</span>{% endif %}
     {#- test data look like test data (UI/UX audit 2026-10-09, S18) #}
     {%- if "dummy" in f.sources and by_source is defined and by_source.get("dummy") %} <span class="badge" title="{{ de_en('Der Datenpool enthält simulierte Teilnahmen; sie folgen dem Studienplan', 'The data pool holds simulated participations; they follow the research plan') }}">{{ de_en("mit Dummy-Daten", "with dummy data") }}</span>{% endif %}
     {%- if run %} · {{ de_en("Durchgang „{name}“", "run “{name}”", name=run_name) }}{% endif %}
@@ -32,11 +35,15 @@
     {%- if not outside %} · {% if r.diary and r.diary.by_person %}<span title="{{ de_en('Tagebuchstudie: Jede Person zählt je Kennwert gleich, auch bei teilweise beantworteten Matrizen. Konfidenzintervalle berücksichtigen wiederholte Messungen. Skalenkennwerte und Korrelationen zwischen Personen beruhen auf Personenmittelwerten; für Mehrebenenmodelle den Export (Spalte „person“) nutzen.', 'Diary survey: each person counts equally per statistic, also for partly answered matrices. Confidence intervals account for repeated measurements. Scale statistics and between-person correlations use person means; for multilevel models use the export (column “person”).') }}">{{ de_en("jede Person gleich gewichtet", "every person weighted equally") }}</span>{% else %}{{ de_en("gewichtet", "weighted") if f.weighted and r.weighting else de_en("ungewichtet", "unweighted") }}{% endif %}{% endif %}
     {%- if cmp %} · {{ de_en("nach Gruppen von {code}", "by groups of {code}", code=cmp.code) }}{% elif not outside %} · {{ de_en("keine Gruppen", "no groups") }}{% endif %}
     {%- if only %} · <span class="badge res-filtered">{{ de_en("nur", "only") }} {{ only.title|truncate(40) }} = {{ shown_groups }}</span>{% endif %}
+    {%- if not outside %}
+    {%- set more -%}
+    {%- if survey.live is not none %}{{ de_en("Ansichtsfilter gelten nur hier. Proben (als Probe gekennzeichnete Durchgänge) stehen auch im Export, mit der Quelle „test“.", "View filters apply here only. Trials (runs marked as a trial) are in the export too, with the source “test”.") }}{% else %}{{ de_en("Ansichtsfilter und Gewichtung gelten nur hier. Im Export wählen Sie Quellen und Ausschlüsse separat; Dashboards verwenden den gespeicherten Datenpool und schließen Testdurchläufe sowie markierte Teilnahmen aus.", "View filters and weighting apply here only. In the export, choose sources and exclusions separately; dashboards use the saved data pool and exclude test runs and marked participations.") }}{% endif %}
+    {%- if board_tests %} {{ de_en("Die Dashboards lassen die {n} Testdurchläufe weg, ihre Zahlen weichen daher ab.", "The dashboards leave out the {n} test runs, so their figures differ.", n=board_tests) if board_tests > 1 else de_en("Die Dashboards lassen den Testdurchlauf weg, ihre Zahlen weichen daher ab.", "The dashboards leave out the test run, so their figures differ.") }}{% endif %}
+    {%- if computed_at %} <span class="res-computed">{% if from_store %}{{ de_en("Datengrundlage unverändert, berechnet am", "Data unchanged, computed on") }} {{ computed_at|localdt }}{% else %}{{ de_en("eben neu berechnet", "just computed") }}{% endif %}.</span> {{ de_en("Neu berechnet wird von selbst, sobald neue Teilnahmen in den Datenpool kommen oder sich Datenpool, Qualitätssicherung oder Fragebogen ändern.", "The results are recomputed automatically as soon as new participations come into the data pool or the data pool, quality assurance or questionnaire change.") }}{% endif %}
+    {%- endset %}
+    {%- import "surveys/_export_rows.html" as xp %} {{ xp.info(more, de_en("Mehr zur Grundlage", "More on the basis")) }}{% endif %}
     {#- the saved data pool in its dialog (restructuring of the results part, stage 3, E5) #}
-    {%- if stored %} <button type="button" class="button button-secondary button-small res-pool-open" data-dialog-open="pool-dialog" aria-haspopup="dialog">{{ de_en("Datenpool …", "Data pool …") }}</button>{% endif %}</p>
-  {% if not outside %}<p class="muted small res-state-more">{{ de_en("Datenpool", "Data pool") }}: {% for s in f.sources %}{{ source_names[s]|after_colon if loop.first else source_names[s] }}{{ ", " if not loop.last }}{% endfor %}{% if f.all %}{{ de_en(", auch abgebrochene", ", also broken-off ones") }}{% endif %}
-    {%- if board_tests %} · {{ de_en("Die Dashboards lassen die {n} Testdurchläufe weg, ihre Zahlen weichen daher ab", "The dashboards leave out the {n} test runs, so their figures differ", n=board_tests) if board_tests > 1 else de_en("Die Dashboards lassen den Testdurchlauf weg, ihre Zahlen weichen daher ab", "The dashboards leave out the test run, so their figures differ") }}{% endif %}
-    {%- if computed_at %} · <span title="{{ de_en('Neu berechnet wird von selbst, sobald neue Teilnahmen in den Datenpool kommen oder sich Datenpool, Qualitätssicherung oder Fragebogen ändern.', 'The results are recomputed automatically as soon as new participations come into the data pool or the data pool, quality assurance or questionnaire change.') }}">{% if from_store %}{{ de_en("Datengrundlage unverändert, berechnet am", "Data unchanged, computed on") }} {{ computed_at|localdt }}{% else %}{{ de_en("eben neu berechnet", "just computed") }}{% endif %}</span>{% endif %}</p>{% endif %}
+    {%- if stored %} <button type="button" class="button button-secondary button-small res-pool-open" data-dialog-open="pool-dialog" aria-haspopup="dialog">{{ de_en("Datenpool …", "Data pool …") }}</button>{% endif %}</div>
   {% set short_rest = outside and unfinished is defined and unfinished %}
   {% if not outside or short_rest or group_choices %}
   <div class="basis-zones">
@@ -71,8 +78,8 @@
         {% elif run %}<input type="hidden" name="durchgang" value="{{ run }}">{% endif %}
         {% if (r.marked or not f.drop) and not run %}
         {# the results with the participations quality assurance marks: to compare (concept ki-agenten-konzept.md, E9) #}
-        <label class="check"><input type="checkbox" name="markierte" value="1" {% if not f.drop %}checked{% endif %} data-submit-on-change> {{ de_en("Markierte einbeziehen", "Include marked ones") }}
-          <span class="hint">{{ de_en("zum Vergleich: Ändern sich die Ergebnisse deutlich, tragen Verdachtsfälle sie mit", "to compare: if the results change markedly, suspect cases carry them") }} (<a href="{{ url_for('surveys.quality', survey_id=survey.id) }}#agents">{{ de_en("Schutz vor Bots und KI-Agenten", "Protection against bots and AI agents") }}</a>)</span></label>
+        <span class="res-view-mark"><label class="check"><input type="checkbox" name="markierte" value="1" {% if not f.drop %}checked{% endif %} data-submit-on-change> {{ de_en("Markierte einbeziehen", "Include marked ones") }}</label>
+          <details class="hint-more xp-info"><summary><span class="visually-hidden">{{ de_en("Wozu?", "What for?") }}</span></summary><p>{{ de_en("Zum Vergleich: Ändern sich die Ergebnisse deutlich, tragen Verdachtsfälle sie mit", "To compare: if the results change markedly, suspect cases carry them") }} (<a href="{{ url_for('surveys.quality', survey_id=survey.id) }}#agents">{{ de_en("Schutz vor Bots und KI-Agenten", "Protection against bots and AI agents") }}</a>).</p></details></span>
         {% endif %}
         {% if weighting_on and not run %}
         {# weighted results (app/weights.py): offered once a weighting is set on the page "Quoten" #}

@@ -96,7 +96,7 @@ def test_quality_page_shows_times_and_slider(app, client, survey):
     assert "data-speed=" not in html and 'type="radio" name="drop"' not in html
     assert 'type="checkbox" name="source"' in html.split('class="panel basis')[1].split("</section>")[0]   # only in the basis box
     # one panel "Grundlage und Ansicht" (UI/UX audit 2026-10-07, S6): no link from one panel to the other any more
-    assert "Datenpool: Echte Teilnahmen" in html and "Grundlage ändern" not in html and 'class="panel basis res-basis"' in html
+    assert "(echte, " in html and "Grundlage ändern" not in html and 'class="panel basis res-basis"' in html
 
 
 def test_saved_pool_holds_for_results_and_starts_the_export(app, client, survey):
@@ -119,7 +119,7 @@ def test_saved_pool_holds_for_results_and_starts_the_export(app, client, survey)
         assert db.session.get(Survey, 1).data_pool == {"sources": ["real", "dummy"], "all": True}   # no speeder choice here
     html = client.get("/surveys/1/results").data.decode()         # 5 + 1 unfinished + 2 dummy - 1 speeder
     assert "Grundlage: <strong>7</strong>" in html and "ausgeschlossen" in html
-    assert "Datenpool: Echte Teilnahmen, Dummy-Daten, auch abgebrochene" in html
+    assert "(echte und Dummy-Daten, auch abgebrochene)" in html
     line = client.get("/surveys/1/quality").data.decode().split('id="pool"')[1].split("</p>")[0]
     assert "Echte Teilnahmen" in line and "Dummy-Daten" in line and "auch abgebrochene" in line   # one line (E6)
     assert "Testdurchläufe" not in line

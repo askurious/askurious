@@ -119,7 +119,8 @@ def test_results_page_keeps_the_pool_in_a_dialog_and_its_order(app, client, surv
     prepared(app, client)
     html = client.get("/surveys/1/results").data.decode()
     line = html[html.index('id="basis-line"'):]
-    assert 'data-dialog-open="pool-dialog"' in line[:line.index("</p>")] and "Datenpool …" in line[:line.index("</p>")]
+    line = line[:line.index("</button></div>")]   # the line ends with the button of the data pool (W12, 2026-12-17)
+    assert 'data-dialog-open="pool-dialog"' in line and "Datenpool …" in line
     dialog = html[html.index('<dialog class="person-dialog xp-dialog" id="pool-dialog"'):]
     dialog = dialog[:dialog.index("</dialog>")]
     assert 'id="pool-form"' in dialog and "Gespeichert für die Befragung" in dialog and 'name="source"' in dialog
