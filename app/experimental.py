@@ -53,7 +53,7 @@ FEATURES = [  # (key, label, text): in this order on Administration > Experiment
     ("webservice", "Web Service im Ablauf: Der Server ruft eine Schnittstelle auf",
      "Ein Element im Ablauf, an dem der Server eine Adresse aufruft (z. B. eine Wetter- oder Geodaten-Schnittstelle), "
      "mit Platzhaltern für frühere Antworten; Felder der Antwort werden als Werte gespeichert, stehen in späteren Texten "
-     "({{ws1_temp}}) und im Export. Nur https, nur öffentliche Server, höchstens 5 Sekunden. Erscheint im Reiter "
+     "({{ws1_temp}}) und im Export. Nur https, nur öffentliche Server, Wartezeit einstellbar von 1 bis 45 Sekunden (Standard 5). Erscheint im Reiter "
      "„Ablauf“ unter „Hinzufügen“."),
     ("aca", "Adaptive Conjoint (ACA)",
      "Ein Element „Adaptive Conjoint (ACA)“ unter „Wahlexperimente“: Teilnehmende bewerten die Stufen und die Wichtigkeit "
@@ -86,7 +86,7 @@ FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks the
     "webservice": ("Web Service in the flow: the server calls an API",
                    "An element of the flow where the server calls an address (e.g. a weather or geodata API), with "
                    "placeholders for earlier answers; fields of the answer are stored as values, appear in later texts "
-                   "({{ws1_temp}}) and in the export. https only, public servers only, at most 5 seconds. Appears in the "
+                   "({{ws1_temp}}) and in the export. https only, public servers only, waiting time adjustable from 1 to 45 seconds (5 by default). Appears in the "
                    "tab “Flow” under “Add”."),
     "aca": ("Adaptive conjoint (ACA)",
             "An element “Adaptive conjoint (ACA)” under “Choice experiments”: participants rate the levels and the "

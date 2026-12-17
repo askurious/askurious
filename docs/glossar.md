@@ -95,6 +95,7 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Unterfrage** | eine Leitfrage, eingerückt unter die Leitfrage darüber: eine Nachfrage, die nur manchmal passt; „Wann stellen?“ sagt, wann (z. B. „falls zutreffend“) | Unterpunkt |
 | **Nachfrage** (im Leitfaden) | eine konkrete Frage, mit → eingerückt unter die konkrete Frage darüber; passt nur, wenn diese zutrifft („trifft zu / trifft nicht zu“ in der Interviewansicht). Der Antwortmodus, der eine leere Frage einmal markiert, heißt dagegen „Erinnern“ | Unterfrage (für eine eingerückte konkrete Frage) |
 | **nur wenn …**, **Fallmerkmal** | die Bedingung einer konkreten Frage oder Unterfrage im Leitfaden: ein Aspekt der Leitfrage (kam von selbst oder nicht) oder eine Antwort im Kurzfragebogen, das Fallmerkmal; eine Frage, deren Bedingung nicht zutrifft, wird in der Interviewansicht blass, nie ausgeblendet | |
+| **Fallvariable** | eine Angabe je Interview oder Text, die die Forschenden selbst benennen und eintragen (etwa Altersgruppe oder Standort), im Leitfaden und bei „Vorhandene Texte auswerten“; im .qdpx eine Variable. Anders als ein Fallmerkmal kommt sie nicht aus dem Kurzfragebogen | Dokumentvariable |
 | **Interviewansicht** | der Leitfaden für Tablet oder Laptop im Gespräch; für ein gespeichertes Interview speichert sie mit; ohne Interview ist sie eine „Probe ohne Speichern“ | Leseansicht |
 | **Kurzfragebogen**, **Postskript** | die standardisierten Teile vor oder nach dem Gespräch | Protokoll (für das Postskript) |
 | **Interviewende** | wer das Gespräch führt | Interviewer |
@@ -178,7 +179,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | Befragung | survey | study |
 | Fragebogen, Tagebuchstudie, Interviewleitfaden, Live-Abstimmung | questionnaire, diary survey, interview guide, live poll | diary study (für Forschende) |
 | Interviewende, Interviewlink | interviewer, interviewer link | |
-| Leitfrage, Unterfrage, Nachfrage (im Leitfaden), Fallmerkmal, trifft zu | guide question, sub-question, follow-up, case feature, applies | |
+| Leitfrage, Unterfrage, Nachfrage (im Leitfaden), Fallmerkmal, Fallvariable, trifft zu | guide question, sub-question, follow-up, case feature, case variable, applies | |
 | Eingangsbefragung, Kurzbefragung, Abschlussbefragung (Teile einer Tagebuchstudie) | entry survey, short survey, exit survey | entry part, module, exit part |
 | Element, Elementtyp | element, element type | question type, item type |
 | Option, Aussage | option, statement | |

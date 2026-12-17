@@ -95,12 +95,16 @@ def groups() -> list[Group]:
                    "Postal code and German federal state, with maps in the results"), None),
             (de_en("Persönlicher Code zum Verbinden von Wellen", "Personal code to link waves"), None),
             (de_en("Rechenwert aus früheren Antworten", "Computed value from earlier answers"), None),
+            (de_en("Heikle Fragen: Kreuzmodell und Listen-Experiment, mit geschätztem Anteil",
+                   "Sensitive questions: crosswise model and list experiment, with an estimated share"), None),
         ]),
         ("skalen", de_en("Elementtypen: Skalen", "Element types: scales"), [
             (de_en("Likert-Skala und Matrix, semantisches Differential, Side-by-Side-Matrix",
                    "Likert scale and matrix, semantic differential, side-by-side matrix"), None),
             (de_en("Bewertung und Schieberegler", "Rating and slider"), None),
-            (de_en("Preisbereitschaft nach Van Westendorp", "Van Westendorp price sensitivity"), None),
+            (de_en("Preisbereitschaft nach Van Westendorp, Kaufbereitschaft nach Gabor-Granger, Marke und Preis im Wechsel",
+                   "Van Westendorp price sensitivity, Gabor-Granger purchase intent, brand-price trade-off"), None),
+            (de_en("Kano-Modell für Produktmerkmale", "Kano model for product features"), None),
         ]),
         ("wahl", de_en("Elementtypen: Wahlexperimente", "Element types: choice experiments"), [
             (de_en("Conjoint (CBC) und Adaptive Choice-Based Conjoint (ACBC), auch mit Bildern",
@@ -233,6 +237,9 @@ def groups() -> list[Group]:
                    "Hypotheses of the research plan tested, with an APA-style sentence and a sensitivity analysis"), None),
             (de_en("Gruppenvergleiche mit Tests und Effektgrößen", "Group comparisons with tests and effect sizes"),
              None),
+            (de_en("Penalty-Reward-Kontrastanalyse: welche Merkmale Zufriedenheit tragen und welche nur Ärger vermeiden",
+                   "Penalty-reward contrast analysis: which features drive satisfaction and which only prevent annoyance"),
+             None),
             (de_en("Wahlmodelle: Zählwerte, Logit, Hierarchical Bayes, Zahlungsbereitschaft, Latent-Class-Segmente und "
                    "Marktsimulator",
                    "Choice models: counts, logit, hierarchical Bayes, willingness to pay, latent class segments and a "
@@ -253,8 +260,8 @@ def groups() -> list[Group]:
                    "figures only"), None),
         ]),
         ("export", de_en("Export und offene Daten", "Export and open data"), [
-            (de_en("CSV, SPSS und JASP (.sav), jamovi (.omv), R (.rds), Langformate, mit Codebuch",
-                   "CSV, SPSS and JASP (.sav), jamovi (.omv), R (.rds), long formats, with codebook"),
+            (de_en("CSV, SPSS und JASP (.sav), jamovi (.omv), R (.rds), Stata (.dta), Langformate, mit Codebuch",
+                   "CSV, SPSS and JASP (.sav), jamovi (.omv), R (.rds), Stata (.dta), long formats, with codebook"),
              None),
             (de_en("Fragebogen für Papier als Word, Literatur als .bib und .ris",
                    "Questionnaire for paper as Word, references as .bib and .ris"), None),
@@ -310,6 +317,10 @@ def groups() -> list[Group]:
                    "voice with speaker I or B"), None),
             (de_en("Ton der Videokonferenz im Browser mit aufnehmen (Chrome, Edge)",
                    "Record the sound of the video conference in the browser (Chrome, Edge)"), None),
+            (de_en("Vorhandene Texte auswerten: Transkripte oder andere Texte (auch PDF) hochladen und kodieren, ohne "
+                   "Leitfaden, mit Fallvariablen je Text",
+                   "Analyse existing texts: upload transcripts or other texts (also PDF) and code them, without a guide, "
+                   "with case variables per text"), None),
             (de_en("Transkription auf dem eigenen Transkriptionsserver, nie bei Dritten",
                    "Transcription on the institution's own transcription server, never with third parties"), None),
             (de_en("Suche in den Transkripten (Keyword in Context) und Fallzusammenfassungen (Kuckartz & Rädiker, 2022)",

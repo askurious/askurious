@@ -100,7 +100,8 @@
 {% macro rank_chart(rows) %}
   {% set k = rows|length %}{% set W, L, R = 640, 230, 110 %}{% set step = 26 %}
   {% set x0, x1 = L + 10, W - R - 10 %}
-  {% macro px(v) %}{{ (x0 + (v - 1) / ([k - 1, 1]|max) * (x1 - x0))|round(1) }}{% endmacro %}
+  {% macro px(v) %}{{ (x0 + (v - 1) / ([k - 1, 1]|max) * (x1 - x0))|round(1) }}  {{ term_line("mean_rank") }}
+{% endmacro %}
   <svg class="res-ranks" viewBox="0 0 {{ W }} {{ k * step + 34 }}" role="img" aria-label="{{ de_en('Mittlerer Rang je Option, 1 = oben', 'Mean rank per option, 1 = top') }}: {% for r in rows %}{{ r.label }} {{ num(r.mean) }}{{ ', ' if not loop.last }}{% endfor %}">
     {% for v in range(1, k + 1) %}<line class="res-hist-grid" x1="{{ px(v) }}" x2="{{ px(v) }}" y1="4" y2="{{ k * step + 6 }}"/>
     <text class="res-hist-tick" x="{{ px(v) }}" y="{{ k * step + 20 }}" text-anchor="middle">{{ v }}</text>{% endfor %}
@@ -119,7 +120,7 @@
 {# the paired comparisons of a ranking: per row option the share that put it before the column option; only the order
    counts, no distances between places (Ralf 2026-12-15) #}
 {% macro rank_pairs(p) %}
-  <details class="res-dist"><summary>{{ de_en("Paarvergleiche", "Paired comparisons") }}</summary>
+  <details class="res-dist"><summary>{{ de_en("Paarvergleiche", "Paired comparisons") }}</summary>{{ term_line("rank_pairs") }}
     <table class="res-table">
       <thead><tr><th scope="col">{{ de_en("Zeile vor Spalte", "Row before column") }}</th>{% for l in p.labels %}<th scope="col" title="{{ l }}">{{ loop.index }}.</th>{% endfor %}</tr></thead>
       <tbody>{% for row in p.rows %}{% set a = p.labels[loop.index0] %}<tr><th scope="row">{{ loop.index }}. {{ a|truncate(32, true, "…") }}</th>
