@@ -202,7 +202,7 @@
 {% endif %}
 <script type="application/json" data-plan-roles>{{ study_plan.roles_all()|tojson }}</script>
 <script type="application/json" data-plan-dirs>{{ study_plan.directions_all()|tojson }}</script>
-<fieldset class="plan-hyps" data-rows>
+<fieldset class="plan-hyps" data-rows data-row-max="{{ study_plan.MAX_HYPOTHESES }}" data-row-full="{{ de_en('Höchstens {m} Hypothesen je Studienplan.', 'At most {m} hypotheses per research plan.', m=study_plan.MAX_HYPOTHESES) }}">
   <legend>{{ de_en("Hypothesen", "Hypotheses") }} <span class="hint">{{ de_en("die beiden Variablen aus dem Fragebogen; das Verfahren wird aus Art und Messniveau vorgeschlagen", "the two variables from the questionnaire; the method is suggested from the type and level of measurement") }}</span></legend>
   {% if sem_on and plan_page is defined and plan_page and not plan_later %}
   {# the drawing of the model (modell-zeichnen-konzept.md): a second view of the rows

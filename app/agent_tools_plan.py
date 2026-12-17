@@ -502,7 +502,7 @@ def _numbered(plan, hid):
 @tool("add_hypothesis", "Add a hypothesis to the research plan of a draft: text, kind, direction, the variable names "
       "of its roles (iv, dv, and mv or wv; from computed.measures of get_study_plan), groups, analysis (empty: the "
       "suggested one), expected effect with its basis and the power aimed at. position: its place (1 = first; default "
-      "the end). At most 20 hypotheses. Returns its id. Drafts only; undo takes it back.",
+      "the end). At most " f"{study_plan.MAX_HYPOTHESES}" " hypotheses. Returns its id. Drafts only; undo takes it back.",
       {"survey_id": SURVEY_ID, **HYPOTHESIS_SCHEMA, "position": {"type": "integer", "minimum": 1}},
       ["survey_id", "text"], role="editor", read_only=False, title=("Hypothese anlegen", "Add hypothesis"),
       rest=("POST", "/surveys/<sid:survey_id>/plan/hypotheses"))

@@ -159,7 +159,7 @@ def test_the_page_shows_the_drawing_to_everyone(app, client, survey):
     assert "data-plan-model" in page and "model.js" in page and 'name="plan_layout"' in page
     assert "Einfluss (gerichteter Pfad im Modell)" in page and "Bedienung mit der Tastatur" in page
     data = json.loads(page.split('data-model-data>', 1)[1].split("</script>", 1)[0])
-    assert {v["code"] for v in data["vars"]} >= {"tb", "einst", "absicht"} and data["editable"] and data["max"] == 20
+    assert {v["code"] for v in data["vars"]} >= {"tb", "einst", "absicht"} and data["editable"] and data["max"] == study_plan.MAX_HYPOTHESES
     tb = next(v for v in data["vars"] if v["code"] == "tb")
     assert tb["shape"] == "latent" and tb["sem"] and tb["info"] == "4 Aussagen" and len(tb["statements"]) == 4
     assert [k for k, _ in data["dirs"]["effect"]] == ["", "pos", "neg"]

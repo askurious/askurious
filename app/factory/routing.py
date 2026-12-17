@@ -29,6 +29,9 @@ def _feedback_capture():
 
 MCP_PATH = "/mcp"  # the agent interface (app/mcp.py): a token as well, never a cookie
 API_PATH = "/api/v1/"  # the public interface for programs (app/api/) and the token downloads before it
+# fields of a form of the research plan (page and wizard step): about 15 per hypothesis, study_plan.MAX_HYPOTHESES = 100
+# of them and the settings of the model, against Flask's 1000 (Ralf 2026-12-17)
+PLAN_FORM_PARTS = 20_000
 
 
 def install(app):
@@ -139,6 +142,14 @@ def install(app):
             request.max_content_length = paper.UPLOAD_BYTES
         elif request.endpoint == "compute.result":  # a signed estimate from the Rechenknecht (app/compute.py)
             request.max_content_length = 64 * 1024 * 1024
+
+    app.before_request(_plan_forms)  # also before the CSRF check
+
+
+def _plan_forms():
+    """The forms of the research plan (page and wizard step) take PLAN_FORM_PARTS fields, not Flask's 1000."""
+    if request.endpoint in ("study_plan.update", "wizard.step"):
+        request.max_form_parts = PLAN_FORM_PARTS
 
 
 def _warn_unannounced_proxy(app):
