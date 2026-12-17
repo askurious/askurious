@@ -328,6 +328,7 @@ Deutsch gibt es in zwei Fassungen, „Sie“ und „du“, die Teilnehmende übe
 Die Vorschau zeigt die Befragung genau so, wie Teilnehmende sie sehen werden, mit einer Leiste oben (von vorn, zwischen Seiten springen, Desktop- oder Handybreite, Pflichtprüfung an oder aus) und einem Kommentarfeld rechts.
 Kommentare können sich auf die ganze Seite oder eine Frage beziehen und ein Bildschirmfoto enthalten.
 Der Knopf „Kommentar“ nennt auch Screenreadern, wie viele Kommentare die Seite schon hat.
+Auf der Endseite eines Testdurchlaufs steht ein Feld „Kommentar zum ganzen Fragebogen“ für den Gesamteindruck nach dem Absenden; solche Kommentare stehen in der Liste unter „Ganzer Fragebogen“.
 Ein **Pretest-Link** lässt Kolleginnen, Kollegen oder Pretest-Personen dasselbe ohne Konto tun; ihre Durchgänge zählen als Testdurchläufe.
 
 ![Eine Wahlaufgabe (Conjoint) in der Vorschau](img/preview-conjoint.jpg)

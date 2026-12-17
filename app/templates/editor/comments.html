@@ -24,8 +24,10 @@
       <div class="comment-body">
       <div class="comment-head">
         {% if c.item_id %}<a href="{{ url_for('editor.edit_item', survey_id=survey.id, item_id=c.item_id, lang=lang) }}">{{ c.target }}</a>
-        {% else %}<a href="{{ url_for('editor.index', survey_id=survey.id, lang=lang) }}#block-{{ c.block_id }}">{{ c.target }}</a>{% endif %}
-        <span class="hint">{{ de_en("Seite {page} · Fassung {rev}", "Page {page} · revision {rev}", page=c.page or "?", rev=c.qversion) }}</span>
+        {% elif c.block_id %}<a href="{{ url_for('editor.index', survey_id=survey.id, lang=lang) }}#block-{{ c.block_id }}">{{ c.target }}</a>
+        {# written on the end page of a test run, on the whole questionnaire (comments.is_whole) #}
+        {% else %}<a href="{{ url_for('flow_page.index', survey_id=survey.id) }}">{{ c.target }}</a>{% endif %}
+        <span class="hint">{% if c.block_id %}{{ de_en("Seite {page} · Fassung {rev}", "Page {page} · revision {rev}", page=c.page or "?", rev=c.qversion) }}{% else %}{{ de_en("Endseite · Fassung {rev}", "End page · revision {rev}", rev=c.qversion) }}{% endif %}</span>
         <span class="badge comment-status">{{ labels[c.status] }}</span>
       </div>
       <p class="comment-text">{{ c.text }}</p>

@@ -328,6 +328,7 @@ German has two versions, "Sie" and "du", which participants get through the link
 The preview runs the survey exactly as participants will see it, with a bar on top (start over, jump between pages, desktop or mobile width, check required answers on or off) and a comment panel on the right.
 Comments can refer to the whole page or one question and can carry a screenshot.
 The “Comment” button also tells screen readers how many comments the page already has.
+The end page of a test run has a field “Comment on the whole questionnaire” for the overall impression after submitting; such comments appear in the list under “Ganzer Fragebogen” (whole questionnaire).
 A **pretest link** lets colleagues or pretest participants do the same without an account; their runs count as test runs.
 
 ![A choice task (conjoint) in the preview](img/preview-conjoint.jpg)

@@ -2,6 +2,7 @@
 from flask import session
 
 from app import comments, webhooks
+from app.diary import base as diary
 from app.extensions import db
 from app.ids import db_id
 from app.models import Block, Item, PreviewComment
@@ -16,11 +17,14 @@ def add(survey, form, author, via, page=None, author_id=None, files=None):
     text = (form.get("text") or "").strip()[:comments.MAX_TEXT]
     if not text:
         return None, "Bitte einen Kommentar eingeben."
-    block = db.session.get(Block, form.get("block_id", type=db_id) or 0)
-    if block is None or block.survey_id != survey.id:
-        return None, "Unbekannter Block."
-    item = None
-    if form.get("item_id"):
+    block, item = None, None
+    if form.get("whole") == "1":  # the box on the end page: the whole questionnaire, no block (comments.is_whole)
+        target = comments.whole_label(_part_label(survey, form.get("part")))
+    else:
+        block = db.session.get(Block, form.get("block_id", type=db_id) or 0)
+        if block is None or block.survey_id != survey.id:
+            return None, "Unbekannter Block."
+    if block is not None and form.get("item_id"):
         item = db.session.get(Item, form.get("item_id", type=db_id) or 0)
         if item is None or item.block_id != block.id:
             return None, "Unbekanntes Element."
@@ -41,8 +45,10 @@ def add(survey, form, author, via, page=None, author_id=None, files=None):
             raise
         except ValueError as e:
             return None, str(e)
-    comment = PreviewComment(survey_id=survey.id, block_id=block.id, item_id=item.id if item else None,
-                             target=comments.target_label(block, item), page=page, qversion=survey.qversion or 1,
+    if block is not None:
+        target = comments.target_label(block, item)
+    comment = PreviewComment(survey_id=survey.id, block_id=block.id if block else None, item_id=item.id if item else None,
+                             target=target, page=None if block is None else page, qversion=survey.qversion or 1,
                              text=text, author=(author or "").strip()[:120], author_id=author_id, via=via,
                              shot=shot, shot_w=width, shot_h=height, env=comment_shots.env(form))
     db.session.add(comment)
@@ -50,6 +56,13 @@ def add(survey, form, author, via, page=None, author_id=None, files=None):
     webhooks.fire(survey, "comment.new")  # programs that asked for it are told, without the comment (app/webhooks.py)
     session[comments._key(survey)] = mine(survey) + [comment.id]
     return comment, None
+
+
+def _part_label(survey, part):
+    """The name of a part of a diary study the end page belonged to, "" outside one or for an unknown part."""
+    if not part or not diary.is_diary(survey) or part not in diary.part_keys(survey):
+        return ""
+    return diary.part_label(part, survey)
 
 
 def mine(survey):

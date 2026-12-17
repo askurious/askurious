@@ -3,7 +3,7 @@ pages and the comments' screenshots. What a preview is made of: app/editor/previ
 from flask import abort, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user
 
-from app import access, item_condition, item_jump
+from app import access, comments, item_condition, item_jump
 from app.editor import preview
 from app.editor.base import _lang
 from app.extensions import db
@@ -153,7 +153,7 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
                 return redirect(url(lang=lang, part=plan[0], study=0, **({"frame": 1} if request.args.get("frame") == "1" else {})))
     restart = request.args.get("restart") == "1" or "qfull" in request.args or "geo" in request.args or "part" in request.args
     if restart:
-        from app import comments, comments_web
+        from app import comments_web
 
         comments_web.forget_run(survey)  # a new test run: earlier comments can no longer be deleted here
     response = _preview_response(survey, restart=restart, on_phone=on_phone)
@@ -215,7 +215,7 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
         position = response.position if response.position in pages else pages[0]
         block, page_items = runtime.page_at(survey, response, position)
         phone_link = preview.share_url(survey)
-        from app import comments, comments_web
+        from app import comments_web
 
         common.update(page_items=page_items, page_comments=comments.for_page(survey, block, page_items))
         return render_template(
@@ -279,8 +279,9 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
                                erase_until=None if example_code else date_text(
                                    local_today() + current_app.config["PERMANENT_SESSION_LIFETIME"], lang),
                                boards=boards.end_links(survey, lang) if response.status == Response.COMPLETED else [],
-                               **common)
-    from app import comments, comments_web
+                               page_comments=comments.for_end(survey) if comment_url else [],
+                               end_part=(response.occasion or {}).get("part", ""), **common)
+    from app import comments_web
 
     page_comments = comments.for_page(survey, result.context["block"], result.context["page_items"])
     # the page of the participation itself (participant/page.html): the preview adds only its bar and the comments (S9)
