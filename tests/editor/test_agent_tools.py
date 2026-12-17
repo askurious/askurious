@@ -50,10 +50,16 @@ def test_registry_describes_each_tool_once(app):
     # (get_results, MCP concept E5: summarised, small numbers as "< 5"; the data set only masked, with texts:ai)
     # the consent only through update_consent, of a draft and checked by a person before the start (concept
     # "Einwilligung über MCP", Ralf 2026-12-14); start_power_simulation starts the power simulation of the study plan,
-    # not the fieldwork (concept "Studienplan über API und MCP", E9, Ralf 2026-12-15)
+    # not the fieldwork (concept "Studienplan über API und MCP", E9, Ralf 2026-12-15); the own links of a survey only
+    # with their scope of their own and the role admin, as on "Datenerhebung" (concept "Teilnahmelinks und Gruppen über
+    # MCP", Ralf 2026-12-17); the general link and removing a link stay with people
     for t in agent_tools.TOOLS.values():
+        if "link" in t.name and t.name != "get_participation_link":   # the general link: read only, surveys:read
+            assert t.scope == "links:write" and t.role == "admin", t.name
+            assert "remove" not in t.name and "general" not in t.name, t.name
         if not t.read_only and t.name != "start_power_simulation":
-            assert not any(word in t.name for word in ("start", "stop", "data", "link", "member", "result")), t.name
+            words = ("start", "stop", "data", "member", "result") + (() if t.scope == "links:write" else ("link",))
+            assert not any(word in t.name for word in words), t.name
             assert "consent" not in t.name or t.name == "update_consent", t.name
         if "data" in t.name or "result" in t.name:
             assert t.scope == "data:read", t.name

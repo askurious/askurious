@@ -281,7 +281,8 @@ EDIT_ENDPOINTS = {"surveys.start", "surveys.plan_start", "surveys.cancel_start",
                   "study_plan.sem_power", "study_plan.panel_power",
                   "surveys.results_bins", "surveys.results_sem_bootstrap", "surveys.results_lc", "surveys.results_panel"}
 VIEW_POST_ENDPOINTS = {"editor.preview_survey", "editor.preview_comment", "editor.preview_comment_delete"}          # answering the preview changes nothing
-ADMIN_GET_ENDPOINTS = {"surveys.export_contacts"}        # personal contact data
+# personal contact data; the own links with the names of their people (the tool needs the role admin itself)
+ADMIN_GET_ENDPOINTS = {"surveys.export_contacts", "api.list_participant_links"}
 DATA_GET_ENDPOINTS = {"surveys.export_voice", "surveys.export_participant_files", "surveys.participant_files",
                       "surveys.participant_file", "surveys.export_conjoint", "surveys.export_spss", "surveys.export_sav", "surveys.export_omv", "surveys.export_rds",
                       "surveys.export_dta",
