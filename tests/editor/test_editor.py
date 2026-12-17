@@ -637,7 +637,7 @@ def test_answer_mode_badge_on_every_question(app, client, survey):
     client.post("/surveys/1/editor/items/3", data={"code": "b", "answer_mode": "nudge"})
     page = client.get("/surveys/1/editor/").data.decode()
     assert 'mode-required" title="Ohne Antwort geht es nicht weiter">Pflicht' in page
-    assert 'mode-nudge' in page and ">Nachfragen<" in page
+    assert 'mode-nudge' in page and ">Erinnern<" in page
     assert page.count("mode-badge") == 2                           # a and b; info has no answer, consent its own block
     client.post("/surveys/1/editor/items/2", data={"code": "a", "answer_mode": "optional"})
     assert ">Freiwillig<" in client.get("/surveys/1/editor/").data.decode()

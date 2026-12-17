@@ -132,7 +132,7 @@ def missing_required(survey, row, part=None, mode="required"):
     """{item id: message} of the required questions of the Kurzfragebogen (or Postskript, part) still without an
     answer, as the participant runtime checks them: a question hidden by its condition does not count. A save keeps
     what is given (it saves while typing); "Weiter" and "Interview beenden" hold here (pretest 2026-10-22).
-    mode="nudge": the questions set to "Nachfragen", marked once on "Weiter", a second click goes on."""
+    mode="nudge": the questions set to "Erinnern", marked once on "Weiter", a second click goes on."""
     from app.runtime import load_answers, present
 
     answers = load_answers(row)

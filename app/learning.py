@@ -240,8 +240,8 @@ def method_checks(survey, tests, open_comments):
     required = sum(i.required for i in asked)
     if len(asked) >= 4 and required * 2 > len(asked):
         checks.append((False, de_en("Höchstens die Hälfte der Fragen als Pflicht", "At most half of the questions required"),
-                       de_en("{r} von {n} Fragen sind Pflicht; „Nachfragen“ markiert die Frage einmal und lässt dann weiter",
-                             "{r} of {n} questions are required; “Request” marks the question once and then lets people go on",
+                       de_en("{r} von {n} Fragen sind Pflicht; „Erinnern“ markiert die Frage einmal und lässt dann weiter",
+                             "{r} of {n} questions are required; “Remind” marks the question once and then lets people go on",
                              r=required, n=len(asked)), None, "answer_mode"))
     # side-by-side matrices with more than three columns (concept side-by-side, E14): the more questions in one grid,
     # the more is skipped or clicked through

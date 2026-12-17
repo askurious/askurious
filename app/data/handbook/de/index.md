@@ -111,7 +111,7 @@ Hier stehen die, denen Sozialwissenschaftlerinnen, Sozialwissenschaftler und Stu
 | Seite | page | entsteht in einem Block durch Seitenumbrüche |
 | Konstrukt | construct | eine validierte Skala oder Standardfrage aus dem gemeinsamen Bestand, z. B. das Big Five Inventory (BFI-10) |
 | Subskala | subscale | eine Dimension einer mehrdimensionalen Skala, mit eigenem Skalenwert |
-| Antwortmodus | answer mode | freiwillig, Nachfragen oder Pflicht, je Frage |
+| Antwortmodus | answer mode | freiwillig, Erinnern oder Pflicht, je Frage |
 
 ### Die Studie planen
 

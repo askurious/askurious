@@ -627,7 +627,7 @@
   root.querySelectorAll("[data-iv-form]").forEach(function (form) {
     // one request at a time: a change while one is under way is sent once it answers, with the form as it is then,
     // so an older answer never comes last and wins (code review 2026-10-15, I2)
-    // nudges: questions set to "Nachfragen", marked once on "Weiter"; a second "Weiter" goes on without them
+    // nudges: questions set to "Erinnern", marked once on "Weiter"; a second "Weiter" goes on without them
     var timer = null, running = null, again = false, missing = {}, nudges = {}, checked = false, nudged = false, invalid = {};
     function marks() { return Object.assign({}, nudged ? nudges : {}, checked ? missing : {}, invalid); }
     function showErrors(errors) {

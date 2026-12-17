@@ -216,7 +216,7 @@ Gelöschte Fragen liegen sieben Tage im Papierkorb unter den Blöcken. Wurde ein
 
 | Einstellung | Abwägung |
 |---|---|
-| Antwortmodus: freiwillig, Nachfragen, Pflicht | Pflichtfragen verhindern Lücken, verleiten aber zu Zufallsantworten oder zum Abbruch; „Nachfragen“ markiert die Frage einmal und lässt dann weiter, meist der beste Mittelweg. Pflicht vor allem für Fragen, ohne die sich der Rest nicht auswerten lässt (Döring, 2023). |
+| Antwortmodus: freiwillig, Erinnern, Pflicht | Pflichtfragen verhindern Lücken, verleiten aber zu Zufallsantworten oder zum Abbruch; „Erinnern“ markiert die Frage einmal und lässt dann weiter, meist der beste Mittelweg. Pflicht vor allem für Fragen, ohne die sich der Rest nicht auswerten lässt (Döring, 2023). |
 | Zahl der Skalenpunkte | Fünf bis sieben beschriftete Punkte messen am zuverlässigsten; mehr bringen kaum Genauigkeit, weniger verlieren Information (Krosnick & Presser, 2010; Revilla et al., 2014). |
 | „Weiß nicht“ als fehlend zählen | Verhindert geratene Antworten, wird aber auch aus Bequemlichkeit gewählt; nur anbieten, wo Nichtwissen wirklich vorkommt. |
 | Zufällige Reihenfolge von Optionen oder Aussagen | Verteilt Reihenfolgeeffekte gleichmäßig; nicht für Skalen mit natürlicher Ordnung. Bei Einfach- und Mehrfachauswahl bleiben Optionen mit Textfeld („Sonstiges“), „fehlend“, „schließt andere aus“ oder „Position fest“ an ihrem Platz; die gezeigte Reihenfolge steht im Export in `<Variablenname>_order`. |

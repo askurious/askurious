@@ -51,7 +51,7 @@ ROLES = {"logic": "--accent", "random": "--chart-4", "check": "--caution", "vari
 # the values of app.css at the time of writing: used only if the style sheet cannot be read
 FALLBACK = {"--accent": "#2957a4", "--chart-4": "#8d5273", "--caution": "#a35300", "--muted": "#6b6b66",
             "--ok": "#1f6b2a", "--fg": "#1c1c1a", "--border-strong": "#cfcdc5"}
-MODES = {"required": ("Pflicht", "Required"), "nudge": ("Hinweis, wenn leer", "Prompt if empty"),
+MODES = {"required": ("Pflicht", "Required"), "nudge": ("Erinnern, wenn leer", "Remind if empty"),
          "optional": ("Freiwillig", "Optional")}
 # app/items/text.py names the checks in German only
 CHECKS = {"integer": ("Ganze Zahl", "Whole number"), "decimal": ("Dezimalzahl", "Decimal number"),

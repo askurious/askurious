@@ -2039,7 +2039,7 @@ def _book_column_notes(book, item, col, typ):
     if typ == "Text":
         notes.append(OMV_TEXT_NOTE_EN if en else OMV_TEXT_NOTE)
         notes.append(CSV_GUARD_NOTE_EN if en else CSV_GUARD_NOTE)
-    mode = {"required": ("Pflicht", "required"), "nudge": ("Nachfragen", "request"),
+    mode = {"required": ("Pflicht", "required"), "nudge": ("erinnern", "remind"),
             "optional": ("freiwillig", "optional")}[item.answer_mode]
     mode = t(*mode)
     # a map: the follow-up questions name their own mode, the question's own is about setting markers

@@ -19,7 +19,7 @@ def test_every_text_has_sources_and_is_short():
 def test_reasons_and_terms_follow_the_switch(app, client, survey):
     add(client, "likert")                                                       # 2
     page = client.get("/surveys/1/editor/items/2").data.decode()
-    assert "Warum? Freiwillig, Nachfragen oder Pflicht?" in page and "Warum? Wie viele Stufen hat eine Skala?" in page
+    assert "Warum? Freiwillig, Erinnern oder Pflicht?" in page and "Warum? Wie viele Stufen hat eine Skala?" in page
     assert "Revilla, M. A., Saris, W. E., &amp; Krosnick, J. A. (2014)" in page
     r = client.post("/account/learning-aids", data={"shown": "1"}, follow_redirects=True).data.decode()
     assert "Lernhilfen ausgeschaltet." in r
@@ -27,7 +27,7 @@ def test_reasons_and_terms_follow_the_switch(app, client, survey):
         assert db.session.scalar(db.select(User).limit(1)).learning_aids is False
     page = client.get("/surveys/1/editor/items/2").data.decode()
     # the beginners' folds go; a fold that weighs a design choice (the grid) stays for everybody (V28)
-    assert "Wie viele Stufen hat eine Skala?" not in page and "Freiwillig, Nachfragen oder Pflicht?" not in page
+    assert "Wie viele Stufen hat eine Skala?" not in page and "Freiwillig, Erinnern oder Pflicht?" not in page
     assert "Eine Matrix oder einzelne Fragen?" in page
     client.post("/account/learning-aids", data={"shown": "1", "on": "1"})
     assert "learn-why" in client.get("/surveys/1/quality").data.decode()
