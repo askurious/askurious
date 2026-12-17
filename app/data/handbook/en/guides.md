@@ -12,7 +12,7 @@ This guide goes once through a whole survey, from creating it to the export. If 
 
 ![The six study templates](img/new-from-template.jpg)
 
-**2. Plan.** The tab [Research plan](build.md#5-research-plan) holds the research question in one sentence, the goal (describe, test relationships, compare groups, test an effect, measure preferences) and the hypotheses. A hypothesis names two questions of the questionnaire and the expected direction; "auto" picks the fitting test by the level of measurement. From the smallest effect you care about, the power analysis makes a sample target, e.g. "84 usable · 94 completions · at 10 % exclusions". A plan that stands before the data protects against setting up hypotheses only after looking at the results.
+**2. Plan.** The tab [Research plan](build.md#5-research-plan) holds the research question in one sentence, the goal (describe, test relationships, compare groups, test an effect, measure preferences) and the hypotheses. A hypothesis names two questions of the questionnaire and the expected direction; "auto" picks the fitting test by the level of measurement. From the smallest effect you care about, the power analysis makes a sample target, e.g. "84 usable · 94 completions · at 10% exclusions". A plan that stands before the data protects against setting up hypotheses only after looking at the results.
 
 ![Research plan: research question, goals, design and hypotheses with their tests](img/research-plan.jpg)
 

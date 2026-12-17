@@ -109,7 +109,8 @@ REASONS = {
         "„Weiß nicht“ als fehlend?",
         "Eine Ausweichoption verhindert geratene Antworten bei Personen ohne Meinung; als fehlend markiert zählt sie "
         "in Mittelwerten und Anteilen nicht mit. Sie wird aber auch aus Bequemlichkeit gewählt; darum nur dort "
-        "anbieten, wo Nicht-Wissen wirklich vorkommt.",
+        "anbieten, wo Nicht-Wissen wirklich vorkommt. Bei der Mehrfachauswahl schließt sie die anderen Optionen aus, "
+        "und wer sie wählt, zählt in deren Anteilen nicht mit.",
         (KROSNICK_PRESSER,)),
     "randomize": (
         "Reihenfolge zufällig?",
@@ -1231,6 +1232,15 @@ TERMS = {
                    "wahrscheinlich galten. Kleineres BIC ist besser; es belohnt Erklärung und bestraft zusätzliche Pfade.",
                    "BIC-Gewicht 88,0 % für Version 3: Sie ist unter beiden sehr wahrscheinlich die bessere.",
                    (("app.sem.base", "BURNHAM"), ("app.sem.versions", "SHARMA"))),
+    "mean_rank": ("M Rang", "Mittlerer Rang", "Die mittlere Position einer Option in der Reihenfolge, 1 = oben. Ränge "
+                  "sind nur eine Ordnung, keine Abstände; das Intervall kommt darum aus einem Bootstrap über Personen "
+                  "(ab 30), das keine Normalverteilung annimmt und den Bereich der Ränge nie verlässt.",
+                  "Mittlerer Rang 1,8 [1,6; 2,1] bei fünf Optionen: Die Option steht meist auf Platz 1 oder 2.",
+                  (("app.intervals", "EFRON"),)),
+    "rank_pairs": ("A vor B", "Paarvergleiche einer Rangfolge", "Je zwei Optionen der Anteil der Antworten, die die Option der "
+                   "Zeile vor die der Spalte setzen, unter denen, die beide gereiht haben. Nutzt nur die Reihenfolge und "
+                   "zeigt, ob eine Option vor einer bestimmten anderen liegt, auch wenn die mittleren Ränge nah beieinander sind.",
+                   "64 %: Fast zwei Drittel setzen A vor B.", (("app.paired_analysis", "KENDALL"),)),
     "crosswise": ("π̂", "Kreuzmodell", "Eine heikle Aussage wird mit einer harmlosen gepaart, deren Anteil bekannt ist; "
                   "die Person sagt nur „beide oder keine“ oder „genau eine“. Aus dem Anteil λ von „beide oder keine“ "
                   "folgt der geschätzte Anteil der heiklen Aussage π̂ = (λ + p − 1) / (2p − 1).",
@@ -1270,7 +1280,7 @@ SECTIONS = (
     ("PLS", "", ("f2", "vif", "plspredict", "construct_score", "rho_a", "outer_weight")),
     ("Längsschnitt und Gruppenvergleich", "", ("invariance", "latent_mean", "riclpm", "growth")),
     ("Planung und Power", "", ("power", "mde", "p_holm", "mc_power")),
-    ("Offene Antworten und Sortierungen", "", ("kripp", "kappa", "similarity")),
+    ("Offene Antworten und Sortierungen", "", ("kripp", "kappa", "similarity", "mean_rank", "rank_pairs")),
     ("IAT und Belohnungsaufschub", "", ("iat_d", "k_discount")),
     ("Tagebuchstudie", "", ("icc", "compliance", "within_between", "random_slope", "omega_levels")),
     ("Heikle Fragen", "", ("crosswise", "list_experiment")),
@@ -1293,7 +1303,8 @@ REASONS_EN = {
         "“Don’t know” as missing?",
         "An opt-out option prevents guessed answers from people without an opinion; marked as missing it does not "
         "count in means and shares. It is also chosen out of convenience, though; so only offer it where not knowing "
-        "really occurs."),
+        "really occurs. In a multiple choice it excludes the other options, and whoever chooses it does not count in "
+        "their shares."),
     "randomize": (
         "Random order?",
         "If people tend to pick the first options or statements, the answers are biased (order effect); a random "
@@ -1325,7 +1336,7 @@ REASONS_EN = {
     "sample_size": (
         "How many participants do I need?",
         "The number depends on the smallest effect you want to detect and on the certainty you want (power, usually "
-        "80 %). Small effects need many people; if you survey too few, you will often miss a real difference."),
+        "80%). Small effects need many people; if you survey too few, you will often miss a real difference."),
     "conjoint_tasks": (
         "How many tasks and alternatives?",
         "More tasks per person make the estimate more precise until fatigue sets in; 8 to 15 tasks with three or four "
@@ -1734,8 +1745,8 @@ TERMS_EN = {
     "md": ("Md", "Median", "The middle value: half of the answers lie below it, half above. Not sensitive to "
            "outliers.", "Md = 46 years: half are younger than 46."),
     "ci": ("CI", "Confidence interval", "A range from a procedure that, with random samples, includes the true value "
-           "of the population in 95 % of cases. Narrow = precise, wide = uncertain.",
-           "31 % [25 %; 38 %]: values between 25 and 38 % are well compatible with the data."),
+           "of the population in 95% of cases. Narrow = precise, wide = uncertain.",
+           "31% [25%; 38%]: values between 25 and 38% are well compatible with the data."),
     "alpha": ("α", "Cronbach’s alpha", "How well the statements of a scale measure the same thing (reliability). "
               "Values from about 0.70 are often taken as sufficient; alpha also depends on the number of statements, "
               "though.", "α = 0.82 for four statements: the scale measures fairly consistently."),
@@ -1796,7 +1807,7 @@ TERMS_EN = {
                   "R² = 0.85: the ratings follow the attributes almost entirely."),
     "importance": ("Importance", "Importance of the attributes", "The range of an attribute’s part-worths as a share "
                    "of the sum of all ranges. Depends on the chosen levels: levels far apart make an attribute more "
-                   "important.", "Price 42 %: the price moves the choice most."),
+                   "important.", "Price 42%: the price moves the choice most."),
     "wtp": ("Willingness to pay", "Willingness to pay", "What a level is worth in money, converted via the price "
             "coefficient. Only for everyone or per segment; per person it would be too uncertain.",
             "+€2.40 for “organic” compared with the mean of the levels."),
@@ -1811,15 +1822,15 @@ TERMS_EN = {
             "RLH = 0.62 with three alternatives (chance 0.33): clear preferences."),
     "sop": ("Share of Preference", "Share of preference", "The share of choices a product would get in the simulator, "
             "averaged as a probability per person. Not a market share: awareness and distribution are missing.",
-            "34 % against two other products."),
+            "34% against two other products."),
     "turf": ("Reach", "Reach (TURF)", "How many people a selection of statements or options reaches: a person is "
              "reached who is appealed to by at least one of them. Counts preferences in the survey, not purchases.",
-             "Three statements reach 82 % of the people, a fourth adds only 3 percentage points."),
+             "Three statements reach 82% of the people, a fourth adds only 3 percentage points."),
     "first_choice": ("First Choice", "First Choice", "How often the product has the highest utility for a person, "
                      "averaged over the people. Reacts more strongly to small changes than the share of preference.",
-                     "41 %: the best product for just over four in ten people."),
+                     "41%: the best product for just over four in ten people."),
     "hit_rate": ("Hit rate", "Hit rate", "Share of people whose choice in the holdout task the model predicts "
-                 "correctly; compare it with chance.", "62 % with three options (chance 33 %)."),
+                 "correctly; compare it with chance.", "62% with three options (chance 33%)."),
     "mae": ("MAE", "Mean absolute error", "How far the predicted choice shares differ from the observed ones on "
             "average, in percentage points. Smaller is better.",
             "MAE = 3.1 pp: the shares are off by 3 points on average."),
@@ -1889,7 +1900,7 @@ TERMS_EN = {
             "Price €12 instead of €9: −0.6 utility on average for everyone."),
     "holdout": ("Holdout", "Holdout task", "A fixed choice or rating task that is left out of the estimation. The "
                 "model predicts its answers; hit rate and MAE show how well that works.",
-                "Hit rate 62 % with three options (chance 33 %)."),
+                "Hit rate 62% with three options (chance 33%)."),
     "warmup": ("Warm-up task", "Warm-up task (burn-in)", "A fixed choice or rating task before task 1 that everyone "
                "answers but that is left out of the estimation. It is meant to practise the format; whether that pays "
                "off is not answered consistently in the literature.",
@@ -1900,8 +1911,8 @@ TERMS_EN = {
     "entropy": ("Entropy", "Entropy R²", "How clearly the people are assigned to a segment, from 0 to 1. Low values: "
                 "read segments only proportionally.", "0.86: most people clearly belong to one segment."),
     "membership": ("Membership probability", "Membership probability", "How likely a person belongs to each segment; "
-                   "together 100 %. The sizes and descriptions of the segments are computed with it.",
-                   "70 % “Price-conscious”, 30 % “Quality first”."),
+                   "together 100%. The sizes and descriptions of the segments are computed with it.",
+                   "70% “Price-conscious”, 30% “Quality first”."),
     "g": ("δ*", "Standardised difference δ*", "Like Cohen’s d or Hedges’ g the difference between two means in "
           "standard deviations, here in the average of both variances, so that the interval holds like Welch’s test "
           "even with unequal spread; like Hedges’ g the value is corrected for small groups. About 0.2 small, "
@@ -1909,7 +1920,7 @@ TERMS_EN = {
           "medium difference, but uncertain."),
     "omega2": ("ω²", "Omega squared", "Which share of the spread goes back to the groups, with more than two groups; "
                "less biased than η². About 0.01 small, 0.06 medium, 0.14 large.",
-               "ω² = 0.05: the groups explain 5 % of the differences."),
+               "ω² = 0.05: the groups explain 5% of the differences."),
     "chi2": ("χ²", "Chi-square", "How far a cross table departs from what would be expected without a relationship. "
              "Its size depends on the number of cases; Cramér’s V shows the strength.",
              "χ²(2, N = 180) = 9.4: the distribution differs between the groups."),
@@ -1957,7 +1968,7 @@ TERMS_EN = {
                       "whether a person would buy a product at a given price, at several fixed prices; from it demand, "
                       "revenue and profit per price. Direct purchase questions overestimate the willingness to buy: "
                       "stating costs nothing, so the level of the demand is an upper bound.",
-                      "Demand 62 % at €10, 41 % at €15: revenue index 6.20 against 6.15, both prices almost equally good."),
+                      "Demand 62% at €10, 41% at €15: revenue index 6.20 against 6.15, both prices almost equally good."),
     "brand_price": ("BPTO", "Brand and price trade-off", "People choose between brands in rounds; the chosen brand "
                     "gets one price step dearer each time, until only one is left. Shows how brands lose purchases to "
                     "each other as prices rise. Known biases: prices only rise, people learn the pattern, price "
@@ -1970,7 +1981,7 @@ TERMS_EN = {
                      "Price threshold €3.29: half switched to another brand there at the latest."),
     "bp_switching": ("", "Switching matrix", "How often the choice of a brand was followed by another in the next "
                      "round (from → to). Shows which brands replace each other most readily.",
-                     "60 % of the switches from brand A went to brand B: B is the closest substitute for A."),
+                     "60% of the switches from brand A went to brand B: B is the closest substitute for A."),
     "gg_elasticity": ("ε", "Arc elasticity", "By how many per cent the demand changes when the price rises by one per "
                       "cent, between two prices and relative to their means. Below −1 the revenue falls with the "
                       "higher price, between −1 and 0 it rises.",
@@ -2022,7 +2033,7 @@ TERMS_EN = {
             "relationship; 1 is perfect, from about 0.95 the fit counts as good (a convention, not a test).",
             "CFI = 0.98: the model fits almost as well as a model without restrictions."),
     "rmsea": ("RMSEA", "Root mean square error of approximation", "The error of the model per degree of freedom; up to "
-              "about 0.06 the fit counts as good, above 0.10 as poor. With a 90 % interval.",
+              "about 0.06 the fit counts as good, above 0.10 as poor. With a 90% interval.",
               "RMSEA = 0.04 [0.02, 0.06]: good fit, even the upper bound is acceptable."),
     "srmr": ("SRMR", "Standardised root mean square residual", "The mean difference between the observed correlations and "
              "those the model expects; up to about 0.08 it counts as small.", "SRMR = 0.04: the correlations are met well."),
@@ -2127,7 +2138,7 @@ TERMS_EN = {
            "bounds at which the 95% interval of the slope touches zero. Adds to the simple slopes, which show only two "
            "points (−1 SD and +1 SD).", "Significant where w lies above −0.40 SD: for all but the people with very low w."),
     "power": ("Power", "Power (1 − β)", "How likely a test is to find an effect of the assumed size if there is one. "
-              "Usually 80 % is aimed for.", "Power 80 %: eight in ten studies would find the effect."),
+              "Usually 80% is aimed for.", "Power 80%: eight in ten studies would find the effect."),
     "mde": ("Reachable effect", "Reachable effect", "The smallest effect that would still be found with the given "
             "sample size and power. If it is larger than the smallest effect of interest, the sample is too small.",
             "d = 0.45 with 160 people: smaller differences would probably go unnoticed."),
@@ -2146,7 +2157,7 @@ TERMS_EN = {
               "not): 1 = completely the same, 0 = as by chance. After Landis and Koch from 0.61 substantial, from 0.81 "
               "almost perfect.", "κ = 0.72: substantial agreement."),
     "similarity": ("Similarity", "Similarity of two cards", "The share of people who put two cards on the same pile, "
-                   "among those who sorted both.", "62 %: most see the two cards together."),
+                   "among those who sorted both.", "62%: most see the two cards together."),
     "iat_d": ("D", "IAT D score", "How much faster a person is with one pairing than with the other, in standard "
               "deviations of their times. By a widespread convention about 0.15 weak, 0.35 medium, 0.65 strong.",
               "D = 0.42: a medium association."),
@@ -2194,6 +2205,14 @@ TERMS_EN = {
                    "probability that a model is the better one among those compared, when both counted as equally likely "
                    "beforehand. Smaller BIC is better; it rewards explanation and penalises extra paths.",
                    "BIC weight 88.0% for version 3: it is very likely the better of the two."),
+    "mean_rank": ("M rank", "Mean rank", "The mean position of an option in the order, 1 = top. Ranks are only an "
+                  "order, not distances; the interval therefore comes from a bootstrap over people (from 30), which assumes "
+                  "no normal distribution and never leaves the range of the ranks.",
+                  "Mean rank 1.8 [1.6; 2.1] with five options: the option mostly stands first or second."),
+    "rank_pairs": ("A before B", "Paired comparisons of a ranking", "For each two options the share of the answers that put the "
+                   "option of the row before the one of the column, among those that ranked both. Uses only the order and "
+                   "shows whether an option lies before a particular other one, also when the mean ranks are close.",
+                   "64%: almost two thirds put A before B."),
     "crosswise": ("π̂", "Crosswise model", "A sensitive statement is paired with an innocuous one whose share is "
                   "known; the person only says “both or neither” or “exactly one”. From the share λ of “both or "
                   "neither” follows the estimated share of the sensitive statement π̂ = (λ + p − 1) / (2p − 1).",
@@ -2235,7 +2254,8 @@ REASON_PLACES = {
     "transcript_check": ("Interviews, Transkript", "interviews, transcript"),
     "answer_mode": ("jede Frage im Editor; Startliste", "every question in the editor; start list"),
     "scale_points": ("Likert-Frage im Editor", "Likert question in the editor"),
-    "missing_option": ("Einfachauswahl, Option „fehlend“", "single choice, option “missing”"),
+    "missing_option": ("Einfach- und Mehrfachauswahl, Option „fehlend“",
+                       "single and multiple choice, option “missing”"),
     "randomize": ("Likert-Frage, Reihenfolge der Aussagen", "Likert question, order of the statements"),
     "attention_check": ("Startliste in der Datenerhebung", "start list in data collection"),
     "speeder": ("Qualitätssicherung, Speeder-Regel", "quality assurance, speeder rule"),

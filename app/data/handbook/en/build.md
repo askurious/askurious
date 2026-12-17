@@ -172,7 +172,7 @@ In the **Model** view (path diagram) the variables on the left are the questions
 **Why.**
 The plan is the backbone of everything that follows (decision of 2026-10-06):
 
-- the **power analysis** turns the smallest effect of interest into a sample target ("84 usable · 94 completions · at 10 % exclusions");
+- the **power analysis** turns the smallest effect of interest into a sample target ("84 usable · 94 completions · at 10% exclusions");
 - the **results** test each hypothesis as planned and say whether it is supported, with the sentence for the report;
 - the **pre-registration** is frozen and time-stamped at the start of data collection; changes after the start are logged as deviations;
 - the **methods section** describes design, hypotheses and tests.
