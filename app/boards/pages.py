@@ -35,7 +35,7 @@ from app.boards.base import (
     widths,
 )
 from app.boards.compute import forget, sample, state
-from app.boards.render import _survey, embed_code, end_share, live_shares, put_at_end, revoke, share_url
+from app.boards.render import _survey, embed_code, end_share, live_shares, put_at_end, revoke
 from app.boards.render_web import _board, _live, _page
 from app.boards.tiles import SPLIT_SHAPES, _known, candidates, from_form, is_text, split_vars, template_tiles, tiles_of
 from app.extensions import db
@@ -257,18 +257,6 @@ def _validity(survey, days):
     if survey.field_end and survey.field_end > utcnow():
         return "field", survey.field_end + timedelta(days=AFTER_FIELD)
     return "field", utcnow() + timedelta(days=30)
-
-
-def value_share_urls(survey):
-    """{(URL parameter, value): address} of a working dashboard link for each value that has one (the first
-    dashboard's, the newest link), for the table of links per value on "Datenerhebung"."""
-    now = utcnow()
-    out = {}
-    for board in survey.boards:
-        for share in sorted(board.shares, key=lambda s: s.id, reverse=True):
-            if share.param and not share.revoked and expiry(share) > now:
-                out.setdefault((share.param, share.value), share_url(share))
-    return out
 
 
 def add_value_shares(survey, board, param):

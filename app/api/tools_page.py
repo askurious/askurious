@@ -26,6 +26,7 @@ from werkzeug.exceptions import HTTPException
 
 from app import (
     agent_tools,
+    agent_tools_links,  # noqa: F401  the tools of the own links, likewise
     agent_tools_more,  # noqa: F401  its tools, before their requests are made below
     agent_tools_plan,  # noqa: F401  the tools of the study plan, likewise
     ai_access,
@@ -69,6 +70,8 @@ PATH_NAMES = {  # the parts of a path besides the survey
     "webhook_id": ("Nummer des Webhooks", "number of the webhook"),
     "hid": ("Kennung der Hypothese im Studienplan", "id of the hypothesis in the research plan"),
     "dashboard_id": ("Nummer des Dashboards", "number of the dashboard"),
+    "param": ("URL-Parameter der eigenen Links", "URL parameter of the own links"),
+    "code": ("Kennung der Gruppe der Links", "id of the group of links"),
 }
 
 

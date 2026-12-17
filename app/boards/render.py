@@ -200,6 +200,18 @@ def put_at_end(board, share, label):
     board.settings = {**(board.settings or {}), "end_share": share.id}
 
 
+def value_share_urls(survey):
+    """{(URL parameter, value): address} of a working dashboard link for each value that has one (the first
+    dashboard's, the newest link), for the table of links per value on "Datenerhebung"."""
+    now = utcnow()
+    out = {}
+    for board in survey.boards:
+        for share in sorted(board.shares, key=lambda s: s.id, reverse=True):
+            if share.param and not share.revoked and expiry(share) > now:
+                out.setdefault((share.param, share.value), share_url(share))
+    return out
+
+
 def revoke(share):
     """A link of a dashboard revoked: it shows nothing from now on. The caller commits."""
     share.revoked = True

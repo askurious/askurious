@@ -57,6 +57,7 @@ SCOPES = {
     "audio:write": "editor",
     "images": "editor",
     "texts:ai": "editor",
+    "links:write": "admin",
     "monitoring:read": None,
 }
 # the names of before (E4): accepted for ever wherever a scope is checked, never stored again. Each stands for exactly
@@ -71,6 +72,10 @@ ALIASES = {
     "agent:data": ("texts:ai",),
 }
 READ, WRITE, CREATE = "surveys:read", "surveys:write", "surveys:create"
+# the own links of a survey for people, their groups, targets and dashboards ("Eigene Links für Personen oder
+# Gruppen" on "Datenerhebung"), also while it runs: as on the page only for its admins (concept "Teilnahmelinks und
+# Gruppen über MCP", Ralf 2026-12-17)
+LINKS_SCOPE = "links:write"
 IMAGES_SCOPE = "images"
 # the rows of the table in the dialog (E2): key, title, what belongs to it, and the scope of each column (read, edit,
 # create; None: not offered)
@@ -82,6 +87,9 @@ MATRIX = (
     ("interviews", ("Interviews", "Interviews"), ("Transkripte, Kodierungen", "transcripts, codings"),
      ("interviews:read", "interviews:write", None)),
     ("audio", ("Tonaufnahmen", "Audio recordings"), ("", ""), ("audio:read", "audio:write", None)),
+    ("links", ("Teilnahmelinks", "Participation links"),
+     ("eigene Links mit Namen, Gruppen, Soll, Dashboards", "own links with names, groups, targets, dashboards"),
+     (None, LINKS_SCOPE, None)),
 )
 # the use of the platform or of one organisation as counts (/api/v1/monitoring, app/monitoring_feed.py), for a desk
 # display or a script: only site admins (the whole platform) and admins of an organisation (their organisation) may
@@ -141,6 +149,7 @@ def scope_label(scope):
         "audio:write": de_en("Tonaufnahmen hochladen", "upload audio recordings"),
         "images": de_en("Bilder erzeugen", "generate images"),
         "texts:ai": de_en("Antworten und Interviews an KI weitergeben", "pass answers and interviews to AI"),
+        "links:write": de_en("Teilnahmelinks verwalten", "manage participation links"),
         "monitoring:read": de_en("Monitoring lesen", "read monitoring"),
     }.get(scope, scope)
 
