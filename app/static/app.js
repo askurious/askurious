@@ -706,7 +706,15 @@ foldAll.forEach(function (btn) {
     if (!group) return;
     group.open = true;
     target.scrollIntoView({ block: "start" });
+    // a part whose fields stand in a dialog (surveys/detail.html, dialog_part): its line names the dialog, a field
+    // of it lies inside
+    var dialog = target.closest("dialog") || document.getElementById(target.getAttribute("data-hash-opens") || "");
+    if (dialog && dialog.showModal && !dialog.open) dialog.showModal();
   }
+  // a form of such a dialog that comes back refused opens it again, with its message
+  document.querySelectorAll("dialog.settings-dialog").forEach(function (d) {
+    if (d.querySelector("[data-unsaved]") && d.showModal && !d.open) d.showModal();
+  });
   toAnchor();
   window.addEventListener("hashchange", toAnchor);
   document.addEventListener("click", function (e) {  // a link to an anchor of this page, e.g. „Teilnahmelinks und Panels“

@@ -10,6 +10,22 @@
 {% from "_learn.html" import why %}
 {% from "_condition.html" import cond_line %}
 {% from "_link_chips.html" import link_chips %}
+{# a long part of a group as one line with what is set and a button; its fields in a dialog that saves by itself
+   (UI/UX audit 2026-12-17, W17: the page was about 7,000 px high; Ralf: no menu of its own for the sections). The
+   line is drawn anew after every save (data-live); a link to the anchor opens the dialog (app.js). #}
+{% macro dialog_part(anchor, title, note, can) -%}
+<div class="settings-dialog-row" id="{{ anchor }}" data-hash-opens="{{ anchor }}-dialog">
+  <div><h3>{{ title }}</h3> <p class="hint" data-live="sum-{{ anchor }}">{% for text, _ in summaries[anchor|replace("-", "_")] %}{{ text }}{{ " · " if not loop.last }}{% endfor %}</p></div>
+  <button type="button" class="button button-secondary button-small" data-dialog-open="{{ anchor }}-dialog" aria-haspopup="dialog">{{ de_en("Bearbeiten …", "Edit …") if can else de_en("Ansehen …", "View …") }}</button>
+</div>
+<dialog class="person-dialog xp-dialog settings-dialog" id="{{ anchor }}-dialog" aria-labelledby="{{ anchor }}-title">
+  <div class="xp-dialog-head"><h2 id="{{ anchor }}-title">{{ title }}</h2>
+    <button type="button" class="xp-close" data-dialog-close aria-label="{{ de_en('Schließen', 'Close') }}">{{ icon("x", 18) }}</button></div>
+  <p class="hint">{{ note }}</p>
+  {{ caller() }}
+  <div class="form-actions"><button type="button" class="button button-small" data-dialog-close>{{ de_en("Fertig", "Done") }}</button></div>
+</dialog>
+{%- endmacro %}
 {% block title %}{{ de_en("Einstellungen", "Settings") }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}
 {% block content %}
@@ -74,8 +90,8 @@
 
 {% call group("einwilligung") %}
   {% if survey.consent_item %}
-  <div class="wizard-panel" id="consent-facts">
-  <h3>{{ de_en("Eckdaten", "Key facts") }} <span class="hint">{{ de_en("Grundlage für den Einwilligungstext (Standardtext und KI)", "basis for the consent text (standard text and AI)") }}</span></h3>
+  {% call dialog_part("consent-facts", de_en("Eckdaten der Einwilligung", "Key facts of the consent"), de_en("Grundlage für den Einwilligungstext (Standardtext und KI)", "basis for the consent text (standard text and AI)"), is_admin) %}
+  <div class="wizard-panel">
   <form method="post" action="{{ url_for('surveys.consent_facts', survey_id=survey.id) }}" class="stack" data-autosave-form{{ on_leave }}>
     {{ csrf() }}
     {{ form_error("settings:consent") }}
@@ -103,6 +119,7 @@
   </div>
   {% endif %}
   </div>
+  {% endcall %}
   {% endif %}
   <h3 data-find="datenschutz-aufbewahrung">{{ de_en("Datenschutz und Aufbewahrung", "Privacy and retention") }}</h3>
   <form method="post" action="{{ url_for('surveys.update_meta', survey_id=survey.id) }}" class="stack" id="settings-privacy" data-autosave-form{{ on_leave }}><fieldset class="bare" {% if not is_admin %}disabled{% endif %}>
@@ -211,8 +228,8 @@
   </form>
   {% endif %}
   </div>
-  <div id="image-style" class="panel-sub-sep">
-  <h3>{{ de_en("Stil der KI-Bilder", "Style of the AI images") }} <span class="hint">{{ de_en("gilt für alle Bilder, die die KI für diese Befragung erzeugt", "applies to all images the AI generates for this survey") }}</span></h3>
+  <div class="panel-sub-sep">
+  {% call dialog_part("image-style", de_en("Stil der KI-Bilder", "Style of the AI images"), de_en("gilt für alle Bilder, die die KI für diese Befragung erzeugt", "applies to all images the AI generates for this survey"), can_edit) %}
   <p class="muted small">{{ de_en("Bilder beeinflussen die Wahrnehmung. Ein einheitlicher Stil sorgt dafür, dass Unterschiede zwischen
     Versuchsbedingungen nur aus dem manipulierten Inhalt kommen.", "Images influence perception. A uniform style ensures that differences between
     experimental conditions come only from the manipulated content.") }}</p>
@@ -222,6 +239,7 @@
     {% include "surveys/_fields_image_style.html" %}
     {{ autosave_bar() }}
   </fieldset></form>
+  {% endcall %}
   </div>
 {% endcall %}
 

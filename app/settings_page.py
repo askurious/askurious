@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from flask import url_for
 
+from app import image_styles
 from app.lang import de_en, english
 
 # the groups in the order of the page (anchor, heading); the setup wizard asks in the same order
@@ -146,7 +147,47 @@ def summaries(survey):
                              (de_en("sonst Standardtexte", "otherwise standard texts"), False)] if own \
         else [(de_en("Standardtexte", "standard texts"), False)]
 
+    out["consent_facts"] = consent_facts_line(survey)
+    out["image_style"] = image_style_line(survey)
     return out
+
+
+def consent_facts_line(survey):
+    """The line of "Eckdaten der Einwilligung", whose fields open in a dialog (UI/UX audit 2026-12-17, W17): what is
+    set, so that nothing behind the button is hidden."""
+    item = survey.consent_item
+    if item is None:
+        return []
+    c = item.config or {}
+    out = [(_plural(len(c.get("researchers") or []), ("Verantwortliche Person", "responsible researcher"),
+                    ("Verantwortliche", "responsible researchers")), False)]
+    if c.get("min_age"):
+        out.append((de_en("Mindestalter {n}", "minimum age {n}", n=c["min_age"]), False))
+    if c.get("contact_email"):
+        out.append((c["contact_email"], False))
+    funder, grant = item.kind.funder_parts(item)
+    if funder:
+        out.append((de_en("Förderung: {f}", "funding: {f}", f=funder), False))
+    if c.get("special_categories"):
+        out.append((de_en("besondere Kategorien", "special categories"), True))
+    if c.get("ethics"):
+        out.append((de_en("Ethikvotum", "ethics approval"), False))
+    if (item.t(survey.default_language) or {}).get("compensation"):
+        out.append((de_en("Vergütung", "compensation"), False))
+    if c.get("open_data"):
+        out.append(("Open Data", False))
+    return out
+
+
+def image_style_line(survey):
+    """The line of "Stil der KI-Bilder", whose choice opens in a dialog (UI/UX audit 2026-12-17, W17)."""
+
+    key = image_styles.settings(survey)["key"]
+    if key == "custom":
+        return [(de_en("Eigener Stil", "Own style"), True)]
+    if key:
+        return [(image_styles.styles()[key][0], True)]
+    return [(de_en("Keine KI-Bilder", "No AI images"), False)]
 
 
 def consent_mentions(survey):
