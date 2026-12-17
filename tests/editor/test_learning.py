@@ -226,7 +226,7 @@ def test_every_term_and_reason_stands_somewhere():
 
     used = {"why": set(), "term": set()}
     for path in (Path(__file__).resolve().parents[2] / "app" / "templates").rglob("*.html"):
-        for kind, key in re.findall(r'\b(why|term)\("([a-z_0-9]+)"', path.read_text(encoding="utf-8")):
+        for kind, key in re.findall(r'\b(why|term)(?:_line)?\("([a-z_0-9]+)"', path.read_text(encoding="utf-8")):
             used[kind].add(key)
     checks = set(re.findall(r'"([a-z_]+)"\)\)', inspect.getsource(learning.method_checks)))
     assert set(learning.TERMS) - used["term"] == set()
