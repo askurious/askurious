@@ -247,6 +247,39 @@ def test_status_link_shows_own_and_group_numbers_only(app, client, survey, monke
     assert "Jonas" not in page and "Ana" not in page and jonas not in page
 
 
+def test_a_group_has_a_status_link_with_its_sum(app, client, survey, monkeypatch):
+    """E8 of the concept "Teilnahmelinks und Gruppen über MCP" (Ralf 2026-12-17: every link and every group sees how
+    many took part through it): the tick makes a link per group as well; it counts the participations through all
+    links of the group against its target, never a name or a number of one member, and no results of questions."""
+    app.config["BOARD_CHECK_SECONDS"] = 0
+    _three_in_two_groups(client)
+    lena, jonas, ana, otto = _values(app)
+    client.post("/surveys/1/value-links/target", data={"param": "w", "per_person": "3"})
+    client.post("/surveys/1/value-links", data={"param": "w", "board": "1"})
+    _complete(app, lena, 2)
+    _complete(app, jonas, 1)
+    _complete(app, ana, 4)
+    from app import balance, boards
+
+    monkeypatch.setattr(balance, "marked", lambda survey, *a, **k: set())
+    with app.test_request_context():
+        groups = boards.group_share_urls(_survey())
+        mensa = link_groups.groups_of(_survey(), "w")[0]
+        assert set(groups) == {("w", g["code"]) for g in link_groups.groups_of(_survey(), "w")}
+        assert ("w", lena) in boards.value_share_urls(_survey()) and len(boards.value_share_urls(_survey())) == 4
+    page = app.test_client().get(f"/d/{groups[('w', mensa['code'])].rsplit('/', 1)[1]}").data.decode()
+    assert "Nur Teilnahmen über die Links Ihrer Gruppe" in page
+    assert "Ihre Gruppe „Team Mensa“" in page and "3 von 6" in page and "Über Ihren Link" not in page
+    assert '<span id="board-n">3</span>' in page                                   # Ana's 4 do not count here
+    assert "Lena" not in page and "Jonas" not in page and lena not in page
+    # the field page shows the group's link in its row; a second tick makes no second one
+    field = client.get("/surveys/1/field").get_data(as_text=True)
+    assert groups[("w", mensa["code"])] in field
+    client.post("/surveys/1/value-links", data={"param": "w", "board": "1"})
+    with app.app_context():
+        assert sum(1 for b in _survey().boards for s in b.shares if s.link_group) == 2
+
+
 def test_names_stay_out_of_copies_and_files(app, client, survey):
     _three_in_two_groups(client)
     with app.app_context():
@@ -274,7 +307,8 @@ def test_the_period_takes_the_names_of_people_and_groups(app, client, survey):
         assert panel.value_labels(s) == {}
         assert [g["name"] for g in link_groups.groups_of(s, "w")] == ["Gruppe 1", "Gruppe 2"]
         assert link_groups.groups_of(s, "w")[0]["values"] == values[:2]
-        assert {sh.label for b in s.boards for sh in b.shares} <= set(values)
+        codes = {g["code"] for g in link_groups.groups_of(s, "w")}
+        assert {sh.label for b in s.boards for sh in b.shares} <= set(values) | codes   # a group's link: its code
         assert panel.forget_names(s) == 0                  # once is enough
     # retention.anonymise takes them with the identifiers
     client.post("/surveys/1/value-links", data={"param": "w", "names": "Neu;Team X"})

@@ -207,8 +207,20 @@ def value_share_urls(survey):
     out = {}
     for board in survey.boards:
         for share in sorted(board.shares, key=lambda s: s.id, reverse=True):
-            if share.param and not share.revoked and expiry(share) > now:
+            if share.param and not share.link_group and not share.revoked and expiry(share) > now:
                 out.setdefault((share.param, share.value), share_url(share))
+    return out
+
+
+def group_share_urls(survey):
+    """{(URL parameter, group code): address} of a working dashboard link of each group of the links per person that
+    has one (E8), as value_share_urls."""
+    now = utcnow()
+    out = {}
+    for board in survey.boards:
+        for share in sorted(board.shares, key=lambda s: s.id, reverse=True):
+            if share.param and share.link_group and not share.revoked and expiry(share) > now:
+                out.setdefault((share.param, share.link_group), share_url(share))
     return out
 
 

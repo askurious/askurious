@@ -59,6 +59,7 @@ def test_links_groups_and_dashboards_through_both_doors(app, client, survey):
     assert f"w={lena}" in by_value[lena]["url"] and by_value[lena]["dashboard_url"]
     mensa = param["groups"][0]
     assert mensa["name"] == "Team Mensa" and mensa["members"] == [lena, jonas] and by_value[ana]["group"] is None
+    assert mensa["dashboard_url"] and mensa["dashboard_url"] != by_value[lena]["dashboard_url"]          # E8
 
     _complete(app, lena, 2)
     listed = _result(_tool(api, token, "list_participant_links", survey_id=1))["structuredContent"]

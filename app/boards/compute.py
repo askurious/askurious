@@ -60,6 +60,7 @@ from app.boards.tiles import (
 )
 from app.extensions import db
 from app.models import Response, utcnow
+from app.panel import link_groups
 from app.ui_i18n import tr
 
 
@@ -107,7 +108,8 @@ def _build(board, lang, only=None, until=None):
         table = export.rows(survey, pool["all"], pool["sources"], pool["speeder"], pool["speed_real"],
                             speed_sources=pool["sources"], with_hb=False, with_quality=False)
         if only:
-            table = table.keep(lambda r: r.get("source", "real") == "real" and r.get(f"url_{only[0]}") == only[1])
+            table = table.keep(lambda r: r.get("source", "real") == "real"
+                               and link_groups.counts_for(only, {only[0]: r.get(f"url_{only[0]}")}))
         if until is not None:
             people = table.numbered
             table = table.keep(lambda r: in_step(people.get(r["resp_id"]), until, pool))
@@ -325,7 +327,7 @@ def _path(board, lang=None, only=None, live=False):
     survey = board.survey
     suffix = f"-{lang}" if lang and lang != survey.default_language and lang in (survey.languages or []) else ""
     if only:
-        suffix += "-p" + hashlib.sha256(f"{only[0]}={only[1]}".encode()).hexdigest()[:12]
+        suffix += "-p" + hashlib.sha256(f"{only[0]}={only[1]}".encode()).hexdigest()[:12]  # a group: its tuple
     if live:
         # the newest state (the members' view, the designer, a lecture hall link) is made anew with every
         # participation and kept apart: the other links of the dashboard show their state in steps and must not

@@ -160,7 +160,7 @@ In many seminars the students recruit participants themselves, for example among
 
 ![Creating own links: one name per line and the tick for dashboard links](img/guide-seminar-add.jpg)
 
-**2. A dashboard link per person.** With the tick **"Create a dashboard link for each person"** each person also gets a link to a dashboard that shows only the number of their own participations. So the students can look up themselves how far they are, without access to the survey. Next time Askurious uses the same dashboard again.
+**2. A dashboard link per person.** With the tick **"Create a dashboard link for each person and group"** each person also gets a link to a dashboard that shows only the number of their own participations, and each group one that shows the participations through all its links against its target (column "Their status", in the group's row). So the students can look up themselves how far they and their group are, without access to the survey. A group made later gets its link when you tick the box again. Next time Askurious uses the same dashboard again.
 
 **3. Hand them out.** The links come as a list to copy and as **QR cards to cut out**, one card per person. If the platform sends emails, "Send the links by email" sends each person their link; the addresses are not stored.
 

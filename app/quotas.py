@@ -66,6 +66,7 @@ from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import Quota, QuotaCell, Response
+from app.panel import link_groups
 
 CODE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,39}\Z")
 MODES = {Quota.HARD: "hart", Quota.SOFT: "weich"}
@@ -1068,7 +1069,7 @@ def _from_responses(survey, only=None, until=None, sources=("real",)):
         db.or_(Response.source != "real", Response.is_preview.is_(False)),  # test runs and dummies are previews
         *([Response.status == Response.COMPLETED, Response.completed_at <= until] if until is not None else [])))
     for stored, params, status in rows:
-        if only and (params or {}).get(only[0]) != only[1]:
+        if only and not link_groups.counts_for(only, params):
             continue
         by_status[status] = by_status.get(status, 0) + 1
         for entry in (stored or {}).values():

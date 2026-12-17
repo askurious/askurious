@@ -41,6 +41,7 @@ from app.boards.tiles import SPLIT_SHAPES, _known, candidates, from_form, is_tex
 from app.extensions import db
 from app.lang import de_en
 from app.models import Board, BoardShare, utcnow
+from app.panel import link_groups
 
 
 @bp.route("/")
@@ -266,7 +267,7 @@ def add_value_shares(survey, board, param):
 
     name = param["name"]
     live = [s for s, _ in live_shares(board) if s.param]
-    have = {s.value for s in live if s.param == name}
+    have = {s.value for s in live if s.param == name and not s.link_group}
     missing = [v for v in param["allowed"] if v not in have]
     if len(live) + len(missing) > MAX_VALUE_SHARES:
         return 0, de_en("Höchstens {n} Links je Wert an einem Dashboard.", "At most {n} links per value on one dashboard.",
@@ -277,7 +278,20 @@ def add_value_shares(survey, board, param):
         board.shares.append(BoardShare(token=secrets.token_urlsafe(24), label=(labels.get(value) or value)[:100],
                                        hall=False, expires_at=expires, revoked=False, opens=0, valid=days,
                                        param=name, value=value))
-    return len(missing), None
+    return len(missing) + _add_group_shares(survey, board, name, live, days, expires), None
+
+
+def _add_group_shares(survey, board, name, live, days, expires):
+    """A link of `board` for each group of the links per person that has none there yet (E8 of the concept
+    "Teilnahmelinks und Gruppen über MCP", Ralf 2026-12-17: every group sees how many took part through its links).
+    Returns how many were made; the caller commits."""
+    have = {s.link_group for s in live if s.param == name and s.link_group}
+    groups = [g for g in link_groups.groups_of(survey, name) if g["code"] not in have]
+    for group in groups[:max(MAX_VALUE_SHARES - len(live), 0)]:
+        board.shares.append(BoardShare(token=secrets.token_urlsafe(24), label=(group.get("name") or group["code"])[:100],
+                                       hall=False, expires_at=expires, revoked=False, opens=0, valid=days,
+                                       param=name, value="", link_group=group["code"]))
+    return min(len(groups), max(MAX_VALUE_SHARES - len(live), 0))
 
 
 def value_board(survey, name):
@@ -338,7 +352,10 @@ def _shared(token):
 
 
 def _only(share):
-    """The provider a link is for: (URL parameter, value), or None for everyone."""
+    """What a link counts: (URL parameter, value) of a provider or a person, (URL parameter, values of its links) of a
+    group of links per person (E8; a group that is gone counts nothing), or None for everyone."""
+    if share.param and share.link_group:
+        return (share.param, link_groups.group_values(share.board.survey, share.param, share.link_group) or ())
     return (share.param, share.value) if share.param else None
 
 

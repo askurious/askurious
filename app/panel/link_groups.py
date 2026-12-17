@@ -79,6 +79,31 @@ def groups_of(survey, param):
     return [{**g, "values": [v for v in g["values"] if v in allowed]} for g in value_groups(survey).get(param, [])]
 
 
+def counts_for(only, params):
+    """Whether a participation with these URL parameters counts for `only`, (parameter, value) of a dashboard link:
+    the value itself, or for the link of a group (E8) a tuple of the values of its links."""
+    value = (params or {}).get(only[0])
+    return value in only[1] if isinstance(only[1], tuple) else value == only[1]
+
+
+def group_values(survey, param, code):
+    """The values (links) of a group as a tuple, for the `only` of its dashboard link; None if the group is gone."""
+    group = next((g for g in groups_of(survey, param) if g["code"] == code), None)
+    return tuple(group["values"]) if group is not None else None
+
+
+def group_status(survey, param, code, rows):
+    """For the dashboard link of a group (E8): {"name", "members", "sum", "target"}: the usable participations of all
+    its links against its target, never a name or a number of one member; None if the group is gone."""
+    group = next((g for g in groups_of(survey, param) if g["code"] == code), None)
+    if group is None:
+        return None
+    usable = {r["value"]: r["usable"] or 0 for r in rows if r["name"] == param and not r["rest"]}
+    return {"name": group["name"], "members": len(group["values"]),
+            "target": group_target(group, per_person(survey, param)),
+            "sum": sum(usable.get(v, 0) for v in group["values"])}
+
+
 def per_person(survey, param):
     """The target per person (usable participations), 0 for none."""
     raw = ((survey.panel or {}).get("value_target") or {}).get(param)

@@ -160,7 +160,7 @@ In vielen Seminaren werben die Studierenden selbst Teilnehmende, etwa im Freunde
 
 ![Eigene Links anlegen: ein Name je Zeile und der Haken für Dashboard-Links](img/guide-seminar-add.jpg)
 
-**2. Dashboard-Link je Person.** Mit dem Haken **„Für jede Person einen Dashboard-Link anlegen“** bekommt jede Person zusätzlich einen Link zu einem Dashboard, das nur die Zahl ihrer eigenen Teilnahmen zeigt. So können die Studierenden selbst nachsehen, wie weit sie sind, ohne Zugang zur Befragung. Beim nächsten Mal nutzt Askurious dasselbe Dashboard wieder.
+**2. Dashboard-Link je Person.** Mit dem Haken **„Für jede Person und Gruppe einen Dashboard-Link anlegen“** bekommt jede Person zusätzlich einen Link zu einem Dashboard, das nur die Zahl ihrer eigenen Teilnahmen zeigt, und jede Gruppe einen, der die Teilnahmen über alle ihre Links gegen ihr Soll zeigt (Spalte „Ihr Stand“, in der Zeile der Gruppe). So können die Studierenden selbst nachsehen, wie weit sie und ihre Gruppe sind, ohne Zugang zur Befragung. Eine später angelegte Gruppe bekommt ihren Link, wenn Sie den Haken erneut setzen. Beim nächsten Mal nutzt Askurious dasselbe Dashboard wieder.
 
 **3. Verteilen.** Die Links gibt es als Liste zum Kopieren und als **QR-Karten zum Ausschneiden**, je Person eine Karte. Wenn die Plattform E-Mails verschickt, schickt „Links per E-Mail verschicken“ jeder Person ihren Link; die Adressen werden dabei nicht gespeichert.
 

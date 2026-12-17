@@ -45,6 +45,7 @@ from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import Response
+from app.panel import link_groups
 from app.ui_i18n import day_month, german, pick, tr
 
 
@@ -1305,7 +1306,7 @@ def _field(survey, name, table, pool, only=None, until=None, excluded=0):
             Response.survey_id == survey.id, Response.status == Response.COMPLETED, Response.completed_at.is_not(None),
             Response.source.in_(["real"] if only else pool["sources"]),
             *([Response.completed_at <= until] if until is not None and not only else [])))
-        stamps = [stamp for stamp, params in found if not only or (params or {}).get(only[0]) == only[1]]
+        stamps = [stamp for stamp, params in found if not only or link_groups.counts_for(only, params)]
         per_day = {}
         for stamp in stamps:
             day = to_local(stamp).date()
