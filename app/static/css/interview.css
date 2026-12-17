@@ -42,6 +42,7 @@
 .ivs-view-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .guide-block-gate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
 .guide-block-gate select { max-width: 100%; }
+.guide-block-gate > label { min-width: 0; max-width: 100%; }  /* a long option must not widen the page (UI/UX audit 2026-12-17, W02) */
 .guide-gate-mark { color: var(--interview); white-space: nowrap; }
 .guide-gate-warn { color: var(--danger); }
 .guide-print-probe-sub { padding-left: 14px; }
