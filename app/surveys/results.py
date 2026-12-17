@@ -522,9 +522,10 @@ def results_sem_layout(survey_id):
         return jsonify(error=de_en("Die Reihenfolge kam nicht an. Bitte die Seite neu laden und noch einmal ziehen.",
                                    "The order did not arrive. Please reload the page and drag again.")), 400
     plan = survey.study_plan if isinstance(survey.study_plan, dict) else {}
-    places = {**study_plan.plan_of(survey)["layout"]["nodes"], **moved}
+    kept = study_plan.plan_of(survey)["layout"]
+    places = {**kept["nodes"], **moved}
     step = undo.begin(survey, layout=True)
-    study_plan.store(survey, {**plan, "layout": study_plan.layout_of({"nodes": places})})
+    study_plan.store(survey, {**plan, "layout": study_plan.layout_of({"nodes": places, "bends": kept["bends"]})})
     name = str(sent.get("name") or "")[:80]
     made = step.done(undo.both("Pfaddiagramm: {name} verschoben", "Path diagram: {name} moved", name=name) if name
                      else undo.both("Pfaddiagramm angeordnet", "Path diagram arranged"), page="results")
