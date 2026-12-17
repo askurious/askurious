@@ -78,7 +78,7 @@ def test_heywood_case_and_no_factor_are_said(app):
         # the macro alone: the page around it needs a whole survey
         source = open(app.root_path + "/templates/surveys/_results_macros.html", encoding="utf-8").read()
         start = source.index("{% macro efa_part(x) %}")
-        macro = ('{% from "_macros.html" import num %}{% from "_learn.html" import term %}'
+        macro = ('{% from "_macros.html" import num %}{% from "_learn.html" import term, term_line %}'
                  + source[start:source.index("{% endmacro %}", start) + 14] + "{{ efa_part(x) }}")
         items = [{"code": f"s{j}", "text": f"Aussage {j}", "sub": None} for j in range(6)]
         page = render_template_string(macro, x={**found, "items": items[:5]})
