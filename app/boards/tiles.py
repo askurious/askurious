@@ -317,6 +317,8 @@ def _multi(item, table, lang):
     others = results.other_codes(item)
     rows, other, columns = [], [], []
     for o in item.kind.options(item, lang):
+        if o.get("missing"):  # "keine Angabe": outside the base, as on the results page
+            continue
         column = f"{item.code}_{o['code']}"
         columns.append(column)
         seen = [x for x in (results._num(v) for v in _values(table, column)) if x in (0, 1)]

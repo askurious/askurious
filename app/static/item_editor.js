@@ -1062,6 +1062,18 @@ document.addEventListener("change", function (e) {
   }
 });
 
+// Multiple choice: an option that counts as missing ("keine Angabe") excludes the others too (MultipleChoice.validate),
+// so ticking "fehlend" ticks "schließt andere aus" in the same row.
+document.addEventListener("change", function (e) {
+  var box = e.target.matches && e.target.matches('input[name="option_missing"]') ? e.target : null;
+  var row = box && box.checked && box.closest("tr");
+  var alone = row && row.querySelector('input[name="option_exclusive"]');
+  if (alone && !alone.checked && !alone.disabled) {
+    alone.checked = true;
+    alone.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+});
+
 
 // Tabs: <div data-tabs> with buttons role="tab" aria-controls="panel-id"
 document.querySelectorAll("[data-tabs]").forEach(function (box) {

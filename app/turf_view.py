@@ -180,7 +180,7 @@ def multi_view(item: Any, labels: Sequence[str], rows: Sequence[dict[str, Any]],
                args: Any, lang: str | None = None) -> dict[str, Any]:
     """The dialog of a multiple choice question: the labels of its options as text, rows of export.rows (with
     weights per row, or None); lang: how numbers are written."""
-    options = item.kind.options(item, None)
+    options = [o for o in item.kind.options(item, None) if not o.get("missing")]  # "keine Angabe" reaches no one
     cols = [f"{item.code}_{o['code']}" for o in options]
     ticks = [[_tick(r.get(c)) for c in cols] for r in rows]
     X, kept = turf.ticks(ticks)
