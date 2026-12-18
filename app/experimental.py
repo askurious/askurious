@@ -207,7 +207,7 @@ def in_use(feature, survey):
     if survey is None:
         return False
     if feature in _item_features():  # an element type of the feature (its `experimental` key, app/items)
-        return any(getattr(i.kind, "experimental", None) == feature for b in survey.blocks for i in b.items)
+        return any(getattr(i.kind, "experimental", None) == feature for i in survey.elements())
     if feature == "coding":  # categories of open answers (app/coding.py)
         return bool(getattr(survey, "codings", None))
     if feature == "webservice":

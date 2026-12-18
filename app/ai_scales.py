@@ -54,7 +54,7 @@ def context(survey, lang=None):
         lines.append(f"Research question / hypotheses: {survey.research_question}")
     outline = []
     for block in survey.blocks:
-        items = [i for i in block.items if i.type not in ("page_break", "consent")]
+        items = [i for i in block.items if not i.kind.frame]
         if not items:
             continue
         head = f"Block {block.title(lang) or block.id}"
@@ -79,7 +79,7 @@ def context(survey, lang=None):
 
 def enough_context(survey):
     words = len(((survey.description or "") + " " + (getattr(survey, "research_question", "") or "")).split())
-    questions = sum(1 for b in survey.blocks for i in b.items if i.type not in ("page_break", "consent"))
+    questions = sum(1 for i in survey.elements() if not i.kind.frame)
     return words >= MIN_CONTEXT_WORDS or (words >= 8 and questions >= 3)
 
 

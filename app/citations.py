@@ -86,7 +86,7 @@ def _get_json(url):
 
 def survey_keys(survey):
     """The toolbox constructs in a survey (keys, in the order of the questionnaire)."""
-    return list(dict.fromkeys(k for b in survey.blocks for i in b.items if (k := constructs.toolbox_key(i))))
+    return list(dict.fromkeys(k for i in survey.elements() if (k := constructs.toolbox_key(i))))
 
 
 def for_survey(survey):

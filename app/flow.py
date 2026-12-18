@@ -651,7 +651,7 @@ def update(survey, nid, form, languages, links=True):
         op = form.get("op", "eq")
         # a question (its id), a URL parameter ("p:name"), what a quota calculation decided ("q:<id>", "qc:<id>"), or
         # the attention checks failed so far ("att", app/quality.py), or a return value ("x:<section>:<name>", external.py)
-        own = {i.id for b in survey.blocks for i in b.items}
+        own = {i.id for i in survey.elements()}
         ref = (int(item) if int(item) in own else None) if item.isdigit() and item.isascii()             else (item if item.startswith(("p:", "q:", "qc:", "x:", STATE_REF)) or item in ("att", "tempo", "geo:country", "geo:state") else None)
         node["cond"] = {"item": ref, "op": op if op in OPS else "eq", "value": form.get("value", "").strip()[:200]}
         if "name" in form:

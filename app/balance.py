@@ -280,7 +280,7 @@ def _marked_basis(survey, sources):
     r = Response
     done = db.session.execute(db.select(db.func.count(r.id), db.func.max(r.id), db.func.sum(r.version)).filter(
         r.survey_id == survey.id, r.source.in_(sources), r.status == r.COMPLETED)).one()
-    items = [[i.id, i.type, i.code, i.config] for b in survey.blocks for i in b.items]
+    items = [[i.id, i.type, i.code, i.config] for i in survey.elements()]
     basis = [list(done), survey.qversion, quality.rules(survey), export.threshold(survey), export.speeder_rule(survey),
              export.rsi_limit(survey), items]
     return hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()

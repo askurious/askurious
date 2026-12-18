@@ -154,7 +154,7 @@ def _identifiers_sentence(survey, open_answers):
                 + ", e.g. ids of a panel; pseudonymous); they are not in this dataset.")
     else:
         out += " No identifiers from the link were stored."
-    codes = [i.code for b in survey.blocks for i in b.items if i.type == "personal_code"]
+    codes = [i.code for i in survey.elements() if i.type == "personal_code"]
     if codes:
         out += (" A self-generated personal code to link waves was asked (" + ", ".join(f"`{c}`" for c in codes) + "); "
                 + ("it is included." if open_answers else "it is not included."))
@@ -197,7 +197,7 @@ def readme_md(survey, open_answers=False, include_incomplete=False):
         "- `cdif.jsonld`: the data set and its columns as schema.org JSON-LD after the Cross-Domain Interoperability "
         "Framework (CDIF 1.1: Core, Discovery, Data Description), for catalogues across disciplines.",
     ]
-    for note in dict.fromkeys(i.kind.long_export_note for b in survey.blocks for i in b.items
+    for note in dict.fromkeys(i.kind.long_export_note for i in survey.elements()
                               if i.kind.long_export and (open_answers or not i.kind.long_private)):
         lines.append(note)
     from app import coding
@@ -220,11 +220,11 @@ def readme_md(survey, open_answers=False, include_incomplete=False):
                      "pass), `zeile` (the table row, as in the suffix `_n` of `data.csv`), the values of that row, then "
                      "the answers given in that pass.")
     if include_incomplete and (lines[-1].startswith(("- `vignettes_", "- `loop_")) or any(
-            i.kind.long_export and (open_answers or not i.kind.long_private) for b in survey.blocks for i in b.items)):
+            i.kind.long_export and (open_answers or not i.kind.long_private) for i in survey.elements())):
         lines.append("- The long formats hold the same participations as `data.csv`; `resp_id` joins them.")
     from app.models import Asset
 
-    if any(a.status == Asset.APPROVED for b in survey.blocks for i in b.items if i.type != "media" for a in i.assets):
+    if any(a.status == Asset.APPROVED for i in survey.elements() if i.type != "media" for a in i.assets):
         lines.append("- `images.zip`: the images shown in the questionnaire (`image_<variable>_<n>.*`) and `images.csv`, "
                      "which names each image's variable, variant, source (upload or AI) and, for generated images, "
                      "model, style and prompt. Its rights_* columns record image-specific attribution, terms and "

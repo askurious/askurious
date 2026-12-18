@@ -151,7 +151,7 @@ def _fill_consent(survey):
     early still shows participants a full consent, not an empty one (UI/UX audit 2026-10-16, 1)."""
     from app import duration
 
-    consent = next((i for b in survey.blocks for i in b.items if i.type == "consent"), None)
+    consent = next(iter(survey.elements("consent")), None)
     if consent is None:
         return
     config = dict(consent.config or {})

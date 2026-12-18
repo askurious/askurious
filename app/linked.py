@@ -134,7 +134,7 @@ def link_survey(survey, user):
     linked, skipped = 0, []
     for block in survey.blocks:
         for item in block.items:
-            if is_linked(item) or not item.kind.collects_answer or item.type in ("consent", "page_break"):
+            if is_linked(item) or not item.kind.collects_answer or item.kind.frame:
                 continue
             if (item.config or {}).get("construct"):  # from the toolbox: linked to the toolbox already
                 continue
@@ -519,7 +519,7 @@ def save_survey(survey, user, touch=True):
     the translation page). Returns the number of other uses changed."""
     if not survey.is_editable:
         return 0
-    return sum(save_template(i, user, touch) for b in survey.blocks for i in b.items if is_linked(i))
+    return sum(save_template(i, user, touch) for i in survey.elements() if is_linked(i))
 
 
 def unlink(item):

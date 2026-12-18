@@ -80,7 +80,7 @@ def enabled(survey=None):
 
 
 def chat_items(survey):
-    return [i for b in survey.blocks for i in b.items if i.type == "ai_chat"]
+    return survey.elements("ai_chat")
 
 
 def access(survey):

@@ -32,7 +32,7 @@ def supported(item: Any) -> bool:
     """Can this element carry a condition? Every element of a page but the consent and page breaks; a Rechenwert
     is never shown, a feedback element (results so far) shows what it has to the people who get there, and live
     polls and interview guides have no pages of this kind."""
-    if item.type in ("consent", "page_break") or item.kind.computed or item.kind.category == "feedback":
+    if item.kind.frame or item.kind.computed or item.kind.category == "feedback":
         return False
     survey = item.block.survey if item.block is not None else None
     return survey is None or (survey.live is None and survey.interview is None)
@@ -41,7 +41,7 @@ def supported(item: Any) -> bool:
 def of(item: Any) -> dict[str, Any] | None:
     """The stored condition of the question, or None."""
     cond = (item.config or {}).get(KEY)
-    if not isinstance(cond, dict) or cond.get("item") is None or item.type in ("consent", "page_break") \
+    if not isinstance(cond, dict) or cond.get("item") is None or item.kind.frame \
             or item.kind.computed or item.kind.category == "feedback":  # as supported(), without the survey
         return None
     return cond
@@ -136,7 +136,7 @@ def check(survey: Any) -> list[tuple[str, str, Any, Any]]:
     that cannot be read for sure (what blocks the start is in problems)."""
     from app.conditions import number_problems
 
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     out: list[tuple[str, str, Any, Any]] = []
     for block in survey.blocks:
         for item in block.items:
@@ -181,4 +181,4 @@ def remap(config: dict[str, Any] | None, twin: Callable[[Any], Any]) -> tuple[di
 
 def any_in(survey: Any) -> bool:
     """True if a question of the survey is shown only to some (paths_differ, the duration estimate)."""
-    return any(of(i) for b in survey.blocks for i in b.items)
+    return any(of(i) for i in survey.elements())

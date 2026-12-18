@@ -677,7 +677,7 @@ def _number(doc: _Doc, order: Order, blocks: Mapping[Any, Any]) -> None:
     for node, _ in order:
         block = blocks.get(node.get("block")) if node.get("t") == "block" else None
         for item in (block.items if block else []):
-            if item.kind.collects_answer and item.type not in ("consent", "page_break") and item.id not in doc.numbers:
+            if item.kind.collects_answer and not item.kind.frame and item.id not in doc.numbers:
                 n += 1
                 doc.numbers[item.id] = n
 

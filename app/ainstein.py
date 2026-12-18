@@ -1437,7 +1437,7 @@ def build_survey(project, plan, langs, agreed, choices, demographics=None):
         survey.consent_item.config = {**survey.consent_item.config, "ethics": True}
     chosen = demographics  # age and sex, or the bundle "Demografie kurz (RatSWD)"
     wizard.add_demographics(survey, chosen if chosen in wizard.DEMOGRAPHIC_CHOICES else "basis")
-    missing, used = [], {i.code for b in survey.blocks for i in b.items}
+    missing, used = [], {i.code for i in survey.elements()}
     codes_of = {}  # construct name -> [variable names], for the study plan (also <code>_pre and <code>_post)
 
     def build(n, c, code):

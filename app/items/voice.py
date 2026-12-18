@@ -267,7 +267,7 @@ def remove_survey(survey_uid):
 
 
 def used(survey):
-    return any(i.type == "voice" for b in survey.blocks for i in b.items)
+    return survey.has_element("voice")
 
 
 EXTRA_CAP = 22 * 1024 * 1024  # what the recordings of one page may add at most: with the form under the 25 MB of the proxy
@@ -282,7 +282,7 @@ def records(uid):
     survey = links.resolve(uid) if uid else None
     if survey is None:
         return 0
-    total = sum(limit(i.kind.max_seconds(i)) for b in survey.blocks for i in b.items if i.type == "voice")
+    total = sum(limit(i.kind.max_seconds(i)) for i in survey.elements() if i.type == "voice")
     return min(total, EXTRA_CAP)
 
 
@@ -428,7 +428,7 @@ def zip_file(survey, responses):
     import tempfile
     import zipfile
 
-    items = [i for b in survey.blocks for i in b.items if i.type == "voice"]
+    items = survey.elements("voice")
     buf = tempfile.SpooledTemporaryFile(max_size=16 * 1024 * 1024)
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
         for r in responses:

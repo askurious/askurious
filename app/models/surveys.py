@@ -308,10 +308,24 @@ class Survey(db.Model):
             return "interview"
         return "diary" if self.sampling is not None else "survey"
 
+    def elements(self, *types):
+        """The elements of the questionnaire in their order, block by block; with types only those of these types.
+        The one way to walk the questionnaire, instead of a loop over blocks and items in every module (design pattern
+        review 2026-12-18, E6)."""
+        return [i for b in self.blocks for i in b.items if not types or i.type in types]
+
+    def elements_by_id(self):
+        """{id: element} of the questionnaire."""
+        return {i.id: i for i in self.elements()}
+
+    def has_element(self, *types):
+        """Whether the questionnaire holds an element of one of these types."""
+        return any(i.type in types for b in self.blocks for i in b.items)
+
     @property
     def consent_item(self):
         """The survey's consent: the first one alone in its block, else the first one."""
-        consents = [i for b in self.blocks for i in b.items if i.type == "consent"]
+        consents = self.elements("consent")
         alone = [i for i in consents if len(i.block.items) == 1]
         return (alone or consents or [None])[0]
 

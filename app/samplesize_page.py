@@ -22,7 +22,7 @@ def index():
     survey = _survey()
     conjoint = maxdiff = paired = None
     if survey:
-        items = [i for b in survey.blocks for i in b.items]
+        items = survey.elements()
         cj = next((i for i in items if i.type == "conjoint"), None)
         if cj:
             levels = cj.kind.level_counts(cj)

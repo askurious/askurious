@@ -629,7 +629,7 @@ def copy_item(item, target):
     copy then has `.untranslated` (the language the texts are in), and translating them is the person's job."""
     from app import edit_guard, flow
 
-    if item.type in ("consent", "page_break"):
+    if item.kind.frame:
         raise ValueError(item.type)
     block = Block(position=len(target.blocks), titles={target.default_language: target.next_block_title()})
     # the names of the target read under its row: members editing it at the same time

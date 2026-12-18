@@ -234,7 +234,7 @@ def _rename(survey, item, code, lang, say, held):
     # read from the database under the survey's row: a name another member gave a question a moment ago is
     # taken, though this request loaded the questionnaire before
     taken = (edit_guard.taken_codes(survey, but={item.id}) if code != item.code
-             else {i.code for b in survey.blocks for i in b.items if i.id != item.id})
+             else {i.code for i in survey.elements() if i.id != item.id})
     if not CODE_RE.match(code):
         return de_en("Variablenname: Buchstabe am Anfang, dann Buchstaben, Ziffern oder _.",
                      "Variable name: a letter first, then letters, digits or _.")
@@ -589,7 +589,7 @@ def _item_page_html(survey, item, lang, structural, meta_editable):
         languages=LANGUAGE_NAMES,
         # only for who may use it: copying needs "Bearbeiten" in this survey too
         copy_targets=__import__("app.duplicate", fromlist=["item_targets"]).item_targets(current_user, item)
-        if item.type not in ("consent", "page_break") and survey.can(current_user, "editor") else [], problems=problems, structural=structural, meta_editable=meta_editable,
+        if not item.kind.frame and survey.can(current_user, "editor") else [], problems=problems, structural=structural, meta_editable=meta_editable,
         **_lock_banner(survey, item),
         bases=__import__("app.items.score_band", fromlist=["BASES"]).BASES,
         construct=constructs.info(item), zis_changed=constructs.zis_changed(), level_labels=_level_labels(),
@@ -627,7 +627,7 @@ def _linked_box(survey, item, lang):
                 "frozen": linked.frozen(c, current_user, version), "version": version,
                 "switch_refused": linked.switch_refused(item) if version < c.seed_version else None,
                 "new_version": linked.may_change(current_user, c) and linked.new_version_refused(item) is None}
-    if (item.config or {}).get("construct") or not survey.can(current_user, "editor") or item.type in ("consent", "page_break"):
+    if (item.config or {}).get("construct") or not survey.can(current_user, "editor") or item.kind.frame:
         return None
     reason = linked.linkable(item)
     return {"element": None, "reason": reason, "candidates": [] if reason else linked.candidates(current_user, item)}
@@ -987,7 +987,7 @@ def copy_item_to(survey_id, item_id):
 
     survey = get_survey(survey_id)
     item = _get_item(survey, item_id)
-    if item.type in ("consent", "page_break"):  # never copied (the page offers it for neither)
+    if item.kind.frame:  # never copied (the page offers it for neither)
         abort(400)
     if getattr(item.kind, "experimental", None):  # only for whoever has the feature (security audit 2026-10-06, S12)
         experimental_web.require(item.kind.experimental)

@@ -829,7 +829,7 @@ def element_of(survey, code):
     """The element or the randomization of that variable name, None if there is none."""
     if not code:
         return None
-    found = next((i for b in survey.blocks for i in b.items if i.code == code), None)
+    found = next((i for i in survey.elements() if i.code == code), None)
     return found if found is not None else next((n for n in _randomizers(survey) if n["code"] == code), None)
 
 

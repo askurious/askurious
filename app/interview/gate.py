@@ -212,7 +212,7 @@ def refused_text():
 
 
 def _items(survey):
-    return {i.id: i for b in survey.blocks for i in b.items}
+    return survey.elements_by_id()
 
 
 def _say(ui, de, en, **values):

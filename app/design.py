@@ -64,7 +64,7 @@ def empty_texts(item):
     collects an answer and has no question in the default language, or a row of a scale without its text."""
     from app.items.base import plain
 
-    if not item.kind.collects_answer or item.type in ("consent", "page_break") or item.type in OWN_TEXTS:
+    if not item.kind.collects_answer or item.kind.frame or item.type in OWN_TEXTS:
         return []
     if "question" not in item.kind.default_texts(item.survey.default_language):
         return []
@@ -283,7 +283,7 @@ def title_findings(survey):
         return []
     shown, hidden = [], []
     for block in survey.blocks:
-        if not block.title() or not any(i.type not in ("consent", "page_break") for i in block.items):
+        if not block.title() or all(i.kind.frame for i in block.items):
             continue
         (shown if block.show_title else hidden).append(block)
     if not shown or not hidden:
@@ -317,7 +317,7 @@ class _Checked:
 
     def __init__(self, survey, start):
         self.survey, self.start = survey, start
-        self.all_items = [i for b in survey.blocks for i in b.items]
+        self.all_items = survey.elements()
         self.consent = survey.consent_item
         self.columns = {}
 
@@ -326,7 +326,7 @@ def _check_contents(c):
     """Elements besides the consent, and a description long enough for the consent and the AI support."""
     survey, all_items = c.survey, c.all_items
     findings = []
-    if not [i for i in all_items if i.type not in ("consent", "page_break")]:
+    if not [i for i in all_items if not i.kind.frame]:
         findings.append(Finding(ERROR, de_en("Der Fragebogen enthält außer der Einwilligung noch keine Elemente.",
                                              "The questionnaire has no elements yet apart from the consent.")))
     words = len((survey.description or "").split())
@@ -803,7 +803,7 @@ def _check_consent_records(c):
                     (getattr(survey, "page_timing", False), de_en("die Zeit je Seite", "the time per page"),
                      ("wie lange", "zeit je seite", "zeit pro seite", "bearbeitungszeit", "verweildauer",
                       "how long", "time spent", "time on each page", "time per page")),
-                    (any(i.type == "media" for b in survey.blocks for i in b.items),
+                    (survey.has_element("media"),
                      de_en("wie Video oder Audio abgespielt wurden (Abspielprotokoll)", "how video or audio was played (playback log)"),
                      ("abgespielt", "abspiel", "video", "tonaufnahme", "played", "playback")),
                     (getattr(survey, "focus_paste", False), de_en("Fensterwechsel und Einfügen", "window switches and pasting"),

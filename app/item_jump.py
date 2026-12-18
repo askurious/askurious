@@ -97,7 +97,7 @@ def spans(block: Any) -> list[tuple[Any, dict[str, Any], frozenset[Any]]]:
 
 def over(item: Any) -> list[tuple[Any, dict[str, Any]]]:
     """[(filter question, rule)] that can leave out this element."""
-    if item.block is None or item.kind.computed or item.type in ("consent", "page_break"):
+    if item.block is None or item.kind.computed or item.kind.frame:
         return []
     return [(source, rule) for source, rule, covered in spans(item.block) if item.id in covered]
 
@@ -331,7 +331,7 @@ def check(survey: Any) -> list[tuple[str, str, Any, Any]]:
 
 def referring(survey: Any, item_id: Any) -> list[Any]:
     """The questions of `survey` with a jump to the question `item_id` (deleting it leaves the jump without effect)."""
-    return [i for b in survey.blocks for i in b.items
+    return [i for i in survey.elements()
             if i.id != item_id and any(r.get("to") == item_id for r in stored(i))]
 
 

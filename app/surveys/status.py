@@ -231,7 +231,7 @@ def duplicate(survey_id):
         flash(dup.not_allowed(), "error")
         return redirect(url_for("dashboard.index"))
     # questions already linked stay linked only with the tick, which is set beforehand then (Ralf, 2026-10-28)
-    has_linked = sum(1 for b in survey.blocks for i in b.items if linked.is_linked(i))
+    has_linked = sum(1 for i in survey.elements() if linked.is_linked(i))
     offer_link = not copy_only and (survey.kind == "survey" or has_linked > 0)
     title, with_people, link, error = dup.suggested_title(survey), not copy_only, offer_link and has_linked > 0, None
     if request.method == "POST":

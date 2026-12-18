@@ -65,7 +65,7 @@ def _jumped_over(survey, response, params, lang):
 
     layout, position = response.layout, response.position or 0
     answers = {**runtime.load_answers(response), **{f"p:{k}": v for k, v in params.items()}}
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     conds = runtime.page_conditions(survey, layout)
     before = next((n for n in range(position - 1, -1, -1) if not runtime.is_marker(layout["pages"][n])
                    and runtime.applicable(survey, layout, n, answers, conds=conds)), -1)  # the page shown before

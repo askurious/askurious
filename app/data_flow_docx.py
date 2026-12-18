@@ -59,7 +59,7 @@ def steps(survey: Any) -> list[dict[str, str]]:
     location = geolocation.finest(survey)
     ai = coding.ai_informed(survey)
     hosts = external.hosts(survey) + webservice.privacy_hosts(survey)
-    code = any(i.type == "personal_code" for b in survey.blocks for i in b.items)
+    code = survey.has_element("personal_code")
     chat = _ai_chat_where(survey)
 
     return [

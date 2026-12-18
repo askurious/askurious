@@ -680,6 +680,9 @@ class ItemType:
     order = 100
     collects_answer = True  # False for info text and images
     computed = False  # True: no answer, but a value worked out from the answers (items/calc.py: computed_text)
+    # True: frames the questionnaire and is no question of it (page break, consent): no condition, jump, copy, text
+    # check or scale of its own; asked instead of the two type names (design pattern review 2026-12-18, E1)
+    frame = False
     ends_page = False  # True if the item brings its own submit buttons (consent)
     has_answer_mode = True  # False: the Optional/Hinweis/Pflicht switch makes no sense (e.g. sample comparison)
     category = "items"  # palette group: items | feedback

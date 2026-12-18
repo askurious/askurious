@@ -1309,7 +1309,7 @@ def parse_attributes(survey, spec):
     Returns [(ref, [(label, op, value, share)])]; raises ValueError with what is wrong."""
     from app.panel import entry as panel
 
-    items = {i.code: i for b in survey.blocks for i in b.items if i.kind.collects_answer}
+    items = {i.code: i for i in survey.elements() if i.kind.collects_answer}
     params = {p["name"] for p in panel.config(survey)["params"]}
     out = []
     for line in (spec or "").splitlines():
@@ -1584,7 +1584,7 @@ class _QuotaCheck:
         self.survey, self.quotas, self.check_nodes = survey, quotas, check_nodes
         self.root = flow.tree(survey)
         self.order = flow.block_order(self.root)
-        self.items = {i.id: i for b in survey.blocks for i in b.items}
+        self.items = survey.elements_by_id()
         self.item_block = {i.id: i.block_id for i in self.items.values()}
         declared = panel.config(survey)["params"]
         self.params = {p["name"] for p in declared}
@@ -1948,7 +1948,7 @@ def coverage(survey, quota, items=None, params=None):
     if len(cells) < 2:
         return []
     if items is None:
-        items = {i.id: i for b in survey.blocks for i in b.items}
+        items = survey.elements_by_id()
     if params is None:
         params = {p["name"]: list(p.get("allowed") or []) for p in panel.config(survey)["params"]}
     refs = []
@@ -2088,7 +2088,7 @@ def report(survey, lang=None, only=None, conds=True, counts=None, until=None, ma
     instead of the counters of the real participations (the Methodenteil: the pool of the results page, UI/UX
     audit 2026-10-05); then done and open are those of the pool. shown: the conditions with the words of the page's
     language (a page that only shows them, the results page; UI/UX audit 2026-10-07, W110)."""
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     pool = tuple(sources) != ("real",)
     own = ((counts or _from_responses(survey, only, until, sources))[0]
            if only or until is not None or pool else None)

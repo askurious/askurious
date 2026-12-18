@@ -38,7 +38,7 @@ def details(value):
 def image_assets(survey, approved_only=True):
     from app.models import Asset
 
-    return [a for b in survey.blocks for item in b.items if item.type != "media" for a in item.assets
+    return [a for item in survey.elements() if item.type != "media" for a in item.assets
             if (not approved_only or a.status == Asset.APPROVED) and os.path.splitext(a.filename)[1].lower() in IMAGE_EXTENSIONS]
 
 

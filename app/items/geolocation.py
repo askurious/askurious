@@ -207,7 +207,7 @@ def plz_of(lat, lon):
 # --- pages that may ask for the position --------------------------------------------------------------------------
 
 def used(survey):
-    return survey is not None and any(i.type == "geolocation" for b in survey.blocks for i in b.items)
+    return survey is not None and survey.has_element("geolocation")
 
 
 def allow():
@@ -217,7 +217,7 @@ def allow():
 
 
 def items_of(survey):
-    return [i for b in survey.blocks for i in b.items if i.type == "geolocation"]
+    return survey.elements("geolocation")
 
 
 def store(item):

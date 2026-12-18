@@ -362,7 +362,7 @@ def version_part(survey, values):
         found = next((q for q in survey.quotas if q.id == values["quota_id"]), None)
         kind = "quota"
     elif values.get("item_id") is not None:
-        found = next((i for b in survey.blocks for i in b.items if i.id == values["item_id"]), None)
+        found = next((i for i in survey.elements() if i.id == values["item_id"]), None)
         kind = "item"
     else:
         return "survey", survey

@@ -1102,7 +1102,7 @@ def list_element_types(agent, args):
         return {"element_types": [{"type": k, "name": str(label), "description": "", "group": "live",
                                    "collects_answer": k not in (*live_base.CONTENT, "page_break")}
                                   for k, label in live_base.addable(survey).items()]}
-    used = {i.type for b in survey.blocks for i in b.items} if survey is not None else set()
+    used = {i.type for i in survey.elements()} if survey is not None else set()
     out = []
     for t in items.all_types():
         if t.key == "consent" or (getattr(t, "interview_only", False) and (survey is None or survey.interview is None)):

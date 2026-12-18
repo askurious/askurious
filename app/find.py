@@ -198,7 +198,7 @@ def addable_types(user, survey):
     """The element types the palette of this survey offers to this person (as editor.base.palette_types, without
     the order by use): no guide question, experimental ones only where they are on, a type that needs another
     only beside it. The presets of the palette ("Bildauswahl") are found by their base type and its words."""
-    present = {i.type for b in survey.blocks for i in b.items}
+    present = {i.type for i in survey.elements()}
     out = []
     for t in items.all_types():
         if getattr(t, "interview_only", False):

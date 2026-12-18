@@ -89,7 +89,7 @@ def manage(code):
     counts, people = _counts(survey, st["run"]["id"])
     runs = [{**r, "n": _people(survey, r["id"])} for r in reversed(st["runs"])]
     chosen = request.args.get("item", type=int)
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     selected = items.get(chosen) if chosen in items and items[chosen].type in TYPES else None
     return render_template("live/manage.html", survey=survey, blocks=blocks(survey), st=st, types=types(), addable=addable(survey),
                            type_label=type_label,

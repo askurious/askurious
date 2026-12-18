@@ -178,7 +178,7 @@ def _parameters(survey):
 def _plain_items(survey):
     from app import export
 
-    return [item for block in survey.blocks for item in block.items if not export._loop_rows(item)]
+    return [item for item in survey.elements() if not export._loop_rows(item)]
 
 
 def _multiple(survey, lang=None):

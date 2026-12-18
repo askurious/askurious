@@ -78,7 +78,7 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
 
     if voice.used(survey):
         voice.allow_microphone()  # the page (and the frame of the phone view) may record
-    if geolocation.used(survey) or any(i.type == "map_marker" for b in survey.blocks for i in b.items):
+    if geolocation.used(survey) or survey.has_element("map_marker"):
         geolocation.allow()  # the page (and the frame of the phone view) may ask for the position
     if comment_url:
         g.display_capture = True  # the comment box may take a picture of the page (static/comment_shot.js)

@@ -132,7 +132,7 @@ def reasons(survey, block, sources=None, items=None):
         out.append(de_en("Tempo-Hinweis: Er reagiert auf jede Seite, sobald sie abgeschickt wird",
                          "speed hint: it reacts to each page as soon as it is sent"))
     sources = piping.sources(survey) if sources is None else sources
-    items = {i.id: i for b in survey.blocks for i in b.items} if items is None else items
+    items = survey.elements_by_id() if items is None else items
     page_of = {i.id: n for n, page in enumerate(pages) for i in page}
     seen_types = set()
     for n, page in enumerate(pages, start=1):
@@ -176,7 +176,7 @@ def check(survey):
 
     common = survey_reasons(survey)
     sources = piping.sources(survey)
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     return {b.id: common + reasons(survey, b, sources, items) for b in survey.blocks}
 
 

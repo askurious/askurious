@@ -1282,7 +1282,7 @@ def _build_sheet(survey, lang, layout, printed=None, before=()):
     out = Layout()
     out.place(_intro(ctx, plain(survey.title_in(lang))))
     blocks = {b.id: b for b in survey.blocks}
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     last_block, last_cond = None, None
     for pos, spec in enumerate(layout.get("pages") or []):
         if "end" in spec:

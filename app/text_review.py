@@ -63,7 +63,7 @@ def _lang(survey: Any) -> str:
 
 def reviewable(item: Any) -> bool:
     """Items whose wording may be checked: not the consent, no page break, no locked validated construct."""
-    if item.type in ("consent", "page_break"):
+    if item.kind.frame:
         return False
     meta = (item.config or {}).get("construct")
     from app import constructs

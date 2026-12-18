@@ -60,7 +60,7 @@ def new():
 def guide(code):
     survey = interview_web.survey_of(code)
     chosen = request.args.get("item", type=int)
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     from app.interview import gate as interview_gate
     from app.interview import tasks as interview_tasks
 
@@ -165,7 +165,7 @@ def _part_removed(survey, which, step):
 
 
 def _item_of_guide(survey, action, step):
-    item = next((i for b in survey.blocks for i in b.items if i.id == request.form.get("item", type=int)), None)
+    item = next((i for i in survey.elements() if i.id == request.form.get("item", type=int)), None)
     if item is None or interview.part(item.block) != "guide":
         abort(400)
     return _item_action(survey, item, action, step)
@@ -265,7 +265,7 @@ def place_item(code, item_id):
     survey = interview_web.survey_of(code, need="editor")
     if not survey.is_editable:
         abort(400)
-    item = next((i for b in survey.blocks for i in b.items if i.id == item_id), None)
+    item = next((i for i in survey.elements() if i.id == item_id), None)
     target = next((b for b in survey.blocks if b.id == request.form.get("block_id", type=int)), None)
     if item is None or target is None:
         abort(404)
