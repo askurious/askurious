@@ -26,9 +26,9 @@ from datetime import datetime
 
 import numpy as np
 
-from app import hb, hb_convergence, maxdiff_hb, storage
+from app import estimate_store, hb, hb_convergence, jobs, maxdiff_hb, results_store, storage
 from app.lang import de_en
-from app.maxdiff_hb import load, pool_table, running, settings  # noqa: F401 (shared)
+from app.maxdiff_hb import settings  # noqa: F401 (shared)
 
 FORMAT = 1
 MU_PRIOR_SD = 5.0
@@ -218,7 +218,7 @@ def draw_parameters(result):
 # --- start, current result ---------------------------------------------------------------------------------------
 
 def _stored(item):
-    stored = load(item)
+    stored = estimate_store.load(item)
     return stored if stored and stored.get("format") == FORMAT and stored.get("type") == "cva" else None
 
 
@@ -226,17 +226,15 @@ def start(item, table, pool, background=True, config=None):
     """As maxdiff_hb.start: "started", "running", "current" or "nodata"."""
     from flask import current_app
 
-    from app import jobs
-
     app = current_app._get_current_object()
     inp = model_input(item, table, config)
     if inp is None:
         return "nodata"
-    stored = load(item)
+    stored = estimate_store.load(item)
     if stored and stored.get("key") == inp["key"]:
-        maxdiff_hb.restamp(maxdiff_hb._paths(item)[0], stored, pool)
+        results_store.restamp(estimate_store.paths(item)[0], stored, pool)
         return "current"
-    if not jobs.start(app, "cva_hb", maxdiff_hb._paths(item), inp, pool, background, name=f"hb-item-{item.id}"):
+    if not jobs.start(app, "cva_hb", estimate_store.paths(item), inp, pool, background, name=f"hb-item-{item.id}"):
         return "running"
     return "started"
 
@@ -245,7 +243,7 @@ def current(item):
     """The stored result if it still fits the data of its own data pool, else None (cached per request)."""
     from flask import g, has_request_context
 
-    path = maxdiff_hb._paths(item)[0]
+    path = estimate_store.paths(item)[0]
     try:
         stamp = storage.getmtime(path)
     except OSError:
@@ -253,8 +251,8 @@ def current(item):
     cache = g.setdefault("_hb_current", {}) if has_request_context() else {}
     if (item.id, stamp) in cache:
         return cache[(item.id, stamp)]
-    result = maxdiff_hb._read(path)
-    if result and not (result.get("format") == FORMAT and result.get("type") == "cva" and maxdiff_hb.fits(
+    result = estimate_store.read(path)
+    if result and not (result.get("format") == FORMAT and result.get("type") == "cva" and results_store.fits(
             item, path, result, lambda table: model_input(item, table, result.get("settings")))):
         result = None
     cache[(item.id, stamp)] = result
@@ -266,7 +264,7 @@ def current(item):
 def view(item, table, lang):
     stored = _stored(item)
     inp = model_input(item, table, stored.get("settings") if stored else None)
-    out = {"available": inp is not None, "marker": running(item), "result": None, "state": None, "stale_created": None,
+    out = {"available": inp is not None, "marker": jobs.running(item), "result": None, "state": None, "stale_created": None,
            "min_persons": hb.MIN_PERSONS, "input_key": inp["key"] if inp else None,
            "data_key": inp["data_key"] if inp else None, "seen_key": stored.get("key") if stored else None}
     return _state(item, out, stored, lang)
@@ -274,7 +272,7 @@ def view(item, table, lang):
 
 def revisit(item, before, lang):
     stored = _stored(item)
-    out = {**before, "marker": running(item), "result": None, "state": None, "stale_created": None,
+    out = {**before, "marker": jobs.running(item), "result": None, "state": None, "stale_created": None,
            "unknown": bool(stored and stored.get("key") not in (before.get("seen_key"), before.get("input_key")))}
     if out["unknown"] and before.get("data_key") and stored.get("data_key") == before["data_key"]:
         out["unknown"], out["input_key"] = False, stored["key"]

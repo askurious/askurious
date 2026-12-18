@@ -6,7 +6,7 @@ import re
 import threading
 import time
 
-from app import maxdiff_hb
+from app import estimate_store
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -24,7 +24,7 @@ def test_estimations_wait_for_a_free_place(app, tmp_path):
     for _, marker in paths:  # as start() writes it before the thread begins
         with open(marker, "w", encoding="utf-8") as f:
             json.dump({"state": "running"}, f)
-    threads = [threading.Thread(target=maxdiff_hb._estimate_and_store, args=(app, p, {"key": f"k{n}"}, {}, slow))
+    threads = [threading.Thread(target=estimate_store.estimate_and_store, args=(app, p, {"key": f"k{n}"}, {}, slow))
                for n, p in enumerate(paths)]
     with app.app_context():
         threads[0].start()

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from app import estimate, jobs, maxdiff_hb
+from app import estimate, estimate_store, jobs
 from app.extensions import db
 from app.models import Item
 
@@ -36,8 +36,8 @@ def test_old_format_and_coding_are_not_current(app, client, survey, monkeypatch)
             assert conjoint_hb.model_input(item, table)["key"] != now["key"]
         assert old["key"] != now["key"] and old["data_key"] != now["data_key"]
         # a result stored before: FORMAT 5 with the key of then
-        path = maxdiff_hb._paths(item)[0]
-        maxdiff_hb._write(path, {"format": 5, "type": "conjoint", "key": old["key"], "data_key": old["data_key"],
+        path = estimate_store.paths(item)[0]
+        estimate_store.write(path, {"format": 5, "type": "conjoint", "key": old["key"], "data_key": old["data_key"],
                                  "settings": None, "pids": [], "mu": []})
         assert conjoint_hb.current(item) is None and conjoint_hb._stored(item) is None
         started = []
@@ -48,7 +48,7 @@ def test_old_format_and_coding_are_not_current(app, client, survey, monkeypatch)
         with monkeypatch.context() as m:
             m.setattr(segments, "FORMAT", 1)
             assert segments.model_input(item, table)["key"] != seg["key"]
-        maxdiff_hb._write(segments._paths(item)[0], {"format": 1, "type": "conjoint", "key": seg["key"]})
+        estimate_store.write(segments._paths(item)[0], {"format": 1, "type": "conjoint", "key": seg["key"]})
         assert segments._stored(item) is None
 
 
@@ -83,25 +83,25 @@ def paths(app):
 def test_estimation_process_writes_its_identity_and_a_stranger_is_rescued(app, paths, monkeypatch):
     seen = []
     job = estimate.job_path(paths)
-    maxdiff_hb._write(job, {"kind": "maxdiff_hb", "paths": list(paths), "inp": {"key": "k"}, "pool": {},
+    estimate_store.write(job, {"kind": "maxdiff_hb", "paths": list(paths), "inp": {"key": "k"}, "pool": {},
                             "upload": app.config["UPLOAD_FOLDER"]})
     monkeypatch.setattr(estimate, "lower_priority", lambda: None)
-    monkeypatch.setattr(maxdiff_hb, "_estimate_and_store",
-                        lambda *a, **k: seen.append(maxdiff_hb._read(f"{job}.{os.getpid()}.running")))
+    monkeypatch.setattr(estimate_store, "estimate_and_store",
+                        lambda *a, **k: seen.append(estimate_store.read(f"{job}.{os.getpid()}.running")))
     estimate.main([job])
     assert seen and seen[0]["holder"] == jobs.identity() and seen[0]["inp"] == {"key": "k"}
     # a job file of this very number, but written by a process on another host: it counts as dead
     taken = f"{job}.{os.getpid()}.running"
-    maxdiff_hb._write(taken, {"kind": "maxdiff_hb", "paths": list(paths), "inp": {"key": "k"}, "pool": {},
+    estimate_store.write(taken, {"kind": "maxdiff_hb", "paths": list(paths), "inp": {"key": "k"}, "pool": {},
                               "holder": {**jobs.identity(), "host": "old-container"}})
     assert not jobs.holder_alive(paths)
-    maxdiff_hb._write(taken, {"kind": "maxdiff_hb", "paths": list(paths), "inp": {"key": "k"}, "pool": {},
+    estimate_store.write(taken, {"kind": "maxdiff_hb", "paths": list(paths), "inp": {"key": "k"}, "pool": {},
                               "holder": jobs.identity()})
     assert jobs.holder_alive(paths)
-    then = (datetime.now(timezone.utc) - timedelta(seconds=maxdiff_hb.STALE_HEARTBEAT + 5)).isoformat()
-    maxdiff_hb._write(paths[1], {"state": "running", "started": then, "beat": then, "progress": 0.5, "key": "k",
+    then = (datetime.now(timezone.utc) - timedelta(seconds=estimate_store.STALE_HEARTBEAT + 5)).isoformat()
+    estimate_store.write(paths[1], {"state": "running", "started": then, "beat": then, "progress": 0.5, "key": "k",
                                  "pool": {}})
-    assert not jobs.stale(paths, maxdiff_hb._read(paths[1]))
+    assert not jobs.stale(paths, estimate_store.read(paths[1]))
 
 
 # --- W-3: the price as a number has one coefficient ------------------------------------------------------------------

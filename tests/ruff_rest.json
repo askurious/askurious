@@ -83,9 +83,6 @@
  "app/auth_page.py": {
   "SLF001": 16
  },
- "app/background.py": {
-  "SLF001": 2
- },
  "app/balance.py": {
   "B905": 2
  },
@@ -106,7 +103,7 @@
  "app/boards/compute.py": {
   "B905": 6,
   "SIM105": 1,
-  "SLF001": 2
+  "SLF001": 1
  },
  "app/boards/pages.py": {
   "BLE001": 1
@@ -178,8 +175,7 @@
  },
  "app/compute.py": {
   "BLE001": 4,
-  "SIM105": 1,
-  "SLF001": 14
+  "SIM105": 1
  },
  "app/compute_node.py": {
   "B007": 1,
@@ -187,7 +183,7 @@
   "SIM105": 1
  },
  "app/compute_page.py": {
-  "SLF001": 6
+  "SLF001": 3
  },
  "app/conditions.py": {
   "SIM114": 1,
@@ -196,15 +192,14 @@
  "app/conjoint_hb.py": {
   "B007": 2,
   "B023": 2,
-  "B905": 3,
-  "SLF001": 4
+  "B905": 3
  },
  "app/conjoint_interactions.py": {
   "B007": 2,
   "B023": 1,
   "B905": 5,
   "SIM300": 1,
-  "SLF001": 9
+  "SLF001": 8
  },
  "app/construct_catalog.py": {
   "B905": 1,
@@ -244,7 +239,7 @@
  },
  "app/cva_hb.py": {
   "B905": 2,
-  "SLF001": 6
+  "SLF001": 2
  },
  "app/data_revision.py": {
   "B023": 1
@@ -335,13 +330,12 @@
   "SLF001": 1
  },
  "app/estimate.py": {
-  "SIM105": 2,
-  "SLF001": 11
+  "SIM105": 2
  },
  "app/export.py": {
   "SIM115": 2,
   "SIM300": 1,
-  "SLF001": 3
+  "SLF001": 2
  },
  "app/export_documents.py": {
   "SLF001": 1
@@ -583,8 +577,7 @@
   "SIM115": 1
  },
  "app/jobs.py": {
-  "SIM105": 1,
-  "SLF001": 6
+  "SIM105": 1
  },
  "app/joinlinks_page.py": {
   "SLF001": 5
@@ -602,7 +595,7 @@
   "SIM105": 1
  },
  "app/lifecycle.py": {
-  "SLF001": 2
+  "SLF001": 1
  },
  "app/limits.py": {
   "BLE001": 1,
@@ -680,8 +673,6 @@
  },
  "app/maxdiff_hb.py": {
   "B905": 2,
-  "BLE001": 1,
-  "SIM105": 3,
   "SIM300": 1
  },
  "app/media.py": {
@@ -734,7 +725,7 @@
   "SLF001": 4
  },
  "app/paired_hb.py": {
-  "SLF001": 6
+  "SLF001": 2
  },
  "app/panel/entry.py": {
   "B007": 1,
@@ -747,7 +738,7 @@
  },
  "app/panel/models.py": {
   "B905": 4,
-  "SLF001": 13
+  "SLF001": 10
  },
  "app/paper.py": {
   "B007": 2,
@@ -836,7 +827,7 @@
  },
  "app/results.py": {
   "B905": 17,
-  "SLF001": 6
+  "SLF001": 4
  },
  "app/results_pdf.py": {
   "B905": 7,
@@ -874,7 +865,7 @@
   "B905": 6,
   "SIM105": 2,
   "SIM108": 1,
-  "SLF001": 22
+  "SLF001": 14
  },
  "app/sem/base.py": {
   "B007": 10,
@@ -882,7 +873,7 @@
   "SIM108": 1
  },
  "app/sem/bootstrap.py": {
-  "SLF001": 2
+  "SLF001": 1
  },
  "app/sem/means.py": {
   "B007": 2,
@@ -896,9 +887,6 @@
  "app/sem/ordinal.py": {
   "B007": 4,
   "SLF001": 9
- },
- "app/sem/planning.py": {
-  "SLF001": 1
  },
  "app/sem/r_script.py": {
   "B007": 1
@@ -938,7 +926,7 @@
  "app/simulator.py": {
   "B023": 2,
   "SIM300": 1,
-  "SLF001": 4
+  "SLF001": 3
  },
  "app/snapshots.py": {
   "SIM105": 1
@@ -994,7 +982,7 @@
  },
  "app/surveys/results.py": {
   "B905": 1,
-  "SLF001": 3
+  "SLF001": 1
  },
  "app/surveys/seal.py": {
   "BLE001": 1

@@ -25,7 +25,7 @@ import secrets
 
 from flask import current_app
 
-from app import locks, storage, tool_downloads
+from app import jobs, locks, storage, tool_downloads
 from app.extensions import db
 from app.models import ContactEntry, Erasure, Response, SplitSession
 
@@ -377,8 +377,7 @@ def _forget_in_files(survey, pids, results=True):
     from app.interview import search as interview_search
 
     interview_search.forget(survey.uid)  # the word counts of the interviews kept in memory (code review 2026-10-08, R5)
-    base = storage.results(survey.uid)  # see maxdiff_hb.folder, results_store
-    from app import jobs
+    base = storage.results(survey.uid)  # see estimate_store.folder, results_store
 
     # every running estimation has them in its input (HB, LC, the bootstraps of SEM and omega): stopped, writes nothing,
     # its job files with the answers go (review C3; code review 2026-10-08, S6)

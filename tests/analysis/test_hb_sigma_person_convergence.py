@@ -3,7 +3,7 @@ person, app/hb.person_rhat, app/hb_convergence.person_check), 2026-11-23."""
 import numpy as np
 import pytest
 
-from app import hb
+from app import estimate_store, hb
 from app import hb_convergence as hc
 from app.choice_model import ChoiceSet
 from app.extensions import db
@@ -108,20 +108,18 @@ def _run_cbc(app, client):
 
 def _rewrite(app, change):
     with app.app_context():
-        from app import conjoint_hb, maxdiff_hb
 
         item = db.session.get(Item, 2)
-        res = change(conjoint_hb.load(item))
-        maxdiff_hb._write(maxdiff_hb._paths(item)[0], res)
+        res = change(estimate_store.load(item))
+        estimate_store.write(estimate_store.paths(item)[0], res)
         return res
 
 
 def test_cbc_stores_and_shows_sigma_and_the_person_hint(app, client, survey):
     _run_cbc(app, client)
     with app.app_context():
-        from app import conjoint_hb
 
-        res = conjoint_hb.load(db.session.get(Item, 2))
+        res = estimate_store.load(db.session.get(Item, 2))
         assert res["rhat_sigma_max"] is not None and res["ess_sigma_min"] is not None
         assert res["person_rhat_checked"] == len(res["pids"]) and res["person_rhat_share"] is not None
         assert res["rhat_max"] >= res["rhat_sigma_max"] and res["ess_min"] <= res["ess_sigma_min"]
@@ -149,9 +147,9 @@ def test_person_hint_offers_the_longer_run_once_and_reaches_the_simulator(app, c
     book = client.get("/surveys/1/export/codebook.csv").data.decode("utf-8-sig")
     assert "über 5 %: mit doppelter Länge neu schätzen" in book
     with app.test_request_context():
-        from app import conjoint_hb, simulator
+        from app import simulator
 
-        conv = hc.view(conjoint_hb.load(db.session.get(Item, 2)))
+        conv = hc.view(estimate_store.load(db.session.get(Item, 2)))
         assert conv["person_note"] and "30,0 %" in conv["person_note"]
         notes = simulator._notes({"hb": {"state": "current", "result": {"convergence": conv, "warnings": []}}}, "hb")
         assert conv["person_note"] in notes

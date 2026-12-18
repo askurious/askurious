@@ -6,6 +6,7 @@ import random
 
 import numpy as np
 
+from app import estimate_store
 from app.extensions import db
 from app.models import Item, Response, Survey, new_pid
 from tests.analysis import test_acbc_results as acbc
@@ -72,7 +73,7 @@ def test_cbc_button_estimate_recovers_segments_and_exports(app, client, survey):
         from app import conjoint_hb
 
         item = db.session.get(Item, 2)
-        res = conjoint_hb.load(item)
+        res = estimate_store.load(item)
         assert res["type"] == "conjoint" and len(res["pids"]) == 80 and res["settings"]["burn"] == 400
         assert os.path.exists(os.path.join(app.config["UPLOAD_FOLDER"], "hb", item.block.survey.uid, "item_2.json"))
         util = np.array(res["util"])
@@ -150,7 +151,7 @@ def test_acbc_hb_with_price_and_threshold(app, client, survey):
         from app import conjoint_hb
 
         item = db.session.get(Item, 2)
-        res = conjoint_hb.load(item)
+        res = estimate_store.load(item)
         assert res["type"] == "acbc" and len(res["pids"]) == 60 and len(res["spans"]) == 4
         util = np.array(res["util"])
         for _, start, n in res["spans"]:
@@ -237,9 +238,9 @@ def test_running_estimation_shows_only_its_bar(app, client, survey):
     client.post("/surveys/1/results/hb/2", data={"source": "real"})
     with app.app_context():
         item = db.session.get(Item, 2)
-        conjoint_hb.maxdiff_hb._write(conjoint_hb.maxdiff_hb._paths(item)[1], {   # a run in progress (its marker)
-            "state": "running", "started": conjoint_hb.maxdiff_hb._now().isoformat(),
-            "beat": conjoint_hb.maxdiff_hb._now().isoformat(), "progress": 0.3, "key": "x", "pool": {}})
+        conjoint_hb.estimate_store.write(conjoint_hb.estimate_store.paths(item)[1], {   # a run in progress (its marker)
+            "state": "running", "started": conjoint_hb.estimate_store.now().isoformat(),
+            "beat": conjoint_hb.estimate_store.now().isoformat(), "progress": 0.3, "key": "x", "pool": {}})
     part = client.get("/surveys/1/results?hb_part=2", headers={"X-Requested-With": "fetch"}).data.decode()
     assert "data-hb-running" in part and "Schätzung der individuellen Nutzen läuft" in part
     assert "hb-utilities" not in part and "hb-conv-note" not in part and "Neu schätzen mit doppelter Länge" not in part

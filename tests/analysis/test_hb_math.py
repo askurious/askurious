@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
+from app import estimate_store, results_store
 from app.extensions import db
 from app.models import Item, Survey
 from tests.analysis.test_maxdiff import setup
@@ -43,8 +44,8 @@ def test_h1_disconnected_maxdiff_gets_no_hb_estimate(app, client, survey):
         from app import maxdiff_hb
 
         item = db.session.get(Item, 2)
-        assert maxdiff_hb.load(item) is None
-        table = maxdiff_hb.pool_table(item.survey, {"sources": ["dummy"], "drop": True})
+        assert estimate_store.load(item) is None
+        table = results_store.pool_table(item.survey, {"sources": ["dummy"], "drop": True})
         assert maxdiff_hb.model_input(item, table) is None
         assert maxdiff_hb.start(item, table, {"sources": ["dummy"]}, background=False) == "disconnected"
 
@@ -59,16 +60,16 @@ def test_h1_existing_estimate_of_a_disconnected_design_is_not_shown(app, client,
     assert "<strong>fertig</strong>" in client.get("/surveys/1/results/analysis/2?source=dummy").data.decode()
     assert "md_hb_util1" in client.get("/surveys/1/export/data.csv?source=dummy").data.decode()
     monkeypatch.undo()
-    maxdiff_hb._FITS.clear()  # the verdicts are kept per process; a new program (here: the check back on) is a new process
     from app import results_store
 
+    results_store._FITS.clear()  # the verdicts are kept per process; a new program (here: the check back on) is a new process
     monkeypatch.setattr(results_store, "_program", "a new version")  # ... with another program (stored with the estimate, V1)
     html = client.get("/surveys/1/results/analysis/2?source=dummy").data.decode()
     assert "Die Aussagen zerfallen in 2 Gruppen" in html and "eine längere Kette ändert daran nichts" in html
     assert "<strong>fertig</strong>" not in html and "md-boxes" not in html and "keine aktuelle HB-Schätzung" not in html
     assert "md_hb_util1" not in client.get("/surveys/1/export/data.csv?source=dummy").data.decode()
     with app.app_context():
-        assert maxdiff_hb.load(db.session.get(Item, 2)) is not None       # the file stays, it is only not used
+        assert estimate_store.load(db.session.get(Item, 2)) is not None       # the file stays, it is only not used
         assert maxdiff_hb.current(db.session.get(Item, 2)) is None
 
 
@@ -133,7 +134,7 @@ def test_h3_conjoint_names_constant_and_price_separately(app, client, survey):
         from app import conjoint_hb
 
         item = db.session.get(Item, 2)
-        res = conjoint_hb.load(item)
+        res = estimate_store.load(item)
         assert res["sigma_util"] > 0 and res["sigma_asc"] > 0 and res["sigma_price"] > 0
         assert res["sigma_util"] != pytest.approx(float(np.mean(res["sigma_diag"])), rel=0.01)
         view = conjoint_hb.summary(item, res, "de")

@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import requests
 
-from app import compute, compute_node
+from app import compute, compute_node, estimate_store
 from app.extensions import db
 from app.models import Item
 from tests.analysis.test_maxdiff_hb import with_dummies
@@ -55,23 +55,21 @@ def _quiet(app, item_id, seconds, module="maxdiff_hb"):
     """Make the marker of a job on the Rechenknecht look silent for that long."""
     import importlib
 
-    from app import maxdiff_hb
-
+    paths = getattr(importlib.import_module(f"app.{module}"), "_paths", estimate_store.paths)  # HB: estimate_store
     with app.app_context():
-        path = importlib.import_module(f"app.{module}")._paths(db.session.get(Item, item_id))[1]
-        marker = maxdiff_hb._read(path)
+        path = paths(db.session.get(Item, item_id))[1]
+        marker = estimate_store.read(path)
         then = (datetime.now(timezone.utc) - timedelta(seconds=seconds)).isoformat()
         marker.update(beat=then, started=then)
         marker.pop("asked", None)
-        maxdiff_hb._write(path, marker)
+        estimate_store.write(path, marker)
         return marker
 
 
 def _stored(app, item_id=2):
-    from app import maxdiff_hb
 
     with app.app_context():
-        return maxdiff_hb.load(db.session.get(Item, item_id))
+        return estimate_store.load(db.session.get(Item, item_id))
 
 
 def test_signature_and_packing():
@@ -118,9 +116,8 @@ def test_estimate_on_the_node_equals_the_local_one(app, client, survey, node):
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50"})       # here, HB_SYNC
     local = _stored(app)
     with app.app_context():
-        from app import maxdiff_hb
 
-        os.remove(maxdiff_hb._paths(db.session.get(Item, 2))[0])
+        os.remove(estimate_store.paths(db.session.get(Item, 2))[0])
     app.config.update(COMPUTE_URL=NODE, HB_SYNC=False)
     r = client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50"},
                     headers={"X-Requested-With": "fetch"})

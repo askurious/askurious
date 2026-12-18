@@ -9,7 +9,7 @@ import re
 
 from werkzeug.datastructures import MultiDict
 
-from app import jobs, maxdiff_hb, results_store
+from app import estimate_store, jobs, results_store
 from app.extensions import db
 from app.models import Response, Survey
 from app.sem import fit_job as sem_fit_job
@@ -36,8 +36,8 @@ def _through_job(app, client, monkeypatch):
     def start(app_, kind, paths, inp, pool, background=True, name="hb"):
         assert kind == "sem_fit" and background
         started.append((paths, inp))
-        now = maxdiff_hb._now().isoformat()
-        maxdiff_hb._write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.25,
+        now = estimate_store.now().isoformat()
+        estimate_store.write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.25,
                                      "key": inp["key"]})
         return True
 
@@ -48,8 +48,8 @@ def _through_job(app, client, monkeypatch):
     sent = json.loads(json.dumps(inp))  # as the estimation process and the Rechenknecht get it
     result = json.loads(json.dumps(sem_fit_job.run(sent, progress=lambda share: None)))
     with app.app_context():
-        maxdiff_hb._remove(paths[1])
-        maxdiff_hb._write(paths[0], {**result, "pool": {}, "created": maxdiff_hb._now().isoformat()})
+        estimate_store.remove(paths[1])
+        estimate_store.write(paths[0], {**result, "pool": {}, "created": estimate_store.now().isoformat()})
     done = (client.get("/surveys/1/results?go=1").data.decode() + client.get("/surveys/1/results/model?go=1").data.decode())
     return running, sent, done, paths
 
@@ -107,8 +107,8 @@ def test_status_and_a_run_for_another_page(app, client, survey):
         s = db.session.get(Survey, 1)
         paths = sem_bootstrap.fit_paths(s)
         os.makedirs(os.path.dirname(paths[1]), exist_ok=True)
-        now = maxdiff_hb._now().isoformat()
-        maxdiff_hb._write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.5, "key": "a"})
+        now = estimate_store.now().isoformat()
+        estimate_store.write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.5, "key": "a"})
     assert client.get("/surveys/1/results/sem-fit/status?key=a").get_json() == \
         {"state": "running", "progress": 0.5, "queued": False}
     assert client.get("/surveys/1/results/sem-fit/status?key=b").get_json() == \

@@ -62,9 +62,9 @@ def _start_as(app, user, claims, monkeypatch, submitted):
     """jobs.start of a counted kind by `user` in a request, with the marker claim answered by `claims` (a function)."""
     from flask_login import login_user
 
-    from app import jobs, maxdiff_hb
+    from app import jobs
 
-    monkeypatch.setattr(maxdiff_hb, "claim", claims)
+    monkeypatch.setattr(jobs, "claim", claims)
     if submitted is not None:
         monkeypatch.setattr(compute, "submit", lambda app_, kind, paths, inp, pool: submitted.append(kind) or True)
     with app.test_request_context():

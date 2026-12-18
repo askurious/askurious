@@ -1,5 +1,5 @@
-{# The prior on the spread between people of the HB estimation of this question (maxdiff_hb.PRIOR_KEY): the wide
-   inverse Wishart (default, maxdiff_hb.DEFAULT_PRIOR), the fixed one or the hierarchical prior of Huang & Wand (2013). Changing it saves the choice and estimates
+{# The prior on the spread between people of the HB estimation of this question (hb_prior.PRIOR_KEY): the wide
+   inverse Wishart (default, hb_prior.DEFAULT_PRIOR), the fixed one or the hierarchical prior of Huang & Wand (2013). Changing it saves the choice and estimates
    anew at once in the background (surveys.results_hb, static/hb.js), as the covariates of the segments do. Not for the
    ratings-based conjoint (its own sampler). Needs: e, f, survey. #}
 {% from "_learn.html" import why %}

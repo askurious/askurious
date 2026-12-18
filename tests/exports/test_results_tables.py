@@ -6,7 +6,7 @@ import io
 import zipfile
 from types import SimpleNamespace
 
-from app import results_tables
+from app import estimate_store, results_tables
 from app.extensions import db
 from app.models import Item, Response, Survey, new_pid
 from tests.conftest import add, fill_consent
@@ -332,7 +332,7 @@ def test_model_columns_named_under_the_data_pool(app, client, survey, monkeypatc
     add(client, "maxdiff")
     stored = tmp_path / "item.json"
     stored.write_text("{}", encoding="utf-8")
-    monkeypatch.setattr(maxdiff_hb, "_paths", lambda item, app=None: (str(stored), str(stored) + ".run"))
+    monkeypatch.setattr(estimate_store, "paths", lambda item, app=None: (str(stored), str(stored) + ".run"))
     with app.app_context():
         s = db.session.get(Survey, 1)
         code = db.session.scalar(db.select(Item).filter_by(type="maxdiff")).code

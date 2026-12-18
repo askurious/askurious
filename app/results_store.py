@@ -18,6 +18,7 @@ display, as it is out of fresh ones. The file lies next to the HB results (never
 survey), holds what the database next to it holds anyway, and is signed with the SECRET_KEY: a file that was
 changed or comes from elsewhere is not read (it is a pickle, which runs code when loaded).
 """
+import contextlib
 import hashlib
 import hmac
 import io
@@ -28,7 +29,7 @@ import threading
 
 from flask import current_app
 
-from app import storage
+from app import estimate_store, export, hb_prior, lang, storage
 from app.extensions import db
 from app.models import Item, Response
 
@@ -41,8 +42,6 @@ def _path(survey, pool=None, name="results"):
     results (pool["weighted"], app/weights.py) have a file of their own, so switching between both does not
     compute anew. Texts made while computing (warnings, notes) are in the language of the page that computed them,
     so an English page has files of its own ("-en"); outside a request (and before signing in) it is German."""
-    from app import lang
-
     if (pool or {}).get("weighted"):
         name += "-weighted"
     # the view with what quality assurance marks ("Markierte einbeziehen", pool["drop"] False) has a file of its own
@@ -52,7 +51,7 @@ def _path(survey, pool=None, name="results"):
         name += "-markiert"
     if lang.current() != lang.STANDARD:
         name += f"-{lang.current()}"
-    return storage.results(survey.uid, f"{name}.bin")  # see maxdiff_hb.folder
+    return storage.results(survey.uid, f"{name}.bin")  # see estimate_store.folder
 
 
 _program = None
@@ -95,7 +94,7 @@ def _participations(survey, pool):
 
 def fingerprint(survey, pool):
     """The hash of everything the results of this survey and data pool are computed from (see the module text)."""
-    from app import export, quality
+    from app import quality
 
     config = current_app.config
     basis = {
@@ -123,8 +122,8 @@ def fingerprint(survey, pool):
 def parts(survey, pool):
     """(data, setup): two hashes of what fingerprint() reads, without the program. data: the data pool and every
     participation in it with all that is stored about it; setup: the quality rules, the speeder rule and the
-    questionnaire. For a stored estimate (maxdiff_hb.stamp): other data make it stale, another setup is checked."""
-    from app import export, quality
+    questionnaire. For a stored estimate (results_store.stamp): other data make it stale, another setup is checked."""
+    from app import quality
 
     def digest(basis):
         return hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()
@@ -338,3 +337,108 @@ def forget_files(uid):
             storage.remove(os.path.join(folder, name))
         except FileNotFoundError:
             pass
+
+
+# --- stored estimates (HB, latent classes): do they still fit their data? ---------------------------------
+# Formerly part of app/maxdiff_hb.py (design pattern review 2026-12-18, E4).
+
+def pool_table(survey, pool):
+    """The results table for a stored data pool (as results.compute builds it), without HB columns. Built once per
+    request and pool (performance audit 2026-10-06, P6): the check of every stored estimate (current) reads it."""
+    from flask import g, has_request_context
+
+    cache = g.setdefault("_hb_pool_table", {}) if has_request_context() else {}
+    key = (survey.id, json.dumps(pool, sort_keys=True, default=str))
+    if key in cache:
+        return cache[key]
+    sources = pool.get("sources") or ["real"]
+    table = export.rows(survey, pool.get("all", False), sources, pool.get("speeder", export.DEFAULT_SPEEDER_PCT),
+                        True, speed_sources=sources, with_hb=False, with_quality=False)
+    cache[key] = table.keep(lambda r: r.get("qc_marked") != 1) if pool.get("drop") else table
+    return cache[key]
+
+
+_FITS = {}  # the verdicts of fits(), per process
+_FITS_MAX = 512
+
+
+def _pool_part(pool):
+    """The data pool of an estimate as the fingerprint reads it."""
+    return {"sources": pool.get("sources") or ["real"], "all": bool(pool.get("all", False)),
+            "drop": bool(pool.get("drop")), "speeder": pool.get("speeder", export.DEFAULT_SPEEDER_PCT)}
+
+
+def data_fingerprint(survey, pool):
+    """parts of the pool, (data, setup), once per request and pool."""
+    from flask import g, has_request_context
+
+    part = _pool_part(pool)
+    cache = g.setdefault("_hb_fingerprint", {}) if has_request_context() else {}
+    key = (survey.id, json.dumps(part, sort_keys=True, default=str))
+    if key not in cache:
+        cache[key] = parts(survey, part)
+    return cache[key]
+
+
+def stamp(survey, pool):
+    """The pool of a new estimate with the fingerprint of its data (performance audit 2026-10-09b, V1), taken before
+    its table is built: stored with the result, so fits() compares it with the current one instead of building the
+    table. Data that change while the table is read give a newer fingerprint than the stored one, never an older
+    one. "setup" (quality rules, speeder rule, questionnaire) and the version of the program go with it: when one
+    of them changed (a display setting, a holdout, a new check of the model input), it is checked as before."""
+    data, setup = data_fingerprint(survey, pool)
+    return {**pool, "fingerprint": data, "setup": setup, "program": program()}
+
+
+_STAMP = ("fingerprint", "setup", "program")
+
+
+def restamp(path, stored, pool):
+    """A stored estimate that still fits (start() found the same model input) takes the fingerprint of the new
+    pool, if it is the same pool, so the exports read it as current again."""
+    old = stored.get("pool") or {}
+    new = {k: pool.get(k) for k in _STAMP}
+    if new["fingerprint"] and any(old.get(k) != v for k, v in new.items()) and _pool_part(old) == _pool_part(pool):
+        with contextlib.suppress(OSError):
+            estimate_store.write(path, {**stored, "pool": {**old, **new}}, make=False)
+
+
+def fits(item, path, result, build):
+    """Whether a stored estimate (HB or latent classes) still fits the data of its own data pool: build(table) is
+    the model input for the pool's results table (pool_table), None if there is none; it fits if its key is the
+    stored one. Building that table takes seconds with thousands of participations, and the codebook, the data page
+    and every export asked again on each request (performance audit 2026-10-09, N-6). So the verdict is kept per
+    process under everything the table rests on: the fingerprint of the kept results for this pool
+    (fingerprint: every participation of the pool with all that is stored about it, the
+    questionnaire, quality rules and speeder threshold, the program) and the file of the estimate (time, size).
+    The same fingerprint, the same table, the same verdict; any new or changed participation asks again.
+    An estimate started since the performance audit 2026-10-09b (V1) keeps the fingerprint of its data (stamp):
+    under the same program and setup it fits while the data are the same, and new or changed data make it stale;
+    nothing is rebuilt for the check. After a new version of the program or a change of the setup (quality rules,
+    questionnaire) it is checked as above."""
+    settings_now = result.get("settings") or {}
+    if "burn" in settings_now and item.type in hb_prior.PRIOR_TYPES and settings_now.get("prior", "iw") != hb_prior.prior_of(item):
+        return False  # another prior chosen since (PRIOR_KEY): no part of the data fingerprint, so checked here
+    pool = result.get("pool") or {}
+    if pool.get("fingerprint") and pool.get("program") == program():
+        # stored when it was estimated (stamp), by this version of the program: with the same setup, the same data
+        # fit and other data do not, without reading them
+        data, setup = data_fingerprint(item.survey, pool)
+        if pool.get("setup") == setup:
+            return pool["fingerprint"] == data
+    try:
+        st = storage.stat(path)
+        key = (item.id, path, st.st_mtime_ns, st.st_size, lang.current(), fingerprint(item.survey, {
+            "sources": pool.get("sources") or ["real"], "all": bool(pool.get("all", False)),
+            "drop": bool(pool.get("drop")), "speeder": pool.get("speeder", export.DEFAULT_SPEEDER_PCT)}))
+    except OSError:
+        key = None
+    if key is not None and key in _FITS:
+        return _FITS[key]
+    inp = build(pool_table(item.survey, pool))
+    verdict = inp is not None and inp["key"] == result.get("key")
+    if key is not None:
+        if len(_FITS) >= _FITS_MAX:
+            _FITS.clear()
+        _FITS[key] = verdict
+    return verdict

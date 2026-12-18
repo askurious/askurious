@@ -7,7 +7,7 @@ import numpy as np
 from werkzeug.datastructures import MultiDict
 
 from app import choice_model as cm
-from app import choice_predict, conjoint_design, conjoint_hb, hb, hb_convergence, maxdiff_hb, simulator
+from app import choice_predict, conjoint_design, conjoint_hb, hb, hb_convergence, jobs, simulator
 from app.extensions import db
 from app.models import Item, Response, Survey
 
@@ -297,16 +297,16 @@ def test_w9_start_marker_is_claimed_exclusively(tmp_path):
 
     paths = (str(tmp_path / "item_1.json"), str(tmp_path / "item_1.run.json"))
     inp = {"key": "k"}
-    assert maxdiff_hb.claim(paths, inp, {}) is True
-    assert maxdiff_hb.claim(paths, inp, {}) is False                         # a run is marked: no second one
+    assert jobs.claim(paths, inp, {}) is True
+    assert jobs.claim(paths, inp, {}) is False                         # a run is marked: no second one
     os.remove(paths[1])
     other = locks.take("estimation:" + locks.named(paths[1]))                 # another request is starting one
-    assert maxdiff_hb.claim(paths, inp, {}) is False
+    assert jobs.claim(paths, inp, {}) is False
     other.release()                                                           # done, or its process was killed
-    assert maxdiff_hb.claim(paths, inp, {}) is True
+    assert jobs.claim(paths, inp, {}) is True
     with open(paths[1], "w", encoding="utf-8") as f:                          # a failed run may be started again
         json.dump({"state": "error", "started": "2026-10-05T10:00:00+00:00"}, f)
-    assert maxdiff_hb.claim(paths, inp, {}) is True
+    assert jobs.claim(paths, inp, {}) is True
 
 
 # --- M-14: dummy data from a utility model --------------------------------------------------------------------------

@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 from flask import current_app
 
-from app import locks, storage
+from app import estimate_store, locks, storage
 from app.boards.base import (
     _CELL_MIN,
     _TILE_MIN,
@@ -333,7 +333,7 @@ def _path(board, lang=None, only=None, live=False):
         # participation and kept apart: the other links of the dashboard show their state in steps and must not
         # get the newest one through this file
         suffix += "-live"
-    return storage.results(survey.uid, f"board-{board.id}{suffix}.json")  # see maxdiff_hb.folder
+    return storage.results(survey.uid, f"board-{board.id}{suffix}.json")  # see estimate_store.folder
 
 
 def fingerprint(board, lang=None, only=None):
@@ -359,15 +359,13 @@ def fingerprint(board, lang=None, only=None):
 
 def _hb_stamps(board):
     """When the stored HB estimation of each conjoint question on the dashboard was last written (None: none)."""
-    from app import maxdiff_hb
-
     items = {i.id: i for b in board.survey.blocks for i in b.items if i.type in ("conjoint", "acbc")}
     stamps = {}
     for tile in tiles_of(board):
         item = items.get(item_ref(tile["key"])[0]) if tile["key"].startswith("item:") else None
         if item is not None:
             try:
-                stamps[item.id] = storage.getmtime(maxdiff_hb._paths(item)[0])
+                stamps[item.id] = storage.getmtime(estimate_store.paths(item)[0])
             except OSError:
                 stamps[item.id] = None
     return sorted(stamps.items())

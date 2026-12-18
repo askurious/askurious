@@ -2,11 +2,10 @@
 from flask import abort, current_app, flash, redirect, render_template, request
 from flask_login import current_user, login_required
 
+from app import estimate_store, hb_prior, jobs, results_store
 from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import analysis_url, bp, data_pool, get_survey
-
-PRIOR_TYPES = ("maxdiff", "conjoint", "acbc", "paired")  # HB by app/hb.py, with the choice of the prior (as maxdiff_hb)
 
 
 @bp.route("/<sid:survey_id>/results/hb/<int:item_id>", methods=["POST"])
@@ -24,18 +23,18 @@ def results_hb(survey_id, item_id):
     hb_model = export.hb_module(item) if item is not None else None
     if hb_model is None or item.block.survey_id != survey.id:
         abort(404)
-    # the prior on the spread between people (maxdiff_hb.PRIOR_KEY): the choice of the field "Priori der Streuung",
+    # the prior on the spread between people (hb_prior.PRIOR_KEY): the choice of the field "Priori der Streuung",
     # saved before the estimation that uses it; the ratings-based conjoint has its own sampler without it
-    if item.type in PRIOR_TYPES and maxdiff_hb.choose_prior(item, request.form.get("prior")):
+    if item.type in hb_prior.PRIOR_TYPES and hb_prior.choose_prior(item, request.form.get("prior")):
         db.session.commit()
     pool = {**data_pool(survey, request.form), "drop": True}  # as the results page: never with marked participations
     config = None
     if request.form.get("longer"):
-        stored = hb_model.load(item) or {}
+        stored = estimate_store.load(item) or {}
         if stored.get("settings"):
             config = hb_convergence.longer_settings(stored["settings"], maxdiff_hb.settings())
-    pool = maxdiff_hb.stamp(survey, pool)  # the fingerprint of the data first, then the table (V1)
-    state = hb_model.start(item, hb_model.pool_table(survey, pool), pool,
+    pool = results_store.stamp(survey, pool)  # the fingerprint of the data first, then the table (V1)
+    state = hb_model.start(item, results_store.pool_table(survey, pool), pool,
                            background=not current_app.config.get("HB_SYNC"), config=config)
     if state == "started":
         message = de_en("HB-Schätzung gestartet; sie läuft im Hintergrund, die Seite zeigt den Stand.",
@@ -108,7 +107,7 @@ def results_hb_status(survey_id, item_id):
     hb_model = export.hb_module(item) if item is not None else None
     if hb_model is None or item.block.survey_id != survey.id:
         abort(404)
-    marker = hb_model.running(item)
+    marker = jobs.running(item)
     response = (jsonify(state=marker["state"], progress=marker.get("progress") or 0.0, queued=bool(marker.get("queued")))
                 if marker else jsonify(state="done"))
     response.headers["Cache-Control"] = "no-store"
@@ -149,7 +148,7 @@ def _lc_part(survey, item_id, key, kept, run, f):
     from flask import Response as FlaskResponse
     from flask import make_response
 
-    from app import compare, results_store, segments
+    from app import compare, segments
     from app import results as res
 
     if run:
@@ -170,7 +169,7 @@ def _lc_part(survey, item_id, key, kept, run, f):
     if view.get("cov_ids") is not None and segments.covariate_ids(item) != view.get("cov_ids"):
         # other covariates: the answers decide whether a stored estimate fits (a new key), so the view anew
         table = compare.table_of(survey, f)
-        view = segments.view(item, segments.maxdiff_hb.pool_table(survey, {**f, "drop": True}), lang)
+        view = segments.view(item, results_store.pool_table(survey, {**f, "drop": True}), lang)
         if view.get("result"):
             segments.enrich(item, view, data["items"], table, data.get("weighting"))
     elif view.get("unknown") and view.get("result"):
@@ -199,8 +198,8 @@ def results_lc(survey_id, item_id):
     config = None
     if request.form.get("more"):  # "mit mehr Starts": for a solution found by fewer than two of the kept runs
         config = {**segments.settings(), "starts": latent_class.STARTS * 2}  # 100, the top of Masyn's (2013) range
-    pool = segments.maxdiff_hb.stamp(survey, pool)  # the fingerprint of the data first, then the table (V1)
-    state = segments.start(item, segments.maxdiff_hb.pool_table(survey, pool), pool,
+    pool = results_store.stamp(survey, pool)  # the fingerprint of the data first, then the table (V1)
+    state = segments.start(item, results_store.pool_table(survey, pool), pool,
                            background=not current_app.config.get("LC_SYNC"), config=config)
     if state == "started":
         message = de_en("Segmentschätzung gestartet; sie läuft im Hintergrund, die Seite zeigt den Stand.",
@@ -250,8 +249,8 @@ def results_lc_choose(survey_id, item_id):
         db.session.commit()
     if changed and segments.covariate_ids(item) != before:
         # other covariates: another model, estimated anew at once (in the background, as the button does)
-        pool = segments.maxdiff_hb.stamp(survey, {**data_pool(survey, request.form), "drop": True})
-        state = segments.start(item, segments.maxdiff_hb.pool_table(survey, pool), pool,
+        pool = results_store.stamp(survey, {**data_pool(survey, request.form), "drop": True})
+        state = segments.start(item, results_store.pool_table(survey, pool), pool,
                                background=not current_app.config.get("LC_SYNC"))
         return _lc_back(survey, item, request.form, de_en("Kovariaten übernommen; die Segmente werden neu geschätzt.",
                                                           "Covariates applied; the segments are estimated anew.")
@@ -280,7 +279,6 @@ def _omega_part(survey, key, kept, run, f):
     from flask import make_response
 
     from app import results as res
-    from app import results_store
 
     if run:
         return FlaskResponse("", status=409)
@@ -476,15 +474,15 @@ def _ww_back(survey, item, form, message=None, error=False, anchor="ww"):
 def results_ww(survey_id, item_id):
     """Start the search of interactions between the attributes of a CBC or ACBC question with its confirmation, in the
     background like HB (app/conjoint_interactions.py), for the data pool of the results page."""
-    from app import conjoint_interactions, maxdiff_hb
+    from app import conjoint_interactions
 
     survey, item = _ww_item(survey_id, item_id)
-    pool = maxdiff_hb.stamp(survey, {**data_pool(survey, request.form), "drop": True})
+    pool = results_store.stamp(survey, {**data_pool(survey, request.form), "drop": True})
     try:
         splits = int(request.form.get("splits") or conjoint_interactions.SPLITS[0])
     except ValueError:
         splits = conjoint_interactions.SPLITS[0]
-    state = conjoint_interactions.start(item, maxdiff_hb.pool_table(survey, pool), pool, splits,
+    state = conjoint_interactions.start(item, results_store.pool_table(survey, pool), pool, splits,
                                         background=not current_app.config.get("HB_SYNC"))
     messages = {"started": de_en("Suche gestartet; sie läuft im Hintergrund, die Seite zeigt den Stand.",
                                  "Search started; it runs in the background, the page shows how far it is."),

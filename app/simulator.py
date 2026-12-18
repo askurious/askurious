@@ -57,7 +57,7 @@ from typing import Any, cast
 import numpy as np
 import numpy.typing as npt
 
-from app import choice_predict, maxdiff_hb, storage, turf, turf_view, units
+from app import choice_predict, estimate_store, maxdiff_hb, storage, turf, turf_view, units
 from app.lang import de_en
 from app.units import number
 
@@ -106,7 +106,7 @@ SMITH = ("Smith, J. E., & Winkler, R. L. (2006). The optimizer's curse: Skeptici
 
 # --- storage ----------------------------------------------------------------------------------------------------
 
-# saved scenarios, the shown segments (app/segments.py), the prior of the HB estimation (maxdiff_hb.PRIOR_KEY), the
+# saved scenarios, the shown segments (app/segments.py), the prior of the HB estimation (hb_prior.PRIOR_KEY), the
 # display of the HB part-worths (conjoint_hb.SCALE_KEY) and the saved scenarios of the reach (app/turf_view.py):
 # settings of the results page
 RESULT_KEYS = (KEY, "lc", "hb_prior", "hb_scale", "turf", "prca")  # "prca": app/prca_view.py
@@ -180,7 +180,7 @@ def hb_result(item: Any, entry: dict[str, Any] | None) -> dict[str, Any] | None:
         return None
     from app import conjoint_hb, maxdiff_hb
 
-    result = maxdiff_hb.load(item)
+    result = estimate_store.load(item)
     if not result:
         return None
     if item.type == "maxdiff":
@@ -1145,9 +1145,9 @@ def view(item: Any, entry: dict[str, Any] | None, args: Any, lang: str | None, w
                            "filter": out["basis"] in ("hb", "persons"),
                            "table": _segment_table(item, out, lc_found, page_weighting) if out.get("rows") else None}
     if out["basis"] == "pooled":  # the note under the pooled model names a running estimation (W74)
-        from app import maxdiff_hb
+        from app import jobs
 
-        marker = maxdiff_hb.running(item)
+        marker = jobs.running(item)
         out["hb_running"] = bool(marker and marker.get("state") == "running")
     if seg and out.get("_pids") is not None:
         out["segment_size"] = segment_size(*cast(Segments, lc_found)[:2], seg, out["_pids"], weighting)
@@ -1206,7 +1206,7 @@ def _opening_marker(item: Any, part: dict[str, Any], lang: str | None, weighting
     import hashlib
     import json
 
-    from app import maxdiff_hb, segments
+    from app import segments
 
     def stamp(path: Any) -> list[int] | None:
         try:
@@ -1218,7 +1218,7 @@ def _opening_marker(item: Any, part: dict[str, Any], lang: str | None, weighting
     hb, lc = part.get("hb") or {}, part.get("lc") or {}
     # the language of the page too: the numbers of the view are written in it (Z-1)
     basis = [item.id, item.config, lang, _lang(), bool(weighting), [hb.get("state"), hb.get("input_key")],
-             [lc.get("state"), lc.get("input_key")], stamp(maxdiff_hb._paths(item)[0]), stamp(segments._paths(item)[0])]
+             [lc.get("state"), lc.get("input_key")], stamp(estimate_store.paths(item)[0]), stamp(segments._paths(item)[0])]
     return hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()
 
 

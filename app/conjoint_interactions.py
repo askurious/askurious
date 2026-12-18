@@ -47,6 +47,7 @@ import os
 
 import numpy as np
 
+from app import estimate_store, hb_prior, jobs
 from app.choice_model import CAMERON, MCFADDEN, TRAIN, ChoiceSet, fit, undetermined
 from app.lang import de_en
 
@@ -583,7 +584,7 @@ def run(inp, progress=None):
     """Search and confirmation from build_input(); returns the JSON-ready result (no values per person)."""
     import time
 
-    from app import conjoint_hb, maxdiff_hb
+    from app import conjoint_hb
 
     started = time.monotonic()
     coding = conjoint_hb._coding(inp["coding"])
@@ -610,7 +611,7 @@ def run(inp, progress=None):
                 if 0 <= n < len(holdout_sets):
                     holdout_sets[n] = [ChoiceSet(X, chosen) for X, chosen in sets]
         conf = confirm(person_sets, coding, flagged, cfg, conjoint_hb._prior(coding),
-                       maxdiff_hb.prior_args(cfg, conjoint_hb._prior_groups(coding)), inp.get("splits", 3),
+                       hb_prior.prior_args(cfg, conjoint_hb._prior_groups(coding)), inp.get("splits", 3),
                        holdout_sets, part(flagged_share, 1.0))
     for r in rows:
         c = conf.get((r["a"], r["b"])) if conf else None
@@ -725,21 +726,18 @@ def search_data_key(hb_inp):
 # --- storage, start, state -------------------------------------------------------------------------------------
 
 def _paths(item):
-    from app import maxdiff_hb
 
-    d = maxdiff_hb.folder(item)
+    d = estimate_store.folder(item)
     return os.path.join(d, f"item_{item.id}.ww.json"), os.path.join(d, f"item_{item.id}.ww.run.json")
 
 
 def load(item):
-    from app import maxdiff_hb
 
-    result = maxdiff_hb._read(_paths(item)[0])
+    result = estimate_store.read(_paths(item)[0])
     return result if result and result.get("format") == FORMAT and result.get("type") == item.type else None
 
 
 def running(item):
-    from app import jobs
 
     return jobs.marker(_paths(item))
 
@@ -748,7 +746,7 @@ def start(item, table, pool, splits=TASKS, background=True):
     """"started", "running", "current" or "nodata"."""
     from flask import current_app
 
-    from app import conjoint_hb, jobs
+    from app import conjoint_hb
 
     stored_hb = conjoint_hb._stored(item)  # the HB estimate, used when it fits these data and settings
     hb_inp = conjoint_hb.model_input(item, table, stored_hb.get("settings") if stored_hb else None)

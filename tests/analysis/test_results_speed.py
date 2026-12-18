@@ -16,7 +16,17 @@ from datetime import datetime
 
 from sqlalchemy import event
 
-from app import construct_pool, export, heavy, items, maxdiff_hb, methods, quality, results_store
+from app import (
+    construct_pool,
+    estimate_store,
+    export,
+    heavy,
+    items,
+    maxdiff_hb,
+    methods,
+    quality,
+    results_store,
+)
 from app.extensions import db
 from app.models import Item, Response, Survey
 from tests.conftest import CONSENT_OK
@@ -192,16 +202,16 @@ def test_v1_estimate_keeps_the_fingerprint_of_its_data(app, client, survey, monk
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50"})
     with app.app_context():
         item = db.session.get(Item, 2)
-        stored = maxdiff_hb._read(maxdiff_hb._paths(item)[0])
-        assert (stored["pool"]["fingerprint"], stored["pool"]["setup"]) == maxdiff_hb.data_fingerprint(item.survey, stored["pool"])
+        stored = estimate_store.read(estimate_store.paths(item)[0])
+        assert (stored["pool"]["fingerprint"], stored["pool"]["setup"]) == results_store.data_fingerprint(item.survey, stored["pool"])
         assert stored["pool"]["program"] == results_store.program()
         # the old check (build the table, compare the model input) says the same
-        assert maxdiff_hb.model_input(item, maxdiff_hb.pool_table(item.survey, stored["pool"]),
+        assert maxdiff_hb.model_input(item, results_store.pool_table(item.survey, stored["pool"]),
                                       stored.get("settings"))["key"] == stored["key"]
-    maxdiff_hb._FITS.clear()
+    results_store._FITS.clear()
     built = []
-    original = maxdiff_hb.pool_table
-    monkeypatch.setattr(maxdiff_hb, "pool_table", lambda *a: built.append(1) or original(*a))
+    original = results_store.pool_table
+    monkeypatch.setattr(results_store, "pool_table", lambda *a: built.append(1) or original(*a))
     with_hb = client.get("/surveys/1/export/codebook.csv?source=dummy").get_data(as_text=True)
     assert "md_hb_util1" in with_hb and not built                 # current, without building the table
     assert "md_hb_util1" in client.get("/surveys/1/export/data.csv?source=dummy").get_data(as_text=True)
@@ -213,17 +223,17 @@ def test_v1_estimate_keeps_the_fingerprint_of_its_data(app, client, survey, monk
         assert maxdiff_hb.current(db.session.get(Item, 2)) is None and not built   # new data: stale, not rebuilt
     assert "md_hb_util1" not in client.get("/surveys/1/export/codebook.csv?source=dummy").get_data(as_text=True)
     # estimated again for the same model input elsewhere ("current"): the file takes the new fingerprint
-    monkeypatch.setattr(maxdiff_hb, "pool_table", original)
+    monkeypatch.setattr(results_store, "pool_table", original)
     with app.app_context():
         item = db.session.get(Item, 2)
-        path = maxdiff_hb._paths(item)[0]
-        stored = maxdiff_hb._read(path)
-        maxdiff_hb._write(path, {**stored, "pool": {**stored["pool"], "fingerprint": "older"}})
+        path = estimate_store.paths(item)[0]
+        stored = estimate_store.read(path)
+        estimate_store.write(path, {**stored, "pool": {**stored["pool"], "fingerprint": "older"}})
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50"})  # new data: estimated anew
     with app.app_context():
         item = db.session.get(Item, 2)
-        stored = maxdiff_hb._read(maxdiff_hb._paths(item)[0])
-        maxdiff_hb._write(maxdiff_hb._paths(item)[0], {**stored, "pool": {**stored["pool"], "fingerprint": "older"}})
+        stored = estimate_store.read(estimate_store.paths(item)[0])
+        estimate_store.write(estimate_store.paths(item)[0], {**stored, "pool": {**stored["pool"], "fingerprint": "older"}})
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50"})  # same input: "current"
     with app.app_context():
         assert maxdiff_hb.current(db.session.get(Item, 2)) is not None
@@ -236,14 +246,14 @@ def test_v1_estimate_without_fingerprint_is_checked_as_before(app, client, surve
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50"})
     with app.app_context():
         item = db.session.get(Item, 2)
-        path = maxdiff_hb._paths(item)[0]
-        stored = maxdiff_hb._read(path)
+        path = estimate_store.paths(item)[0]
+        stored = estimate_store.read(path)
         pool = {k: v for k, v in stored["pool"].items() if k not in ("fingerprint", "setup", "program")}
-        maxdiff_hb._write(path, {**stored, "pool": pool})           # written before V1
-    maxdiff_hb._FITS.clear()
+        estimate_store.write(path, {**stored, "pool": pool})           # written before V1
+    results_store._FITS.clear()
     built = []
-    original = maxdiff_hb.pool_table
-    monkeypatch.setattr(maxdiff_hb, "pool_table", lambda *a: built.append(1) or original(*a))
+    original = results_store.pool_table
+    monkeypatch.setattr(results_store, "pool_table", lambda *a: built.append(1) or original(*a))
     with app.app_context():
         assert maxdiff_hb.current(db.session.get(Item, 2)) is not None and len(built) == 1
 
@@ -255,10 +265,10 @@ def test_v1_changed_setup_is_checked_as_before(app, client, survey, monkeypatch)
 
     with_dummies(app, client, n=20)
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50"})
-    maxdiff_hb._FITS.clear()
+    results_store._FITS.clear()
     built = []
-    original = maxdiff_hb.pool_table
-    monkeypatch.setattr(maxdiff_hb, "pool_table", lambda *a: built.append(1) or original(*a))
+    original = results_store.pool_table
+    monkeypatch.setattr(results_store, "pool_table", lambda *a: built.append(1) or original(*a))
     with app.app_context():
         item = db.session.get(Item, 2)
         item.texts = {**item.texts, "de": {**item.texts.get("de", {}), "question": "Anders gefragt"}}

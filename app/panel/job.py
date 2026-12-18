@@ -3,7 +3,7 @@ invariance over time of one scale took 105 s with 1500 linked persons, eight sta
 RI-CLPM over ten minutes, which held a web request (nginx ends it after 300 s). Started by "Längsschnitt rechnen"
 (app/panel/models.start), run like HB, the segments and the bootstraps in the estimation process at low priority
 (app/estimate.py) or on the Rechenknecht (app/compute.py), with the same marker, places and progress
-(maxdiff_hb._estimate_and_store). No database and no ids: the linked scores and statements as numbers
+(estimate_store.estimate_and_store). No database and no ids: the linked scores and statements as numbers
 (panel_models.gather), the chosen variables and the settings."""
 import math
 from collections.abc import Callable

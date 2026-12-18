@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app import compute, estimate, jobs, maxdiff_hb
+from app import compute, estimate, estimate_store, jobs, maxdiff_hb
 from app.extensions import db
 from app.models import Survey
 
@@ -31,14 +31,14 @@ def _dead_pid():
     return p.pid
 
 
-def _stale_marker(paths, seconds=maxdiff_hb.STALE_HEARTBEAT + 5):
+def _stale_marker(paths, seconds=estimate_store.STALE_HEARTBEAT + 5):
     then = _old(seconds)
-    maxdiff_hb._write(paths[1], {"state": "running", "started": then, "beat": then, "progress": 0.5, "key": "k",
+    estimate_store.write(paths[1], {"state": "running", "started": then, "beat": then, "progress": 0.5, "key": "k",
                                  "pool": {}})
 
 
 def _job_file(app, paths, pid):
-    maxdiff_hb._write(estimate.job_path(paths) + f".{pid}.running",
+    estimate_store.write(estimate.job_path(paths) + f".{pid}.running",
                       {"kind": "maxdiff_hb", "paths": list(paths), "inp": {"key": "k"}, "pool": {},
                        "upload": app.config["UPLOAD_FOLDER"]})
 

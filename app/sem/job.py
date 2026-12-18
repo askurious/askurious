@@ -1,7 +1,7 @@
 """The bootstrap of a structural equation model as an estimation of its own (app/sem/model.py): started from
 the results page (app/sem/model.start_bootstrap), run like HB and the segments in the estimation process at low
 priority (app/estimate.py) or, where one is set up, on the Rechenknecht (app/compute.py), with the same marker,
-places and progress (maxdiff_hb._estimate_and_store). No database: the input holds the complete cases of the model
+places and progress (estimate_store.estimate_and_store). No database: the input holds the complete cases of the model
 (numbers only, no ids), the model and the method."""
 from collections.abc import Callable
 from typing import Any

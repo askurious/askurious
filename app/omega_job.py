@@ -2,7 +2,7 @@
 2026-10-07, thread "Serverlast bei den Berechnungen"): about 20 s at 2000 participations, which held a web process
 while the page's omega part waited. Started by results.omega_part_state, run like HB, segments and the SEM bootstrap
 in the estimation process at low priority (app/estimate.py) or on the Rechenknecht (app/compute.py), with the same
-marker, places and progress (maxdiff_hb._estimate_and_store). No database and no ids: per scale the complete answers
+marker, places and progress (estimate_store.estimate_and_store). No database and no ids: per scale the complete answers
 and per row the number of its row in the table (the bootstrap draws persons with all their passes in a loop)."""
 from collections.abc import Callable
 from typing import Any

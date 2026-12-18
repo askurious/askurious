@@ -1,7 +1,7 @@
 """The bootstrap of a structural equation model, computed in the estimation process (app/sem/model.py)."""
 import os
 
-from app import storage
+from app import estimate_store, jobs, storage
 from app.sem import base as sem
 from app.sem.model import BOOT_DRAWS
 
@@ -22,8 +22,6 @@ def fit_paths(survey, app=None):
 def fit_state(survey, key):
     """{"state": "none" | "running" | "error", "progress", "queued", "message"} of the job "sem_fit" for the
     fingerprint key; a run for another one (the weighted page, an older plan) counts as running, queued before it."""
-    from app import jobs
-
     paths = fit_paths(survey)
     marker = jobs.read(paths)
     if marker and marker.get("state") == "running":
@@ -53,13 +51,11 @@ def boot_state(survey, result):
     """{"state": "none" | "running" | "error" | "done", "progress", "queued", "result": {"paths": {(a, b): {"ci",
     "se"}}, "indirect": {(x, m, y): ...}, "cov", "modmed", "draws", "failed"} | None} of the bootstrap that belongs to
     this estimate (its boot_key); a stored one of other data counts as none."""
-    from app import jobs, maxdiff_hb
-
     if not result or not result.get("boot_key"):
         return None
     paths = _paths(survey)
     marker = jobs.read(paths)  # also on the Rechenknecht (C7: was not followed there)
-    stored = maxdiff_hb._read(paths[0])
+    stored = estimate_store.read(paths[0])
     if marker and marker.get("key") == result["boot_key"]:
         if marker.get("state") == "running":
             marker = jobs.settle(paths, marker) or marker
@@ -98,8 +94,6 @@ def start_bootstrap(survey, result, pool, background=True, draws=BOOT_DRAWS):
     BOOT_DRAWS_FINAL for the final version (formative check 2026-10-26, E5); a stored one with fewer draws is
     replaced."""
     from flask import current_app
-
-    from app import jobs
 
     if not result or not result.get("_rows") or not result.get("spec"):
         return "nodata"

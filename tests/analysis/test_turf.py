@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from app import simulator, turf, turf_view
+from app import estimate_store, simulator, turf, turf_view
 from app.extensions import db
 from app.models import Item, Response, Survey
 from tests.analysis.test_conjoint_hb import HB_FAST
@@ -177,7 +177,7 @@ def test_maxdiff_section_save_csv_and_word(app, client, survey):
     with app.app_context():
         from app import maxdiff_hb
 
-        res = maxdiff_hb.load(db.session.get(Item, 2))
+        res = estimate_store.load(db.session.get(Item, 2))
         U = maxdiff_hb.draw_utilities(res)
         col = {i: c for c, i in enumerate(res["est"])}
         X = turf.reached(U, "top", 1)

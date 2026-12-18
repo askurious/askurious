@@ -10,12 +10,12 @@ the cores are scarce the operating system serves the requests first. With idle c
 as before.
 
 - The job file lies next to the marker (<marker>.job.json): kind, paths, input, data pool, the server's places
-  (HB_PARALLEL) and upload folder. The process runs maxdiff_hb._estimate_and_store as the thread did: the same
+  (HB_PARALLEL) and upload folder. The process runs estimate_store.estimate_and_store as the thread did: the same
   marker, result file, places (file locks over all processes) and progress. It needs no database and no Flask app.
 - Fallback to the thread as before: ESTIMATE_PROCESS off, no Python found, the process does not start, or it died
   (killed by the host) before finishing: running() sees the aborted marker with the job file still there and
   computes once in a thread (rescue). A process whose number (<job>.<pid>.running) still lives is not rescued, and
-  the run beats every maxdiff_hb.BEAT_EVERY seconds also between two progress steps (code review 2026-10-07, C1;
+  the run beats every estimate_store.BEAT_EVERY seconds also between two progress steps (code review 2026-10-07, C1;
   app/jobs.py, settle).
 - Administration > Hintergrundarbeiten checks whether the server lets such a process live (probe): a process that writes a
   sign of life every 10 seconds for PROBE_SECONDS, with its priority.
@@ -29,7 +29,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from app import storage
+from app import estimate_store, jobs, storage
 
 PROBE_SECONDS = 900   # how long the probe process lives (long enough to see a deploy or Passenger's idle end)
 PROBE_BEAT = 10       # seconds between its signs of life
@@ -65,12 +65,10 @@ def _spawn(args):
 def start(app, kind, paths, inp, pool):
     """Run the estimation in a process of its own: True if it was started, False if the caller should start the
     thread as before."""
-    from app import maxdiff_hb
-
     if not app.config.get("ESTIMATE_PROCESS"):
         return False
     job = job_path(paths)
-    maxdiff_hb._write(job, {"kind": kind, "paths": list(paths), "inp": inp, "pool": pool,
+    estimate_store.write(job, {"kind": kind, "paths": list(paths), "inp": inp, "pool": pool,
                             "upload": storage.uploads(app=app), "places": app.config.get("HB_PARALLEL", 2)})
     try:
         _spawn([job])
@@ -94,7 +92,7 @@ def rescue(paths, marker):
     Called by jobs.settle only once no process that took the job lives any more."""
     from flask import current_app
 
-    from app import compute, maxdiff_hb
+    from app import compute
 
     if not marker or marker.get("state") != "aborted":
         return marker
@@ -110,19 +108,19 @@ def rescue(paths, marker):
             continue
     else:
         return marker
-    data = maxdiff_hb._read(taken)
+    data = estimate_store.read(taken)
     _remove(taken)
     if not data:
         return marker
     app = current_app._get_current_object()
     app.logger.warning("Estimation process ended before its result: computed in a thread")
     now = datetime.now(timezone.utc).isoformat()
-    maxdiff_hb._write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.0,
+    estimate_store.write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.0,
                                  "key": data["inp"]["key"], "pool": data["pool"]})
-    threading.Thread(target=maxdiff_hb._estimate_and_store,
+    threading.Thread(target=estimate_store.estimate_and_store,
                      args=(app, tuple(data["paths"]), data["inp"], data["pool"], compute.runner(data["kind"])),
                      daemon=True, name="hb-rescue").start()
-    return maxdiff_hb._read(paths[1])
+    return estimate_store.read(paths[1])
 
 
 def lower_priority():
@@ -159,10 +157,8 @@ def probe_path(app):
 
 def start_probe(app):
     """Start the probe process; an error text, or None."""
-    from app import maxdiff_hb
-
     path = probe_path(app)
-    maxdiff_hb._write(path, {"asked": datetime.now(timezone.utc).isoformat()})
+    estimate_store.write(path, {"asked": datetime.now(timezone.utc).isoformat()})
     try:
         _spawn(["--probe", path, str(app.config.get("ESTIMATE_PROBE_SECONDS", PROBE_SECONDS))])
     except OSError as e:
@@ -173,9 +169,7 @@ def start_probe(app):
 
 def probe_state(app):
     """What the probe reported: None (never started), or {asked, started, beat, ends, nice, pid, alive, done, age}."""
-    from app import maxdiff_hb
-
-    data = maxdiff_hb._read(probe_path(app))
+    data = estimate_store.read(probe_path(app))
     if not data:
         return None
     now = datetime.now(timezone.utc)
@@ -191,17 +185,16 @@ def probe_state(app):
 
 
 def _probe(path, seconds):
-    from app import maxdiff_hb
 
     lowered = lower_priority()
-    data = maxdiff_hb._read(path) or {}
+    data = estimate_store.read(path) or {}
     data.update(started=datetime.now(timezone.utc).isoformat(), pid=os.getpid(), nice=priority(), lowered=lowered)
     end = time.monotonic() + seconds
     while True:
         data["beat"] = datetime.now(timezone.utc).isoformat()
         if time.monotonic() >= end:
             data["done"] = True
-        maxdiff_hb._write(path, data)
+        estimate_store.write(path, data)
         if data.get("done"):
             return
         time.sleep(min(PROBE_BEAT, max(0.1, end - time.monotonic())))
@@ -210,7 +203,7 @@ def _probe(path, seconds):
 # --- the process itself --------------------------------------------------------------------------------------
 
 class _App:
-    """What maxdiff_hb._estimate_and_store needs of the app: the places and the log."""
+    """What estimate_store.estimate_and_store needs of the app: the places and the log."""
 
     def __init__(self, data):
         self.config = {"UPLOAD_FOLDER": data["upload"], "HB_PARALLEL": data.get("places", 2)}
@@ -222,7 +215,7 @@ def main(argv):
     if argv[:1] == ["--probe"]:
         return _probe(argv[1], float(argv[2]))
     lower_priority()
-    from app import compute, maxdiff_hb
+    from app import compute
 
     job = argv[0]
     taken = f"{job}.{os.getpid()}.running"
@@ -232,14 +225,13 @@ def main(argv):
         return
     with storage.open(taken, encoding="utf-8") as f:
         data = json.load(f)
-    from app import jobs
 
     try:  # who took it beyond the number, which a new container may give to another process (audit 2026-10-10, W-2)
-        maxdiff_hb._write(taken, {**data, "holder": jobs.identity()}, make=False)
+        estimate_store.write(taken, {**data, "holder": jobs.identity()}, make=False)
     except OSError:
         pass
     try:
-        maxdiff_hb._estimate_and_store(_App(data), tuple(data["paths"]), data["inp"], data["pool"],
+        estimate_store.estimate_and_store(_App(data), tuple(data["paths"]), data["inp"], data["pool"],
                                        compute.runner(data["kind"]))
     finally:
         _remove(taken)

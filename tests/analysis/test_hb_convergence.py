@@ -5,6 +5,7 @@ from statistics import NormalDist
 import numpy as np
 import pytest
 
+from app import estimate_store
 from app import hb_convergence as hc
 from app.extensions import db
 from app.models import Item
@@ -223,7 +224,7 @@ def test_cbc_stores_trace_shows_line_and_runs_longer(app, client, survey, monkey
         from app import conjoint_hb
 
         item = db.session.get(Item, 2)
-        res = conjoint_hb.load(item)
+        res = estimate_store.load(item)
         assert res["format"] == conjoint_hb.FORMAT == 7
         assert len(res["ll_trace"]) == res["kept"] == 200
         k = len(res["mu"])                                       # every parameter of mu: levels, price, none
@@ -263,7 +264,7 @@ def test_cbc_stores_trace_shows_line_and_runs_longer(app, client, survey, monkey
     with app.app_context():
         from app import conjoint_hb
 
-        res = conjoint_hb.load(db.session.get(Item, 2))
+        res = estimate_store.load(db.session.get(Item, 2))
         assert res["settings"]["burn"] == 800 and res["settings"]["draws"] == 800 and res["kept"] == 400
         assert len(res["ll_trace"]) == 400
     # the same answers: the kept results stay, only the view of the estimate is read anew (Ralf, 2026-10-04)
@@ -301,15 +302,14 @@ def test_button_for_a_passing_result_only_with_the_hint(app, client, survey, hin
     simulate_segments(app, 20, none_asc=-0.5)
     client.post("/surveys/1/results/hb/2", data={"source": "real"})
     with app.app_context():
-        from app import conjoint_hb, maxdiff_hb
 
         item = db.session.get(Item, 2)
-        res = conjoint_hb.load(item)
+        res = estimate_store.load(item)
         res.update({"diag_ok": True, "diag_complete": True, "converged": True, "geweke_ok": True, "rhat_max": 1.0,
                     "ess_min": 900, "geweke_ll_hint": hint, "geweke_ll": -2.5 if hint else -0.5,
                     # no hint on the individual utilities (the short test chain may give one)
                     "person_rhat_flagged": 0, "person_rhat_share": 0.0})
-        maxdiff_hb._write(maxdiff_hb._paths(item)[0], res)
+        estimate_store.write(estimate_store.paths(item)[0], res)
     html = client.get("/surveys/1/results/analysis/2").data.decode()
     assert "Konvergenz der Kette" in html and "hb-conv-note" not in html and "hb-conv-ok" in html
     section = html.split("Konvergenz der Kette")[1].split("Hierarchical Bayes (HB-MNL)")[0]
@@ -331,12 +331,12 @@ def test_old_format_counts_as_stale_once(app, client, survey):
     simulate_segments(app, 20, none_asc=-0.5)
     client.post("/surveys/1/results/hb/2", data={"source": "real"})
     with app.app_context():
-        from app import conjoint_hb, maxdiff_hb
+        from app import conjoint_hb
 
         item = db.session.get(Item, 2)
-        old = {k: v for k, v in conjoint_hb.load(item).items()
+        old = {k: v for k, v in estimate_store.load(item).items()
                if k not in ("ll_trace", "rhat", "ess", "ess_ll", "rhat_max", "ess_min", "diag_ok", "geweke_ok")}
-        maxdiff_hb._write(maxdiff_hb._paths(item)[0], {**old, "format": 6})
+        estimate_store.write(estimate_store.paths(item)[0], {**old, "format": 6})
         assert conjoint_hb.current(item) is None
     html = client.get("/surveys/1/results/analysis/2").data.decode()
     assert "Individuelle Nutzen schätzen (Hierarchical Bayes)" in html and "Konvergenz der Kette" not in html
@@ -353,7 +353,7 @@ def test_maxdiff_judges_statement_means_and_thins_trace(app, client, survey):
     with app.app_context():
         from app import maxdiff_hb
 
-        res = maxdiff_hb.load(db.session.get(Item, 2))
+        res = estimate_store.load(db.session.get(Item, 2))
         assert res["format"] == maxdiff_hb.FORMAT == 5 and res["kept"] == 600
         assert len(res["ll_trace"]) == 500                       # thinned for storage
         assert len(res["rhat"]) == len(res["est"]) == 8          # one per statement, not the threshold
@@ -374,9 +374,8 @@ def test_acbc_gets_the_same_check(app, client, survey):
         acbc.add_responses(db.session.get(Survey, 1), acbc.simulate(db.session.get(Item, 2), 30, price_beta=-0.01))
     client.post("/surveys/1/results/hb/2", data={"source": "real"})
     with app.app_context():
-        from app import conjoint_hb
 
-        res = conjoint_hb.load(db.session.get(Item, 2))
+        res = estimate_store.load(db.session.get(Item, 2))
         assert res["type"] == "acbc" and len(res["rhat"]) == len(res["mu"]) and len(res["ll_trace"]) == res["kept"]
     html = client.get("/surveys/1/results/analysis/2").data.decode()
     assert "Konvergenz der Kette" in html and "Neu schätzen mit doppelter Länge" in html

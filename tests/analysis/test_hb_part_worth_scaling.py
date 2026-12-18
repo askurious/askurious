@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from app import estimate_store
 from app.extensions import db
 from app.models import Item
 from tests.analysis.test_cbc_results import setup
@@ -69,7 +70,7 @@ def test_switch_on_the_results_page_export_and_key(app, client, survey):
 
         item = db.session.get(Item, 2)
         assert item.config["hb_scale"] == "raw" and conjoint_hb.scale_of(item) == "raw"
-        before = conjoint_hb.load(item)
+        before = estimate_store.load(item)
         raw_view = conjoint_hb.summary(item, before, "de")
     r = client.post("/surveys/1/results/hb/2/scale", data={"source": "real", "scale": "diffs"}, headers=fetch)
     assert r.status_code == 200 and r.get_json()["ok"]
@@ -79,7 +80,7 @@ def test_switch_on_the_results_page_export_and_key(app, client, survey):
         item = db.session.get(Item, 2)
         assert "hb_scale" not in item.config and conjoint_hb.scale_of(item) == "diffs"
         # only a display: the stored result, its key and its being current stay as they were
-        after = conjoint_hb.load(item)
+        after = estimate_store.load(item)
         assert after["key"] == before["key"] and after["created"] == before["created"]
         assert conjoint_hb.current(item) is not None
         view = conjoint_hb.summary(item, after, "de")
@@ -103,7 +104,7 @@ def test_switch_on_the_results_page_export_and_key(app, client, survey):
         from app import conjoint_hb
 
         item = db.session.get(Item, 2)
-        res = conjoint_hb.load(item)
+        res = estimate_store.load(item)
         attrs = item.kind.attributes(item)
         spans = [(attrs[a]["code"], n) for a, _, n in res["spans"]]
         width = res["price_range"][1] - res["price_range"][0] if res.get("has_price_importance") else None

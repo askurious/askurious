@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app import compute, estimate, jobs, maxdiff_hb, storage
+from app import compute, estimate, estimate_store, jobs, storage
 
 
 def test_no_python_of_its_own_means_no_process(monkeypatch):
@@ -94,33 +94,33 @@ def test_probe_state_before_and_after_its_beats(app):
         path = estimate.probe_path(app)
         assert estimate.probe_state(app) is None                                      # never started
         now = datetime.now(timezone.utc)
-        maxdiff_hb._write(path, {"asked": now.isoformat()})
+        estimate_store.write(path, {"asked": now.isoformat()})
         assert estimate.probe_state(app)["waiting"] is True                           # asked just now, no beat yet
-        maxdiff_hb._write(path, {"asked": (now - timedelta(minutes=5)).isoformat()})
+        estimate_store.write(path, {"asked": (now - timedelta(minutes=5)).isoformat()})
         assert estimate.probe_state(app)["waiting"] is False                          # asked long ago, never came
         started, beat = now - timedelta(minutes=12), now - timedelta(seconds=5)
-        maxdiff_hb._write(path, {"asked": started.isoformat(), "started": started.isoformat(), "beat": beat.isoformat()})
+        estimate_store.write(path, {"asked": started.isoformat(), "started": started.isoformat(), "beat": beat.isoformat()})
         state = estimate.probe_state(app)
         assert state["alive"] is True and 5 <= state["age"] < 3 * estimate.PROBE_BEAT                  # the clock runs on under load
         assert state["minutes"] == 11.9                                               # from the start to the last beat
         old = now - timedelta(seconds=3 * estimate.PROBE_BEAT + 1)
-        maxdiff_hb._write(path, {"asked": started.isoformat(), "started": started.isoformat(), "beat": old.isoformat()})
+        estimate_store.write(path, {"asked": started.isoformat(), "started": started.isoformat(), "beat": old.isoformat()})
         assert estimate.probe_state(app)["alive"] is False                            # silent for three beats
-        maxdiff_hb._write(path, {"asked": started.isoformat(), "started": started.isoformat(), "beat": beat.isoformat(),
+        estimate_store.write(path, {"asked": started.isoformat(), "started": started.isoformat(), "beat": beat.isoformat(),
                                  "done": True})
         assert estimate.probe_state(app)["alive"] is False                            # done is not alive
 
 
 def test_the_probe_process_writes_its_beats_and_ends(tmp_path, monkeypatch):
     path = str(tmp_path / "_probe.json")
-    maxdiff_hb._write(path, {"asked": "then"})
+    estimate_store.write(path, {"asked": "then"})
     monkeypatch.setattr(estimate, "lower_priority", lambda: True)
     estimate._probe(path, 0)                                                          # ends at its first beat
-    data = maxdiff_hb._read(path)
+    data = estimate_store.read(path)
     assert data["asked"] == "then" and data["done"] is True and data["lowered"] is True
     assert data["pid"] == os.getpid() and data["beat"] and data["started"]
     estimate.main(["--probe", path, "0"])                                             # the same through main
-    assert maxdiff_hb._read(path)["done"] is True
+    assert estimate_store.read(path)["done"] is True
 
 
 def test_the_estimation_process_takes_its_job_and_removes_it(tmp_path, monkeypatch):
@@ -138,7 +138,7 @@ def test_the_estimation_process_takes_its_job_and_removes_it(tmp_path, monkeypat
             seen["holder"] = json.load(f).get("holder")
 
     monkeypatch.setattr(estimate, "lower_priority", lambda: True)
-    monkeypatch.setattr(maxdiff_hb, "_estimate_and_store", run)
+    monkeypatch.setattr(estimate_store, "estimate_and_store", run)
     estimate.main([job])
     assert seen["config"] == {"UPLOAD_FOLDER": str(tmp_path), "HB_PARALLEL": 3}       # what the process knows of the app
     assert seen["paths"] == tuple(paths) and seen["inp"] == {"key": "k"} and seen["pool"] == "real"

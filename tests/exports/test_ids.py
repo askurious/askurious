@@ -5,7 +5,7 @@ import csv
 import io
 import os
 
-from app import answer_lock, flow, lifecycle, snapshots
+from app import answer_lock, estimate_store, flow, lifecycle, snapshots
 from app.extensions import db
 from app.models import Block, ContactEntry, IdFloor, Item, Survey, TrashedItem
 from tests.conftest import CONSENT_OK, add, fill_consent, split_node
@@ -170,14 +170,13 @@ def test_files_under_the_number_are_adopted_only_if_they_are_this_surveys(app, c
     os.utime(os.path.join(hb_old, "item_1.json"), (1.0e9, 1.0e9))  # 2001: a leftover
     add(client, "text_input")
     with app.app_context():
-        from app import maxdiff_hb
 
         s = db.session.get(Survey, 1)
         assert [n for n, _, _ in snapshots.listing(s)] == ["v1_20991231-120000"]
         assert snapshots.path(s, "v1_20200101-120000", "data.csv") is None
         assert os.listdir(old) == ["v1_20200101-120000"]
         consent, text = db.session.get(Item, 1), db.session.get(Item, 2)
-        assert not os.path.exists(maxdiff_hb._paths(consent)[0]) and os.path.exists(maxdiff_hb._paths(text)[0])
+        assert not os.path.exists(estimate_store.paths(consent)[0]) and os.path.exists(estimate_store.paths(text)[0])
 
 
 def test_answers_to_a_removed_question_stay_in_the_contact_export(app, client, survey):
