@@ -210,6 +210,7 @@ def resize_labels(labels, points):
 @register
 class Likert(ItemType):
     key = "likert"
+    paper = "answer"
     ai_scale = True  # AI-worded items form a scale (ItemType.ai_scale): not validated, more items on request
     scale_keys = ("points",)  # fixed once real answers exist (ItemType.answer_shape)
     read_keys = ("dont_know",)  # switched off it would make -98 a value (audit 2026-10-10, N-3)

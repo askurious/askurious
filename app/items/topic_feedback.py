@@ -186,6 +186,7 @@ class _TopicFeedback(SampleCompare):
 @register
 class TopicMap(_TopicFeedback):
     key = "topic_map"
+    paper = "live"
     import_rules = {"sources": r_list(2, r_int(1, 10 ** 12)), "subscales": r_list(2, _subscale_rule), "show_sample": r_flag,
                     "lock_answers": r_flag, "count_running": r_flag}
     label = Both("Themenkarte", "Topic map")
@@ -269,6 +270,7 @@ class TopicMap(_TopicFeedback):
 @register
 class TopicProfile(_TopicFeedback):
     key = "topic_profile"
+    paper = "live"
     import_rules = {"sources": r_list(MAX_VARIABLES, r_int(1, 10 ** 12)), "subscales": r_list(MAX_VARIABLES, _subscale_rule),
                     "show_sample": r_flag, "lock_answers": r_flag, "count_running": r_flag}
     label = Both("Themenprofil", "Topic profile")

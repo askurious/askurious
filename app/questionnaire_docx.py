@@ -50,10 +50,6 @@ _only_xml()
 
 GREY = RGBColor(0x66, 0x66, 0x5F)
 VERSIONS = ("print",)
-# live feedback on earlier answers of all participants: nothing to print, left out
-LIVE = ("sample_compare", "sample_map", "sample_crowd", "score_band", "topic_map", "topic_profile", "scale_profile")
-# answered by interaction (choice tasks, sorting, placing, maps): a red note instead of a paper version
-NOT_ON_PAPER = ("conjoint", "acbc", "maxdiff", "paired", "cva", "aca", "assign", "position2d", "card_sort", "q_sort", "association", "map_marker", "geolocation")
 DATE_FORMS = {"year": "____", "month": "__ / ____", "date": "__.__.____", "time": "__:__", "datetime": "__.__.____  __:__"}
 WIDTH = 17.0  # cm between the margins
 
@@ -418,75 +414,97 @@ def _lines(ctx: Ctx, lines: Iterable[Any]) -> None:
             p.paragraph_format.left_indent, p.paragraph_format.space_after = Cm(0.6), Pt(0)
 
 
-def _item(ctx: Ctx, item: Any) -> None:
+def _ranking(ctx: Ctx, item: Any, t: dict[str, Any]) -> None:
+    _note(ctx.doc, "Bitte nummerieren Sie: 1 = an erster Stelle." if ctx.lang == "de"
+          else "Bitte nummeriere: 1 = an erster Stelle." if ctx.lang == "de-du" else "Please number them: 1 = first.")
+    _write_in(ctx, item)
+
+
+def _constant_sum(ctx: Ctx, item: Any, t: dict[str, Any]) -> None:
+    from app import units
+
+    c = item.config
+    if item.kind.personal(item):
+        source = item.kind._source(item)[0]
+        name = f"„{source.code}“" if source is not None else "?"
+        total = (f"die Antwort auf {name}" if ctx.lang in ("de", "de-du") else f"the answer to {name}")
+    else:
+        total = units.fmt(c.get("total", 100), c.get("format"), c.get("currency"), item.text("unit", ctx.lang) or "", ctx.lang)
+    _write_in(ctx, item, total=total)
+
+
+def _date_time(ctx: Ctx, item: Any, t: dict[str, Any]) -> None:
+    ctx.doc.add_paragraph(DATE_FORMS.get(item.kind.asked(item), "__________")
+                          + (f"     ○  {_dk_label(ctx.lang)}" if dont_know(item) else ""))
+
+
+def _psm(ctx: Ctx, item: Any, t: dict[str, Any]) -> None:
     kind = item.kind
-    if item.type == "page_break" or item.type in LIVE:
-        return
+    if t.get("product"):
+        _paragraphs(ctx, t["product"])
+    unit = kind.unit_label(item, ctx.lang) or ""
+    for k in kind.sequence(item):
+        p = ctx.doc.add_paragraph()
+        p.paragraph_format.left_indent = Cm(0.6)
+        p.add_run(ctx.text(t.get("q_" + k, "")) + f"   ________ {unit}")
+
+
+def _consent(ctx: Ctx, item: Any, t: dict[str, Any]) -> None:
+    _paragraphs(ctx, legal_flat(t.get("body") or ""))  # folded sections written out (items/base.py, _LEGAL)
+    if item.kind.pool_notice(item, ctx.lang):
+        _paragraphs(ctx, item.kind.pool_notice(item, ctx.lang))
+    choices = [ctx.text(item.kind.ui_text(item, ctx.lang, k)) for k in ("agree", "disagree")]
+    ctx.doc.add_paragraph("     ".join(f"○  {c}" for c in choices if c))
+
+
+def _rating(ctx: Ctx, item: Any, t: dict[str, Any]) -> None:
+    lo, hi = item.kind.bounds(item)
+    ctx.doc.add_paragraph(("   ".join(f"○ {v:g}" for v in range(int(lo), int(hi) + 1)) if hi - lo <= 10
+                           else f"{lo:g} ______________________________ {hi:g}")
+                          + (f"      ○ {_dk_label(ctx.lang)}" if dont_know(item) else ""))
+
+
+def _image_mark(ctx: Ctx, item: Any, t: dict[str, Any]) -> None:
+    _image(ctx, item)
+    _lines(ctx, item.kind.questionnaire_lines(item, ctx.lang))
+
+
+def _plain(draw: Any) -> Any:
+    """A drawing step that needs neither the question's texts nor more than the element."""
+    return lambda ctx, item, t: draw(ctx, item)
+
+
+# what each type puts below its question; a type without an entry gives its questionnaire_lines (ItemType)
+DRAW: dict[str, Any] = {
+    "single_choice": _plain(_choice), "multiple_choice": _plain(_choice), "federal_state": _plain(_choice),
+    "slider": _plain(_slider), "ranking": _ranking, "constant_sum": _constant_sum,
+    "postal_code": lambda ctx, item, t: ctx.doc.add_paragraph("☐☐☐☐☐"), "date_time": _date_time, "psm": _psm,
+    "likert": _plain(_likert), "semantic": _plain(_semantic), "side_by_side": _plain(_side_by_side),
+    "consent": _consent, "text_input": lambda ctx, item, t: ctx.doc.add_paragraph("_" * 60), "rating": _rating,
+    "image_mark": _image_mark,
+}
+
+
+def _item(ctx: Ctx, item: Any) -> None:
+    form = item.kind.on_paper(item)  # how the element goes on paper, the type says (ItemType.paper)
+    if form == "live" or (form == "shown" and not item.kind.collects_answer and item.kind.frame):
+        return  # feedback on the answers of others, a page break: nothing to print
     if item.type == "info":
         t = item.t(ctx.lang)
         _paragraphs(ctx, t.get("question") or t.get("body") or "")
         return
     t = _question(ctx, item)
-    if item.type in NOT_ON_PAPER:
+    if form in ("online", "task"):
         _warning(ctx, item)
         return
-    if item.type in ("image", "image_mark"):
+    if item.type == "image":
         _image(ctx, item)
-        if item.type == "image":
-            return
-    if item.type in ("single_choice", "multiple_choice", "federal_state"):
-        _choice(ctx, item)
-    elif item.type == "slider":
-        _slider(ctx, item)
-    elif item.type == "ranking":
-        _note(ctx.doc, "Bitte nummerieren Sie: 1 = an erster Stelle." if ctx.lang == "de"
-              else "Bitte nummeriere: 1 = an erster Stelle." if ctx.lang == "de-du" else "Please number them: 1 = first.")
-        _write_in(ctx, item)
-    elif item.type == "constant_sum":
-        from app import units
-
-        c = item.config
-        if item.kind.personal(item):
-            source = item.kind._source(item)[0]
-            name = f"„{source.code}“" if source is not None else "?"
-            total = (f"die Antwort auf {name}" if ctx.lang in ("de", "de-du") else f"the answer to {name}")
-        else:
-            total = units.fmt(c.get("total", 100), c.get("format"), c.get("currency"), item.text("unit", ctx.lang) or "", ctx.lang)
-        _write_in(ctx, item, total=total)
-    elif item.type == "postal_code":
-        ctx.doc.add_paragraph("☐☐☐☐☐")
-    elif item.type == "date_time":
-        ctx.doc.add_paragraph(DATE_FORMS.get(kind.asked(item), "__________")
-                              + (f"     ○  {_dk_label(ctx.lang)}" if dont_know(item) else ""))
-    elif item.type == "psm":
-        if t.get("product"):
-            _paragraphs(ctx, t["product"])
-        unit = kind.unit_label(item, ctx.lang) or ""
-        for k in kind.sequence(item):
-            p = ctx.doc.add_paragraph()
-            p.paragraph_format.left_indent = Cm(0.6)
-            p.add_run(ctx.text(t.get("q_" + k, "")) + f"   ________ {unit}")
-    elif item.type == "likert":
-        _likert(ctx, item)
-    elif item.type == "semantic":
-        _semantic(ctx, item)
-    elif item.type == "side_by_side":
-        _side_by_side(ctx, item)
-    elif item.type == "consent":
-        _paragraphs(ctx, legal_flat(t.get("body") or ""))  # folded sections written out (items/base.py, _LEGAL)
-        if item.kind.pool_notice(item, ctx.lang):
-            _paragraphs(ctx, item.kind.pool_notice(item, ctx.lang))
-        choices = [ctx.text(item.kind.ui_text(item, ctx.lang, k)) for k in ("agree", "disagree")]
-        ctx.doc.add_paragraph("     ".join(f"○  {c}" for c in choices if c))
-    elif item.type == "text_input":
-        ctx.doc.add_paragraph("_" * 60)
-    elif item.type == "rating":
-        lo, hi = kind.bounds(item)
-        ctx.doc.add_paragraph(("   ".join(f"○ {v:g}" for v in range(int(lo), int(hi) + 1)) if hi - lo <= 10
-                               else f"{lo:g} ______________________________ {hi:g}")
-                              + (f"      ○ {_dk_label(ctx.lang)}" if dont_know(item) else ""))
-    elif kind.questionnaire_lines(item, ctx.lang):
-        _lines(ctx, kind.questionnaire_lines(item, ctx.lang))
+        return
+    draw = DRAW.get(item.type)
+    if draw is not None:
+        draw(ctx, item, t)
+    elif item.kind.questionnaire_lines(item, ctx.lang):
+        _lines(ctx, item.kind.questionnaire_lines(item, ctx.lang))
     _jumps(ctx, item)
 
 

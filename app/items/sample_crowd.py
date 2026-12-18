@@ -43,6 +43,7 @@ def _hash01(*parts):
 @register
 class SampleCrowd(SampleCompare):
     key = "sample_crowd"
+    paper = "live"
     import_rules = {"sources": SampleCompare.import_rules["sources"], "subscales": SampleCompare.import_rules["subscales"],
                     "show_own": r_flag, "keep_previous": r_flag,
                     "avatars": r_int(MIN_N, MAX_AVATARS), "lock_answers": r_flag, "count_running": r_flag}

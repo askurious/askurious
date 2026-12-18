@@ -49,6 +49,7 @@ def _coord(value: str | None) -> tuple[float, float] | None:
 class Position2D(_Choice):
     uses_answers = False  # no options carried from an earlier question here
     key = "position2d"
+    paper = "online"
     read_keys = ("allow_skip",)  # switched off its _skip columns go (only switching on; audit 2026-10-12, M-3)
     code_answer = False  # not a code to compare with: a condition only asks "answered or not" (X17)
     import_rules = {"options": OPTION_RULES, "layout": LAYOUT_RULE, "randomize": r_flag, "allow_skip": r_flag}

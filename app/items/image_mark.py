@@ -146,6 +146,10 @@ class ImageMark(Image):
         return {**super().read_shape(item),
                 **{f"box|{a['id']}": a.get("box") for a in (item.config or {}).get("areas") or [] if "id" in a}}
 
+    def on_paper(self, item: Any) -> str | None:
+        """Marked areas are boxes to tick on paper; a free mark has no paper form."""
+        return "answer" if self.on_areas(item) else None
+
     def on_areas(self, item: Any) -> bool:
         """True for the hot spot modes ("areas", "rate")."""
         return (item.config or {}).get("mode") in AREA_MODES

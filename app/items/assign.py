@@ -35,6 +35,7 @@ SIDES = ("person", "item", "fixed")
 @register
 class Assign(ItemType):
     key = "assign"
+    paper = "online"
     read_keys = ("sides",)  # the sides are drawn anew for the export (_swap): fixed once real answers exist (N-8)
     import_rules = {"categories": r_rows(2, 2, id=r_one("L", "R"), code=r_text(64, 1)),
                     "elements": r_rows(300, id=r_id, code=r_text(64, 1)), "randomize": r_flag, "keys": r_flag,

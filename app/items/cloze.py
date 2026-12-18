@@ -42,6 +42,7 @@ def clean(value: str | None) -> str:
 @register
 class Cloze(ItemType):
     key = "cloze"
+    paper = "answer"
     import_rules: dict[str, Any] = {}
     label = Both("Lückentext", "Cloze text")
     short = Both("Text mit Lücken zum Ausfüllen", "Text with gaps to fill in")

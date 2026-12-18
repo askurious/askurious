@@ -149,6 +149,7 @@ def read(survey: Any, ref: Any, answers: Any, depth: int = 0) -> int | float | D
 @register
 class Calc(ItemType):
     key = "calc"
+    paper = "shown"
     read_keys = ("formula",)
     formula_keys = ("a", "b", "op", "fixed", "places", "unit")
 

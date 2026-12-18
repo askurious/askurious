@@ -57,7 +57,6 @@ MODES = {"required": ("Pflicht", "Required"), "nudge": ("Erinnern, wenn leer", "
 CHECKS = {"integer": ("Ganze Zahl", "Whole number"), "decimal": ("Dezimalzahl", "Decimal number"),
           "email": ("E-Mail-Adresse", "Email address"), "plz_de": ("Postleitzahl (DE)", "Postcode (DE)"),
           "regex": ("Eigener regulärer Ausdruck", "Own regular expression")}
-CHOICES = ("single_choice", "multiple_choice", "federal_state")  # answered by ticking one or more options
 INDENT = 6  # mm per level of the flow in part 2 (inside a condition, a randomisation, a loop)
 PAD = 6  # pt: reportlab's frame keeps this padding inside the margins
 # height of the survey's logo on the first page, by its size
@@ -300,35 +299,58 @@ def _swatch(colour: str) -> Any:
 # --- what an element shows ------------------------------------------------------------------------------------
 
 
+def _choice_answers(mark: str) -> Any:
+    """Options to tick, one line each behind `mark` (a box for several, a circle for one); annotated with the codes."""
+    return lambda doc, item, annotated: _options(doc, item, annotated, mark)
+
+
+def _options(doc: _Doc, item: Any, annotated: bool, mark: str) -> list[str]:
+    code = (lambda o: f' <font color="{colours()["variable"]}">[{_safe(o.get("code"))}]</font>') if annotated else (lambda o: "")
+    return [f"{mark} {_words(o.get('label'))}{code(o)}" for o in item.kind.options(item, doc.lang)]
+
+
+def _likert_answers(doc: _Doc, item: Any, annotated: bool) -> list[str]:
+    kind, lang = item.kind, doc.lang
+    labels = [l for l in kind.labels(item, lang)]
+    scale = " | ".join(f"{n}" + (f" = {_words(l)}" if l else "") for n, l in enumerate(labels, start=1))
+    return [_safe(doc.say("Skala: ", "Scale: ")) + scale] + [
+        f"&bull; {_words(s.get('text'))}" for s in kind.statements(item, lang)]
+
+
+def _semantic_answers(doc: _Doc, item: Any, annotated: bool) -> list[str]:
+    return [f"{_words(p.get('left'))} &nbsp;1 &ndash; {item.config.get('points')}&nbsp; {_words(p.get('right'))}"
+            for p in item.kind.pairs(item, doc.lang)]
+
+
+def _rating_answers(doc: _Doc, item: Any, annotated: bool) -> list[str]:
+    lo, hi = item.kind.bounds(item)
+    t = item.t(doc.lang)
+    return [f"{_words(t.get('left'))} &nbsp;{lo:g} &ndash; {hi:g}&nbsp; {_words(t.get('right'))}".strip()]
+
+
+def _consent_answers(doc: _Doc, item: Any, annotated: bool) -> list[str]:
+    own = item.t(doc.lang).get("body")  # a standard text is not stored: the one participants see (template_body)
+    if not own and doc.public:  # it names the people responsible and their address, which stay with the survey
+        return ["<i>" + _safe(doc.say("Standardtext der Einwilligung von Askurious, mit den Angaben der "
+                                      "Verantwortlichen", "Standard consent text of Askurious, with the details "
+                                      "of the people responsible")) + "</i>"]
+    return [_rich(legal_flat(own or item.kind.template_body(item, doc.lang)))]  # folded sections written out
+
+
+# what a type answers with, drawn here; every other type gives its questionnaire_lines (ItemType)
+ANSWERS = {"single_choice": _choice_answers("( )"), "multiple_choice": _choice_answers("[ ]"),
+           "federal_state": _choice_answers("( )"),
+           "likert": _likert_answers, "semantic": _semantic_answers, "rating": _rating_answers,
+           "text_input": lambda doc, item, annotated: ["_" * 45], "consent": _consent_answers}
+
+
 def _answers(doc: _Doc, item: Any, annotated: bool = False) -> list[str]:
     """[markup line] of what a participant answers with, as on the page; annotated (part 2): with the codes the data
     hold."""
     kind, lang = item.kind, doc.lang
-    if item.type in CHOICES:
-        mark = "[ ]" if item.type == "multiple_choice" else "( )"
-        code = (lambda o: f' <font color="{colours()["variable"]}">[{_safe(o.get("code"))}]</font>') if annotated else (lambda o: "")
-        return [f"{mark} {_words(o.get('label'))}{code(o)}" for o in kind.options(item, lang)]
-    if item.type == "likert":
-        labels = [l for l in kind.labels(item, lang)]
-        scale = " | ".join(f"{n}" + (f" = {_words(l)}" if l else "") for n, l in enumerate(labels, start=1))
-        return [_safe(doc.say("Skala: ", "Scale: ")) + scale] + [
-            f"&bull; {_words(s.get('text'))}" for s in kind.statements(item, lang)]
-    if item.type == "semantic":
-        return [f"{_words(p.get('left'))} &nbsp;1 &ndash; {item.config.get('points')}&nbsp; {_words(p.get('right'))}"
-                for p in kind.pairs(item, lang)]
-    if item.type == "rating":
-        lo, hi = kind.bounds(item)
-        t = item.t(lang)
-        return [f"{_words(t.get('left'))} &nbsp;{lo:g} &ndash; {hi:g}&nbsp; {_words(t.get('right'))}".strip()]
-    if item.type == "text_input":
-        return ["_" * 45]
-    if item.type == "consent":  # a standard text is not stored: the one participants see (template_body)
-        own = item.t(lang).get("body")
-        if not own and doc.public:  # it names the people responsible and their address, which stay with the survey
-            return ["<i>" + _safe(doc.say("Standardtext der Einwilligung von Askurious, mit den Angaben der "
-                                          "Verantwortlichen", "Standard consent text of Askurious, with the details "
-                                          "of the people responsible")) + "</i>"]
-        return [_rich(legal_flat(own or kind.template_body(item, lang)))]  # folded sections written out
+    draw = ANSWERS.get(item.type)
+    if draw is not None:
+        return draw(doc, item, annotated)
     lines = kind.questionnaire_lines(item, lang)
     if lines:
         return [_line(re.sub(r"^\s*-\s*", "", line), annotated) for line in lines if line.strip()]
@@ -379,8 +401,7 @@ def _element(doc: _Doc, styles: Styles, item: Any, annotated: bool = False,
     if item.type == "image":
         out += picture_flowables(doc, styles, item, picture_mm)
     out += [Paragraph(line, styles["answer"]) for line in _answers(doc, item, annotated)
-            if not (item.type not in ("single_choice", "multiple_choice", "likert", "semantic", "rating", "text_input",
-                                      "consent") and line == question)]
+            if not (item.type not in ANSWERS and line == question)]
     return out
 
 

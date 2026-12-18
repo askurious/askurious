@@ -340,6 +340,7 @@ def _fmt(n: Any, lang: str | None = "de") -> str:
 @register
 class TextInput(ItemType):
     key = "text_input"
+    paper = "answer"
     read_keys = ("validation",)  # free text or a number: how the column is read (audit 2026-10-12, M-3)
     import_rules = {"multiline": r_flag, "max_length": r_int(1, 20000), "validation": r_one(*VALIDATIONS),
                     "pattern": r_text(MAX_PATTERN), "min": r_num(-MAX_NUMBER, MAX_NUMBER, none=True),
@@ -562,6 +563,7 @@ class TextInput(ItemType):
 @register
 class InfoText(ItemType):
     key = "info"
+    paper = "shown"
     import_rules = {}
     label = Both("Text", "Text")
     short = Both("Text ohne Antwort", "Text without an answer")

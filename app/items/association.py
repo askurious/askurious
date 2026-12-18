@@ -43,6 +43,7 @@ LEISEROWITZ = ("Leiserowitz, A. (2006). Climate change risk perception and polic
 @register
 class Association(ItemType):
     key = "association"
+    paper = "online"
     import_rules = {"slots": r_int(1, MAX_SLOTS), "min": r_int(1, MAX_SLOTS)}
     label = Both("Freie Assoziationen", "Free associations")
 

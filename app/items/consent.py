@@ -709,6 +709,7 @@ def _compact(part, lang):
 @register
 class Consent(ItemType):
     key = "consent"
+    paper = "answer"
     frame = True
     import_rules = {"duration": r_int(0, 10000, none=True), "min_age": r_int(0, 150, none=True), "open_data": r_flag,
                     "ethics": r_flag, "repository": r_text(200), "ethics_ref": r_text(200), "license": r_text(100), "special_categories": r_flag,

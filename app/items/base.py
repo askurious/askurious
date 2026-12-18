@@ -683,6 +683,12 @@ class ItemType:
     # True: frames the questionnaire and is no question of it (page break, consent): no condition, jump, copy, text
     # check or scale of its own; asked instead of the two type names (design pattern review 2026-12-18, E1)
     frame = False
+    # How the element goes on paper (Word questionnaire, paper PDF; design pattern review 2026-12-18, E2): "answer"
+    # answered on the sheet (boxes, writing fields), "task" a choice experiment with one page per task of the sheet's
+    # design version, "shown" printed or nothing to print, nothing to answer (texts, images, page breaks, computed
+    # values), "live" feedback on the answers of others (left out), "online" answered only by interaction (left out;
+    # the Word file says so in red). None: no paper form (the Word file adds questionnaire_lines, the PDF leaves it out)
+    paper: str | None = None
     ends_page = False  # True if the item brings its own submit buttons (consent)
     has_answer_mode = True  # False: the Optional/Hinweis/Pflicht switch makes no sense (e.g. sample comparison)
     category = "items"  # palette group: items | feedback
@@ -1204,6 +1210,10 @@ class ItemType:
     def long_rows(self, item, response):
         """Rows of the long format for one response (without resp_id and source)."""
         return []
+
+    def on_paper(self, item):
+        """How this element goes on paper: `paper`, or what its settings make of it (items/image_mark.py)."""
+        return self.paper
 
     def questionnaire_lines(self, item, lang):
         """Extra Markdown lines below the item in questionnaire.md."""

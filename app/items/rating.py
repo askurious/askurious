@@ -48,6 +48,7 @@ def _num(value: Any, default: float | None = None) -> float | None:
 @register
 class Rating(ItemType):
     key = "rating"
+    paper = "answer"
     read_keys = ("dont_know",)  # switched off it would make -98 a value (audit 2026-10-10, N-3)
     import_rules = {"style": r_one(*STYLES), "points": r_int(2, 10), "min": r_num(-1e9, 1e9), "max": r_num(-1e9, 1e9),
                     "step": r_num(1e-6, 1e9), "show_value": r_flag, "reverse": r_flag,

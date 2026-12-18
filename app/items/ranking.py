@@ -24,6 +24,7 @@ from app.ui_i18n import tr
 @register
 class Ranking(_Choice):
     key = "ranking"
+    paper = "answer"
     closed_lists = ("options",)  # one more option changes the number of ranks (audit 2026-10-12, M-7)
     code_answer = False  # not a code to compare with: a condition only asks "answered or not" (X17)
     import_rules = {"options": OPTION_RULES, "layout": LAYOUT_RULE, "randomize": r_flag, **CARRY_RULES}

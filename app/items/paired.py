@@ -70,6 +70,7 @@ def _new_id() -> str:
 @register
 class Paired(ItemType):
     key = "paired"
+    paper = "online"
     label = Both("Paarvergleich", "Paired comparison")
     short = Both("Die bessere von zwei Optionen", "The better of two options")
     description = Both("Je zwei Optionen nebeneinander, die bessere wählen (auf Wunsch mit „gleich“ oder Stärke)",

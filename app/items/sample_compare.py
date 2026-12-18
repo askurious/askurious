@@ -77,6 +77,7 @@ SUPPORTED = ORDINAL + ("single_choice",)
 @register
 class SampleCompare(ItemType):
     key = "sample_compare"
+    paper = "live"
     rank_sources = (CROCKER_ALGINA,)  # percentile rank and normal curve (items/_live_source.html)
     # "sources" names questions of the file; transfer.create puts those of the new survey in their place
     import_rules = {"sources": r_list(2, r_int(1, 10 ** 12)), "subscales": r_list(2, _subscale_rule), "show_own": r_flag,
