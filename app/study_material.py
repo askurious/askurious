@@ -32,7 +32,7 @@ import zipfile
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
-from app import pdf_fonts, storage, variants
+from app import flow, flow_figure, pdf_fonts, storage, variants
 from app.items.base import legal_flat, plain
 
 Node = dict[str, Any]  # a node of the flow
@@ -63,12 +63,14 @@ PAD = 6  # pt: reportlab's frame keeps this padding inside the margins
 # height of the survey's logo on the first page, by its size
 LOGO_MM: dict[str | None, int] = {"s": 9, "m": 12, "l": 16}
 NAME = "survey-material.pdf"
-FORMAT = 2  # of this PDF, in its footer: a new format gives other bytes for the same questionnaire (app/prereg.py)
+FORMAT = 3  # of this PDF, in its footer: a new format gives other bytes for the same questionnaire (app/prereg.py)
 # the letters' colours of a randomisation: Okabe & Ito's safe set, darkened to 4.5 : 1 on white. The letter stands in the
 # text as well, so the conditions stay apart in black and white and for those who cannot tell the colours apart.
 LEVEL_COLOURS = ("#0072b2", "#b84f00", "#00735c", "#a0447c", "#6f6200", "#5a4fa2", "#444444")
 VARIANTS_WARN = 50  # from here on the export page warns of the time and the size of the ZIP of all variants
 VARIANTS_MAX = 250  # more cannot be downloaded for now (Philipp 2026-11-04)
+VARIANTS_TABLE = 48  # up to this many variants are listed below the flow, more only counted
+FIGURE_MM = 245  # a step of the drawing of the flow taller than this is drawn collapsed
 ROW_MM = 235  # a table row taller than this cannot stay whole on a page
 PICTURE_PX = 900  # longest side of an embedded image
 PICTURE_MM = 110  # its width in parts 1 and 2
@@ -177,8 +179,6 @@ class _Doc:
 
 def _levels(survey: Any) -> dict[Any, tuple[Node, int]]:
     """{block id: (randomisation, index of its level)}: the innermost randomisation a block lies in."""
-    from app import flow
-
     out: dict[Any, tuple[Node, int]] = {}
 
     def rec(node: Node, here: tuple[Node, int] | None) -> None:
@@ -210,8 +210,6 @@ def level_tint(i: int) -> str:
 
 def level_name(survey: Any, node: Node, i: int) -> str:
     """What the data hold for this level (app/export.py, the column of the randomisation)."""
-    from app import flow
-
     return plain(flow.child_label(survey, node["children"][i]))
 
 
@@ -536,8 +534,6 @@ def _picture_notes(doc: _Doc, item: Any) -> list[Note]:
 
 def _flow_note(doc: _Doc, node: Node) -> Note | None:
     """(colour key, text) for a node of the flow that is no block, or None."""
-    from app import flow
-
     kind = node.get("t")
     if kind == "branch":
         return "logic", doc.say("Wenn ", "If ") + plain(flow.condition_text(doc.survey, node.get("cond") or {}, doc.ui)) + ":"
@@ -569,8 +565,6 @@ def _flow_note(doc: _Doc, node: Node) -> Note | None:
 def _end_cases(doc: _Doc, node: Node) -> str:
     """The triggers of an end by their names (app/flow.py), each once and in their order: an end with a link per
     quota cell holds one trigger per cell, which reads as a count ("Teilquote voll (29 Zellen)")."""
-    from app import flow
-
     counts: dict[str, int] = {}
     for case in flow.cases(node):
         when = case.get("when") if case.get("when") in flow.END_TRIGGERS else "screenout"
@@ -584,13 +578,19 @@ def _end_cases(doc: _Doc, node: Node) -> str:
     return ", ".join(names)
 
 
+def _end(doc: _Doc, node: Node) -> tuple[str, bool]:
+    """(the triggers of an end, everybody who reaches it leaves there): screen-out, exclusion and a "Quote voll" that
+    names no quota hold for everybody (flow.case_holds)."""
+    everybody = any(case.get("when") in ("screenout", "excluded") or (case.get("when") == "quotafull" and not case.get("quotas"))
+                    for case in flow.cases(node))
+    return _end_cases(doc, node), everybody
+
+
 # --- the document ---------------------------------------------------------------------------------------------
 
 
 def _ordered_blocks(survey: Any) -> list[tuple[Node, int]]:
     """[(node, depth)] of the flow in its order; blocks of the survey the flow does not name come last."""
-    from app import flow
-
     out: list[tuple[Node, int]]
     seen: set[Any]
     out, seen = [], set()
@@ -605,8 +605,6 @@ def _ordered_blocks(survey: Any) -> list[tuple[Node, int]]:
 def _one_path(survey: Any, choice: Choice | None = None) -> list[tuple[Node, int]]:
     """[(node, depth)] of the flow with the first k levels of every randomisation, or those of `choice` ({randomisation id:
     indices of its levels}): one path through the survey. Blocks the flow does not name come last, as in _ordered_blocks."""
-    from app import flow
-
     out: list[tuple[Node, int]]
     seen: set[Any]
     out, seen = [], set()
@@ -630,8 +628,6 @@ def _one_path(survey: Any, choice: Choice | None = None) -> list[tuple[Node, int
 
 def randomisations(survey: Any) -> list[Node]:
     """The randomisations of the flow in its order, each with at least two levels."""
-    from app import flow
-
     return [n for n in flow.walk_nodes(survey, "rand") if len(n.get("children") or []) > 1]
 
 
@@ -675,8 +671,6 @@ def assignments(node: Node) -> Iterator[dict[Any, tuple[int, ...]]]:
 
 def variants_of(survey: Any) -> int:
     """How many variants of the questionnaire its randomisations give."""
-    from app import flow
-
     return combinations(flow.tree(survey))
 
 
@@ -735,6 +729,8 @@ def _node(doc: _Doc, styles: Styles, node: Node, after_last_block: bool, blocks:
     block = blocks.get(node.get("block"))
     if block is None:
         return out
+    if annotated:  # where the block's box in "Ablauf auf einen Blick" links to
+        out.append(flow_figure.Anchor(block.id))
     title = block.title(doc.lang)
     if title and (annotated or block.show_title):
         out.append(Paragraph(_words(title), styles["h2"]))
@@ -809,8 +805,6 @@ def variant_name(survey: Any, choice: Choice, number: int, total: int) -> str:
 def variants_zip(survey: Any, ui: str | None = None, compare: str | None = None) -> bytes:
     """The ZIP of the material: the PDF of `build` and one PDF per variant, which holds what a person in that variant
     saw and nothing else. An image is encoded once for all of them. The same questionnaire gives the same bytes (fixed dates in the ZIP)."""
-    from app import flow
-
     main = _render(survey, ui, False, compare)
     found = list(assignments(flow.tree(survey)))
     pictures: dict[str, tuple[Any, ...]] = {}
@@ -870,12 +864,14 @@ def _render(survey: Any, ui: str | None, public: bool, compare: str | None,
 def _variant_story(doc: _Doc, styles: Styles, variant: tuple[Choice, int, int], rands: Sequence[Node], order: Order,
                    blocks: Mapping[Any, Any]) -> list[Any]:
     """The flowables of a PDF of one variant: which it is, and the questionnaire as that person saw it."""
+    from reportlab.platypus import Spacer
+
     from app import study_conditions
 
     choice, number, total = variant
     heading = doc.say("Teil 1: Fragebogen ({i}. von {n} Varianten)", "Part 1: Questionnaire (variant {i} of {n})").format(i=number, n=total)
     return ([Paragraph(_safe(heading), styles["h1"])] + study_conditions.variant_note(doc, styles, rands, choice)
-            + _part(doc, styles, order, blocks, annotated=False))
+            + [_figure(doc, choice), Spacer(1, 6)] + _part(doc, styles, order, blocks, annotated=False))
 
 
 def _full_story(doc: _Doc, styles: Styles, survey: Any, rands: Sequence[Node], order: Order,
@@ -897,6 +893,7 @@ def _full_story(doc: _Doc, styles: Styles, survey: Any, rands: Sequence[Node], o
     rules = _quality(doc)
     if rules:
         story += [Spacer(1, 4), Paragraph(_safe(rules), styles["check"])]
+    story += _overview(doc, styles, survey, rands)
     variant = doc.say(" (1. von {n} Varianten)", " (1st of {n} variants)").format(n=variants_of(survey)) if rands else ""
     story += [Spacer(1, 8), Paragraph(_safe(doc.say("Teil 1: Fragebogen", "Part 1: Questionnaire") + variant), styles["h1"])]
     if rands:
@@ -909,6 +906,103 @@ def _full_story(doc: _Doc, styles: Styles, survey: Any, rands: Sequence[Node], o
         story += [PageBreak(), Paragraph(_safe(doc.say("Teil 3: Alle Bedingungen", "Part 3: All conditions")), styles["h1"])]
         story += study_conditions.part(doc, styles, rands, blocks, compare)
     return story
+
+
+def _figure(doc: _Doc, choice: Choice | None = None) -> Any:
+    """The flow as a drawing (app/flow_figure.py): with links to part 2 in the whole material, the levels of `choice`
+    in colour and the others grey in the PDF of one variant."""
+    from reportlab.lib.units import mm
+
+    pdf_fonts.register()
+    words = flow_figure.Words(doc.say, doc.numbers, lambda item: any(key == "logic" for key, _ in _notes(doc, item)),
+                              lambda block: plain(block.title(doc.lang)),
+                              lambda cond: plain(flow.condition_text(doc.survey, cond, doc.ui)),
+                              lambda node: _end(doc, node), lambda node, i: level_name(doc.survey, node, i))
+    tree = flow_figure.outline(flow.tree(doc.survey), doc.survey.blocks, words)
+    palette = {**colours(), "ink": tokens()["--fg"], "muted": tokens()["--muted"]}
+    look = flow_figure.Look(palette, LEVEL_COLOURS, doc.say, chosen=choice, links=choice is None)
+    return flow_figure.Figure.of(tree, look, 174 * mm - 2 * PAD, FIGURE_MM * mm)
+
+
+def _overview(doc: _Doc, styles: Styles, survey: Any, rands: Sequence[Node]) -> list[Any]:
+    """The section "Ablauf auf einen Blick" before part 1 (E1): what the drawing shows, the drawing, and with two or
+    more randomisations the table of their variants (E4)."""
+    from reportlab.lib.units import mm
+    from reportlab.platypus import CondPageBreak, Spacer
+
+    words = doc.say("Jeder Kasten ist ein Block mit seinen Seiten, Elementen und den Nummern der Fragen in Teil 1 und 2; "
+                    "ein Klick darauf führt zum Block in Teil 2. Sechsecke sind Bedingungen, gestrichelte Rahmen Schleifen, "
+                    "runde Marken Enden.",
+                    "Each box is a block with its pages, elements and the numbers of the questions in parts 1 and 2; a "
+                    "click on it leads to the block in part 2. Hexagons are conditions, dashed frames loops, round marks ends.")
+    if rands:
+        words += " " + doc.say("Farbige Spalten sind die Stufen einer Randomisierung, mit Buchstaben wie in Teil 3.",
+                               "Coloured columns are the levels of a randomisation, with letters as in part 3.")
+    head = Paragraph(_safe(doc.say("Ablauf auf einen Blick", "The flow at a glance")), styles["h1"])
+    head.keepWithNext = True
+    out: list[Any] = [CondPageBreak(60 * mm), Spacer(1, 6), head, Paragraph(_safe(words), styles["small"]),
+                      Spacer(1, 6), _figure(doc)]
+    if len(rands) > 1:
+        out += _variants_table(doc, styles, survey, rands)
+    return out
+
+
+def _variants_table(doc: _Doc, styles: Styles, survey: Any, rands: Sequence[Node]) -> list[Any]:
+    """The variants of two or more randomisations with their shares, numbered as the PDFs of the ZIP: a cross of the
+    levels where the two randomisations are independent, else one row per variant (E4)."""
+    from reportlab.lib.units import mm
+    from reportlab.platypus import Spacer, Table, TableStyle
+
+    total = variants_of(survey)
+    head = Paragraph(_safe(doc.say("Varianten der Randomisierungen", "Variants of the randomisations")), styles["h2"])
+    if total > VARIANTS_TABLE:
+        return [head, Paragraph(_safe(doc.say("Die {n} Randomisierungen ergeben zusammen {v} Varianten.",
+                                              "Together the {n} randomisations give {v} variants.").format(n=len(rands), v=total)),
+                                styles["small"])]
+    found = list(assignments(flow.tree(survey)))
+
+    def cell(text: str, colour: str | None = None, bold: bool = False) -> Any:
+        style = styles["cell"] if not colour else _coloured(styles["cell"], colour)
+        return Paragraph(("<b>%s</b>" if bold else "%s") % _safe(text), style)
+
+    def levels(node: Node, picked: Iterable[int]) -> str:
+        return ", ".join(f"{level_letter(i)} {level_name(survey, node, i)}" for i in picked)
+
+    def one(number: int) -> str:
+        return doc.say("Variante {n} · {s}", "Variant {n} · {s}").format(
+            n=number, s=_fraction(flow_figure.share(rands, found[number - 1])))
+
+    cross = flow_figure.grid(rands, found)
+    if cross:
+        first, second = rands
+        rows = [[cell(f"{first.get('code')} × {second.get('code')}")]
+                + [cell(levels(second, [j]), level_colour(j), True) for j in range(len(cross[0]))]]
+        rows += [[cell(levels(first, [i]), level_colour(i), True)] + [cell(one(n)) for n in row]
+                 for i, row in enumerate(cross)]
+        widths = [44 * mm] + [min(40 * mm, 128 * mm / len(cross[0]))] * len(cross[0])
+    else:
+        rows = [[cell(doc.say("Variante", "Variant"), bold=True)] + [cell(str(n.get("code")), bold=True) for n in rands]
+                + [cell(doc.say("Anteil", "Share"), bold=True)]]
+        rows += [[cell(str(number))] + [cell(levels(n, choice[n["id"]]) if n.get("id") in choice else "–") for n in rands]
+                 + [cell(_fraction(flow_figure.share(rands, choice)))] for number, choice in enumerate(found, start=1)]
+        widths = [16 * mm] + [min(52 * mm, 136 * mm / len(rands))] * len(rands) + [20 * mm]
+    table = Table(rows, colWidths=widths, hAlign="LEFT", repeatRows=1)
+    table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, tokens()["--border-strong"]),
+                               ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
+    words = doc.say("Die Nummern sind die der PDFs je Variante (ZIP); der Anteil ist der geplante Anteil der Teilnahmen.",
+                    "The numbers are those of the PDFs per variant (ZIP); the share is the planned share of participations.")
+    return [head, Paragraph(_safe(words), styles["small"]), Spacer(1, 4), table]
+
+
+def _coloured(parent: Any, colour: str) -> Any:
+    """A paragraph style in another colour."""
+    from reportlab.lib.styles import ParagraphStyle
+
+    return ParagraphStyle(f"{parent.name}-{colour}", parent=parent, textColor=colour)
+
+
+def _fraction(share: Any) -> str:
+    return f"{share.numerator}/{share.denominator}"
 
 
 def _finish(doc: _Doc, story: list[Any], plain_title: str, version: Any, maker: Any) -> bytes:
