@@ -1,13 +1,14 @@
 """The Datenschutzkonzept (app/privacy_concept.py) as a Word document, in the language of the person who downloads it;
 the same data as the page Administration > Datenschutz. Built with python-docx."""
-import io
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from docx import Document
 from docx.shared import Cm, Pt, RGBColor
 
-from app import questionnaire_docx  # noqa: F401 - drops characters XML cannot hold from every text (its _only_xml)
+from app import (
+    docx_kit,
+    questionnaire_docx,  # noqa: F401 - drops characters XML cannot hold from every text (its _only_xml)
+)
 from app.lang import de_en
 
 GREY = RGBColor(0x66, 0x66, 0x5F)
@@ -42,8 +43,7 @@ def _muted(doc: Any, text: str) -> None:
 
 def build(c: dict[str, Any]) -> bytes:
     """c: privacy_concept.build(). Returns the .docx as bytes."""
-    doc = Document()
-    doc.styles["Normal"].font.size = Pt(10)
+    doc = docx_kit.new_document(size=10, a4=False)
     for section in doc.sections:
         section.left_margin = section.right_margin = Cm(2)
     h = c["headings"]
@@ -137,9 +137,7 @@ def build(c: dict[str, Any]) -> bytes:
     doc.add_page_break()
     doc.add_heading(h["dpia"][1], 1)
     _dpia(doc, c["dpia"], c["labels"]["privacy_dpia_coding"][0])
-    out = io.BytesIO()
-    doc.save(out)
-    return out.getvalue()
+    return docx_kit.to_bytes(doc)
 
 
 def _dpia(doc: Any, d: dict[str, Any], statement_label: str) -> None:

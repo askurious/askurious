@@ -57,7 +57,7 @@ from typing import Any, cast
 import numpy as np
 import numpy.typing as npt
 
-from app import choice_predict, estimate_store, maxdiff_hb, storage, turf, turf_view, units
+from app import choice_predict, docx_kit, estimate_store, maxdiff_hb, storage, turf, turf_view, units
 from app.lang import de_en
 from app.units import number
 
@@ -1445,7 +1445,7 @@ def add_to_docx(doc: Any, data: dict[str, Any], lang: str, number_from: int) -> 
     """One APA table per saved scenario after the tables already in `doc` (app/manuscript_tables.py)."""
     from docx.shared import Pt
 
-    from app.manuscript_tables import _border, _write
+    from app.manuscript_tables import _write
 
     t = DOCX.get(lang, DOCX["de"])
     n = number_from
@@ -1464,7 +1464,7 @@ def add_to_docx(doc: Any, data: dict[str, Any], lang: str, number_from: int) -> 
         for j, text in enumerate(head):
             cell = table.rows[0].cells[j]
             _write(cell, text, right=j > 0)
-            _border(cell, ("top", "bottom"))
+            docx_kit.border(cell, ("top", "bottom"))
         sep = "; " if lang == "de" else ", "
 
         def value(x: str, lo: str | None, hi: Any) -> str:
@@ -1483,7 +1483,7 @@ def add_to_docx(doc: Any, data: dict[str, Any], lang: str, number_from: int) -> 
                 cell = table.rows[i + 1].cells[j]
                 _write(cell, text, right=j > 0)
                 if i == len(rows) - 1:
-                    _border(cell, ("bottom",))
+                    docx_kit.border(cell, ("bottom",))
         p = doc.add_paragraph()
         p.paragraph_format.space_before = Pt(6)
         p.add_run(t["note"]).italic = True

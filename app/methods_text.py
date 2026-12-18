@@ -6,11 +6,10 @@ It is a draft: the numbers are those of the data pool of the results page (the s
 control marks), the sentences are plain templates the researcher rewrites. Word when python-docx is there, else
 Markdown.
 """
-import io
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal
 
-from app import item_source, study_plan
+from app import docx_kit, item_source, study_plan
 
 Texts = Mapping[str, str]  # TEXT of one language
 Section = tuple[str, list[str]]  # (heading, [paragraphs])
@@ -540,18 +539,13 @@ def markdown(survey: Any, parts: Sequence[Section], lang: str = "de") -> str:
 
 def docx(survey: Any, parts: Sequence[Section], lang: str = "de") -> bytes:
     """The draft as .docx bytes (python-docx; ImportError when it is missing on the server)."""
-    from docx import Document
-    from docx.shared import Pt
 
     t = TEXT[lang]
-    doc = Document()
-    doc.styles["Normal"].font.name, doc.styles["Normal"].font.size = "Times New Roman", Pt(12)
+    doc = docx_kit.new_document("Times New Roman", 12, a4=False)
     doc.add_heading(t["title"], level=1)
     doc.add_paragraph().add_run(t["draft"]).italic = True
     for heading, paragraphs in parts:
         doc.add_heading(heading, level=2)
         for p in paragraphs:
             doc.add_paragraph(p)
-    out = io.BytesIO()
-    doc.save(out)
-    return out.getvalue()
+    return docx_kit.to_bytes(doc)

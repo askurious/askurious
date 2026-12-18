@@ -3,14 +3,15 @@ RWTH example table of data flows (comparison 2026-10-20, F): one row per step fr
 data, the measures and who is responsible, filled from the settings of this survey. The steps are those of section 4
 of the privacy concept (privacy_concept.flow); this file says what holds for the survey, the concept what the
 platform does in general. For the researchers' records of processing and for ethics or data protection reviews."""
-import io
 from typing import Any
 
-from docx import Document
 from docx.enum.section import WD_ORIENT
 from docx.shared import Cm, Pt, RGBColor
 
-from app import questionnaire_docx  # noqa: F401 - drops characters XML cannot hold from every text (its _only_xml)
+from app import (
+    docx_kit,
+    questionnaire_docx,  # noqa: F401 - drops characters XML cannot hold from every text (its _only_xml)
+)
 from app.items import get as item_kind
 from app.lang import de_en
 
@@ -178,8 +179,7 @@ def build(survey: Any) -> bytes:
     """The .docx as bytes, in the language of the person who downloads it."""
     from app.timeutil import local_today
 
-    doc = Document()
-    doc.styles["Normal"].font.size = Pt(10)
+    doc = docx_kit.new_document(size=10, a4=False)
     for section in doc.sections:  # landscape, like the example table: four wide columns
         section.orientation = WD_ORIENT.LANDSCAPE
         section.page_width, section.page_height = section.page_height, section.page_width
@@ -214,9 +214,7 @@ def build(survey: Any) -> bytes:
         "What the platform does in general is set out in the provider's privacy concept; this table names what the "
         "settings of this survey make of it. Please check and complete it before passing it on."))
     note.font.size, note.font.color.rgb = Pt(9), GREY
-    out = io.BytesIO()
-    doc.save(out)
-    return out.getvalue()
+    return docx_kit.to_bytes(doc)
 
 
 def _ai_chat_where(survey: Any) -> str:

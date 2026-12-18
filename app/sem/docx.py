@@ -3,15 +3,13 @@ extensions 2026-10-17, point 15): Table 1 the paths with unstandardised and stan
 effects where there are any, Table 3 the measurement model; the fit and what the model rests on in the notes. The
 numbers are those of the page (app/sem/model.py, its kept estimate and bootstrap). German with the decimal comma,
 English without a leading zero where a value cannot exceed 1 (app/manuscript_tables.py)."""
-import io
 from collections.abc import Container, Mapping, Sequence
 from typing import Any
 
-from docx import Document
-from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
-from app.manuscript_tables import _border, _write, fmt, fmt_ci
+from app import docx_kit
+from app.manuscript_tables import _write, fmt, fmt_ci
 from app.sem import model as sem_model
 from app.sem import tables as sem_tables
 from app.sem import verdicts as sem_verdicts
@@ -100,13 +98,13 @@ def _table(doc: Any, head: Sequence[str], rows: Sequence[Sequence[str]], italic:
     for j, name in enumerate(head):
         cell = table.rows[0].cells[j]
         _write(cell, name, italic=j in italic, right=j > 0)
-        _border(cell, ("top", "bottom"))
+        docx_kit.border(cell, ("top", "bottom"))
     for i, values in enumerate(rows):
         for j, text in enumerate(values):
             cell = table.rows[i + 1].cells[j]
             _write(cell, text, right=j > 0)
             if i == len(rows) - 1:
-                _border(cell, ("bottom",))
+                docx_kit.border(cell, ("bottom",))
 
 
 def _note(doc: Any, text: str, t: Mapping[str, str]) -> None:
@@ -124,13 +122,7 @@ def build(survey: Any, result: dict[str, Any], boot: dict[str, Any] | None = Non
     fit = result.get("fit") or {}
     names = result.get("nodes") or {}
     label = (lambda v: (names.get(v) or (v, v))[1])
-    doc = Document()
-    section = doc.sections[0]
-    section.page_width, section.page_height = Cm(21), Cm(29.7)
-    section.left_margin = section.right_margin = section.top_margin = section.bottom_margin = Cm(2.5)
-    normal = doc.styles["Normal"]
-    normal.font.name, normal.font.size = "Times New Roman", Pt(12)
-    normal.element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
+    doc = docx_kit.new_document("Times New Roman", 12, margins=2.5)
     number = 1
     # Table 1: the paths, the hypotheses that named them
     by_path: dict[tuple[str, ...], list[Any]] = {}
@@ -234,6 +226,4 @@ def build(survey: Any, result: dict[str, Any], boot: dict[str, Any] | None = Non
             body += t["redundancy"].format(r="; ".join(
                 f"{r['label']} → {r['global']}: β = {fmt(r['path'], lang)}, R² = {fmt(r['r2'], lang, True)}" for r in found))
         _note(doc, body, t)
-    out = io.BytesIO()
-    doc.save(out)
-    return out.getvalue()
+    return docx_kit.to_bytes(doc)
