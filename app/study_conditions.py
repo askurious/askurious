@@ -23,7 +23,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from app import pdf_fonts, variants
+from app import flow_figure, pdf_fonts, variants
 from app.items.base import plain
 from app.study_material import (
     Paragraph,
@@ -62,9 +62,9 @@ def path_note(doc: Any, styles: Styles, rands: Sequence[Node]) -> list[Any]:
     levels = ", ".join(f"{node.get('code')}: {len(node.get('children') or [])}" for node in rands)
     return [_box(doc, Paragraph(_safe(doc.say(
         "Dies ist eine von {n} möglichen Varianten (Stufen je Randomisierung: {levels}). Gezeigt ist die Variante mit der "
-        "jeweils ersten Stufe; das heißt nicht, dass sie häufiger oder wichtiger wäre. Alle Bedingungen stehen in Teil 3.",
+        "jeweils ersten Stufe; das heißt nicht, dass sie häufiger oder wichtiger wäre. Alle Versuchsbedingungen stehen in Teil 3.",
         "This is one of {n} possible variants (levels per randomisation: {levels}). Shown is the variant with the first "
-        "level of each; that does not make it more frequent or more important. All conditions are in part 3.").format(
+        "level of each; that does not make it more frequent or more important. All experimental conditions are in part 3.").format(
             n=total, levels=levels)), styles["box"]))]
 
 
@@ -122,13 +122,9 @@ def assignment(doc: Any, styles: Styles, node: Node, rands: Sequence[Node]) -> l
     children = node.get("children") or []
     n, k = len(children), min(max(node.get("k", 1), 1), max(len(children), 1))
     code = node.get("code")
-    drawn = doc.say("{k} von {n} zufällig je Person", "{k} of {n} at random per person").format(k=k, n=n)
-    drawn += doc.say("; ausbalanciert: die seltenste Stufe zuerst, je Randomisierung, nicht je Zelle",
-                     "; balanced: the rarest level first, per randomisation, not per cell") if node.get("balanced", True) else doc.say(
-        "; nicht ausbalanciert", "; not balanced")
-    if node.get("shuffle"):
-        drawn += doc.say("; Reihenfolge der gezogenen Blöcke zufällig", "; drawn blocks in random order")
-    lines = [doc.say("Ziehung: ", "Drawing: ") + drawn]
+    lines = [doc.say("Ziehung: ", "Drawing: ") + flow_figure.drawing(node, doc.say)]  # as in the drawing and part 2 (E3)
+    if node.get("balanced", True):
+        lines[0] += doc.say(" (die bisher seltenste Stufe zuerst)", " (the level drawn least so far first)")
     others = _others(doc, node, rands)
     if others:
         lines.append(doc.say("Unabhängig gezogen von: ", "Drawn independently of: ") + ", ".join(others))
@@ -138,7 +134,7 @@ def assignment(doc: Any, styles: Styles, node: Node, rands: Sequence[Node]) -> l
     columns = flow.level_columns(doc.survey, node)
     found = flow.levels(doc.survey, node)
     if k == 1 and columns:  # the code of a condition in the data; several drawn: its own 0/1 column
-        third = doc.say("Code in {c}", "Code in {c}").format(c=columns[0][0])
+        third = doc.say("Zahl in Spalte {c}", "Number in column {c}").format(c=columns[0][0])
         codes = [str(number) for _, number, _ in found]
     elif columns:
         third = doc.say("Spalte 0/1", "Column 0/1")
@@ -146,7 +142,7 @@ def assignment(doc: Any, styles: Styles, node: Node, rands: Sequence[Node]) -> l
     else:
         third, codes = "", [""] * n
     head = [Paragraph(f"<b>{_safe(t)}</b>", styles["cell"]) for t in (
-        doc.say("Stufe", "Level"), doc.say("Wert in Spalte {c}", "Value in column {c}").format(c=code), third,
+        doc.say("Stufe", "Level"), doc.say("Bezeichnung in Spalte {c}", "Label in column {c}").format(c=code), third,
         doc.say("Anteil erwartet", "Expected share"))]
     rows = [head] + [[Paragraph(f'<font color="{level_colour(i)}"><b>{level_letter(i)}</b></font>', styles["cell"]),
                       Paragraph(_safe(level_name(doc.survey, node, i)), styles["cell"]), Paragraph(_safe(codes[i]), styles["cell"]),
@@ -172,9 +168,7 @@ def _blocks_of(child: Node, blocks: Mapping[Any, Any]) -> list[Any]:
 
 def _rows(node: Node, blocks: Mapping[Any, Any]) -> list[list[Any]]:
     """[[item or None per level]]: the elements of the levels, one row per place."""
-    levels = [[item for block in _blocks_of(child, blocks) for item in block.items if item.type not in ("page_break", "calc")]
-              for child in node.get("children") or []]
-    return [list(row) for row in itertools.zip_longest(*levels)]
+    return [list(row) for row in itertools.zip_longest(*_levels(node, blocks))]
 
 
 def _source(doc: Any, item: Any) -> str:
@@ -316,8 +310,8 @@ def _show(doc: Any, styles: Styles, node: Node, segs: Sequence[Seg], mode: str) 
 
 def _legend(doc: Any, styles: Styles, mode: str) -> Any:
     """How to read the marks of this way of showing."""
-    own = f'<font backColor="{level_tint(0)}"><u color="{level_colour(0)}">{_safe(doc.say("nur in dieser Bedingung", "in this condition only"))}</u></font>'
-    some = f'<font backColor="{SHARED_TINT}">{_safe(doc.say("in einigen, nicht allen Bedingungen", "in some, not all conditions"))}</font>'
+    own = f'<font backColor="{level_tint(0)}"><u color="{level_colour(0)}">{_safe(doc.say("nur in dieser Versuchsbedingung", "in this experimental condition only"))}</u></font>'
+    some = f'<font backColor="{SHARED_TINT}">{_safe(doc.say("in einigen, nicht allen Versuchsbedingungen", "in some, not all experimental conditions"))}</font>'
     if mode == "full":
         return Paragraph(_safe(doc.say("Die Fassungen stehen unverändert nacheinander, ohne Markierung.",
                                        "The versions stand unchanged one after the other, without marks.")), styles["small"])
@@ -326,18 +320,10 @@ def _legend(doc: Any, styles: Styles, mode: str) -> Any:
                              "The difference is computed from the versions themselves: shared is what all of them hold; "
                              "no version is the base."))
     if mode == "inline":
-        return Paragraph(computed + " " + _safe(doc.say("[A: ... | B: ...] steht für die Stellen, an denen sich die Bedingungen "
-                                                        "unterscheiden.", "[A: ... | B: ...] stands where the conditions differ.")),
+        return Paragraph(computed + " " + _safe(doc.say("[A: ... | B: ...] steht für die Stellen, an denen sich die Versuchsbedingungen "
+                                                        "unterscheiden.", "[A: ... | B: ...] stands where the experimental conditions differ.")),
                          styles["small"])
     return Paragraph(f"{computed} {own}, {some}.", styles["small"])
-
-
-def _summary(doc: Any, styles: Styles, segs: Sequence[Seg], n: int) -> Any:
-    shared, own = variants.counts(segs, n)
-    parts = ", ".join(f"{level_letter(i)}: {own[i]}" for i in range(n))
-    return Paragraph(_safe(doc.say("{shared} Wörter in allen Bedingungen gleich; Wörter, die abweichen, je Bedingung: {parts}.",
-                                   "{shared} words the same in all conditions; words that differ, per condition: {parts}.").format(
-        shared=shared, parts=parts)), styles["variable"])
 
 
 def _images(doc: Any, styles: Styles, node: Node, row: Sequence[Any], mode: str) -> list[Any]:
@@ -367,20 +353,70 @@ def _images(doc: Any, styles: Styles, node: Node, row: Sequence[Any], mode: str)
         if len(segs) == 1 and not segs[0].branches:
             out.append(Paragraph(tokens_markup(segs[0].tokens), styles["body"]))
         else:
-            out += [_summary(doc, styles, segs, n), Spacer(1, 2)] + _show(doc, styles, node, segs, "full" if _rtl(prompts) else mode)
+            out += [Spacer(1, 2)] + _show(doc, styles, node, segs, "full" if _rtl(prompts) else mode)
+    return out
+
+
+def comparable(node: Node, blocks: Mapping[Any, Any]) -> bool:
+    """Whether the levels are versions of the same elements (a text, a vignette, an image in each), so that part 3 sets
+    them side by side: every level that holds anything holds as many elements, of the same kinds in the same order (a
+    control level without elements may stand beside them). Levels that are different parts of the questionnaire are
+    only listed (E13 of the review of 2026-12-18)."""
+    kinds = {tuple(item.type for item in level) for level in _levels(node, blocks) if level}
+    return len(kinds) == 1
+
+
+def _levels(node: Node, blocks: Mapping[Any, Any]) -> list[list[Any]]:
+    """[[item]] per level: the elements part 3 compares."""
+    return [[item for block in _blocks_of(child, blocks) for item in block.items if item.type not in ("page_break", "calc")]
+            for child in node.get("children") or []]
+
+
+def _numbers(doc: Any, block: Any) -> str:
+    numbers = [doc.numbers[item.id] for item in block.items if item.id in doc.numbers]
+    if not numbers:
+        return ""
+    return doc.say(", Nr. {a}", ", no. {a}").format(a=numbers[0]) if len(numbers) == 1 else doc.say(
+        ", Nr. {a}–{b}", ", nos. {a}–{b}").format(a=min(numbers), b=max(numbers))
+
+
+def _listed(doc: Any, styles: Styles, node: Node, blocks: Mapping[Any, Any]) -> list[Any]:
+    """Levels that are different parts of the questionnaire: per level its blocks, each a link to it in part 2."""
+    from reportlab.platypus import Spacer
+
+    out: list[Any] = [Paragraph(_safe(doc.say(
+        "Die Stufen sind verschiedene Teile des Fragebogens, keine Fassungen desselben Textes. Ihre Blöcke stehen in Teil 2; "
+        "ein Klick auf einen Block führt dorthin.",
+        "The levels are different parts of the questionnaire, not versions of the same text. Their blocks are in part 2; "
+        "a click on a block leads there.")), styles["small"]), Spacer(1, 3)]
+    for i, child in enumerate(node.get("children") or []):
+        tag = Paragraph(f'<font color="{level_colour(i)}"><b>{_safe(level_tag(doc, node, i))}</b></font>', styles["small"])
+        lines = []
+        for block in _blocks_of(child, blocks):
+            count = len([item for item in block.items if item.type != "page_break"])
+            title = _safe(plain(block.title(doc.lang)) or doc.say("Block", "Block"))
+            meta = _safe(doc.say("{n} Elemente", "{n} elements").format(n=count) if count != 1 else doc.say("1 Element", "1 element"))
+            lines.append(f'<a href="#{flow_figure.ANCHOR.format(id=block.id)}"><b>{title}</b></a> '
+                         f'<font color="{tokens()["--muted"]}">({meta}{_safe(_numbers(doc, block))})</font>')
+        out.append(_framed([tag, Paragraph("<br/>".join(lines) or _nothing(doc), styles["body"])], level_colour(i)))
     return out
 
 
 def part(doc: Any, styles: Styles, rands: Sequence[Node], blocks: Mapping[Any, Any],
          compare: str | None = None) -> list[Any]:
-    """The flowables of part 3: for each randomisation its table, then its levels element by element."""
+    """The flowables of part 3: for each randomisation its table, then its levels element by element, or, where they
+    are different parts of the questionnaire, their blocks (comparable)."""
     from reportlab.platypus import KeepTogether, Spacer
 
     mode = compare if compare in MODES else DEFAULT
     out: list[Any] = [_legend(doc, styles, mode), Spacer(1, 4)]
     for node in rands:
-        head = Paragraph(_safe(node.get("name") or node.get("code")) + f" ({_safe(node.get('code'))})", styles["h2"])
-        out.append(KeepTogether([head] + assignment(doc, styles, node, rands)))
+        name = _safe(node.get("name") or node.get("code")) + f" ({_safe(node.get('code'))})"
+        mark = flow_figure.Anchor(key=f"rand-{node.get('id')}", title=plain(node.get("name") or node.get("code")), level=1)
+        out.append(KeepTogether([mark, Paragraph(name, styles["h2"])] + assignment(doc, styles, node, rands)))
+        if not comparable(node, blocks):
+            out += _listed(doc, styles, node, blocks) + [Spacer(1, 6)]
+            continue
         for row in _rows(node, blocks):
             codes = " / ".join(item.code if item is not None else "-" for item in row)
             label = Paragraph(_safe(doc.say("Element: ", "Element: ") + codes), styles["variable"])
@@ -392,10 +428,10 @@ def part(doc: Any, styles: Styles, rands: Sequence[Node], blocks: Mapping[Any, A
                 texts = [_source(doc, item) for item in row]
                 segs = variants.align(texts)
                 if len(segs) == 1 and not segs[0].branches and len(segs[0].levels) == len(row):
-                    out.append(Paragraph(_safe(doc.say("In allen Bedingungen gleich:", "The same in all conditions:")), styles["small"]))
+                    out.append(Paragraph(_safe(doc.say("In allen Versuchsbedingungen gleich:",
+                                                       "The same in all experimental conditions:")), styles["small"]))
                     out.append(Paragraph(tokens_markup(segs[0].tokens), styles["body"]))
                 elif segs:
-                    out += [_summary(doc, styles, segs, len(row)), Spacer(1, 2)]
-                    out += _show(doc, styles, node, segs, "full" if _rtl(texts) else mode)
+                    out += [Spacer(1, 2)] + _show(doc, styles, node, segs, "full" if _rtl(texts) else mode)
             out.append(Spacer(1, 6))
     return out

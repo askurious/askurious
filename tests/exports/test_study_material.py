@@ -154,7 +154,9 @@ def test_capital_after_a_colon_and_named_checks(app, client, survey):
         db.session.commit()
     with app.test_request_context():
         text = _text(study_material.build(db.session.get(Survey, 1), "de"))
-    assert "Antwort: Freiwillig" in text and "Prüfung der Eingabe: Ganze Zahl" in text
+    # optional is the rule and needs no note (review 2026-12-18, E5); the legend says so
+    assert "Antwort: Freiwillig" not in text and "ohne Angabe ist eine Antwort freiwillig" in " ".join(text.split())
+    assert "Prüfung der Eingabe: Ganze Zahl" in text
     assert "integer" not in text and "Schnellantworter (Speeder): Schneller" in text
 
 
@@ -228,7 +230,7 @@ def _parts(body):
     """(part 1, part 3, part 2) of the text of a PDF: the two with what a test compares first."""
     text = " ".join(_pages(body))
     first, rest = text.split("Teil 2: Fragebogen mit Anmerkungen")
-    notes, conditions = rest.split("Teil 3: Alle Bedingungen")
+    notes, conditions = rest.split("Teil 3: Alle Versuchsbedingungen")
     return first, conditions, notes
 
 
@@ -252,7 +254,7 @@ def test_part_1_is_one_path_and_says_so_part_3_shows_all(app, client, survey):
     assert "90 von 100" in first and "10 von 100" not in first and "mehreren Kliniken" not in first
     assert "Dies ist eine von 3 möglichen Varianten" in first and "cond1 = A: Fassung 1" in first
     assert "90 von 100" in middle and "10 von 100" in middle and "mehreren Kliniken" in middle
-    assert "Wert in Spalte cond1" in middle and "Fassung 2" in middle and "1/3" in middle and "ausbalanciert" in middle
+    assert "Bezeichnung in Spalte cond1" in middle and "Fassung 2" in middle and "1/3" in middle and "ausbalanciert" in middle
     assert all(w in last for w in ("90 von 100", "10 von 100", "mehreren Kliniken", "cond1 = C: Fassung 3"))
 
 
@@ -273,7 +275,7 @@ def test_every_way_of_comparing_builds_and_gives_the_same_bytes_again(app, clien
             one = study_material.build(s, "de", compare=mode)
             assert one == study_material.build(s, "de", compare=mode), mode
             assert "Unabhängig" not in _parts(one)[1], mode  # there is only one randomisation
-            assert "Part 3: All conditions" in _text(study_material.build(s, "en", compare=mode)), mode
+            assert "Part 3: All experimental conditions" in _text(study_material.build(s, "en", compare=mode)), mode
         inline = _parts(study_material.build(s, "de", compare="inline"))[1]
         assert "[A" in inline and "Gemeinsam ist, was in allen vorkommt" in inline
         assert "90 von 100" in _parts(study_material.build(s, "de", compare="full"))[1]
@@ -288,14 +290,14 @@ def test_the_export_page_offers_the_views_only_for_a_randomised_survey(app, clie
     _randomised(app, client)
     page = client.get("/surveys/1/data").data.decode()
     assert page.count('name="compare"') == 4 and 'value="marked" checked' in page and "Vollständig mit Hervorhebung" in page
-    assert "Bedingungen darstellen" in page and "nebeneinander" in page
+    assert "Versuchsbedingungen darstellen" in page and "nebeneinander" in page
     with app.test_request_context():
         s = db.session.get(Survey, 1)
         bare = _parts(study_material.build(s, "de", compare="full"))[1]
     assert "Die Fassungen stehen unverändert" in bare and "berechnet" not in bare
     with app.test_request_context():
         highlighted = _parts(study_material.build(db.session.get(Survey, 1), "de", compare="marked"))[1]
-    assert "nur in dieser Bedingung" in highlighted and "90 von 100" in highlighted
+    assert "nur in dieser Versuchsbedingung" in highlighted and "90 von 100" in highlighted
 
 
 def test_columns_of_more_conditions_than_fit_stand_marked_one_below_the_other(app, client, survey):
@@ -304,7 +306,7 @@ def test_columns_of_more_conditions_than_fit_stand_marked_one_below_the_other(ap
     with app.test_request_context():
         s = db.session.get(Survey, 1)
         columns, full = study_material.build(s, "de", compare="columns"), study_material.build(s, "de", compare="full")
-    assert b"".join(columns.split()) != b"".join(full.split()) and "nur in dieser Bedingung" in _parts(columns)[1]
+    assert b"".join(columns.split()) != b"".join(full.split()) and "nur in dieser Versuchsbedingung" in _parts(columns)[1]
 
 
 def test_more_levels_than_fit_side_by_side_fall_back(app, client, survey):
@@ -319,7 +321,7 @@ def test_the_same_text_everywhere_is_said_once(app, client, survey):
     _randomised(app, client, ("Für alle gleich.", "Für alle gleich."))
     with app.test_request_context():
         middle = _parts(study_material.build(db.session.get(Survey, 1), "de"))[1]
-    assert "In allen Bedingungen gleich" in middle and middle.count("Für alle gleich.") == 1
+    assert "In allen Versuchsbedingungen gleich" in middle and middle.count("Für alle gleich.") == 1
 
 
 def test_withheld_wording_stays_out_of_the_comparison(app, client, survey, monkeypatch):
@@ -437,7 +439,7 @@ def test_exports_nobody_chooses_for_are_full_and_a_download_is_highlighted(app, 
     assert "The versions stand unchanged" in " ".join(_pages(package))
     assert 'value="marked" checked' in client.get("/surveys/1/data").data.decode()
     download = " ".join(_pages(client.get("/surveys/1/export/survey-material.pdf").data))
-    assert "nur in dieser Bedingung" in download
+    assert "nur in dieser Versuchsbedingung" in download
 
 
 def test_the_parts_keep_their_numbers_with_a_randomisation(app, client, survey):
@@ -445,8 +447,8 @@ def test_the_parts_keep_their_numbers_with_a_randomisation(app, client, survey):
     _randomised(app, client)
     with app.test_request_context():
         text = " ".join(_pages(study_material.build(db.session.get(Survey, 1), "de")))
-    assert text.index("Teil 1: Fragebogen") < text.index("Teil 2: Fragebogen mit Anmerkungen") < text.index("Teil 3: Alle Bedingungen")
-    assert "Alle Bedingungen stehen in Teil 3." in text and "Teil 1b" not in text
+    assert text.index("Teil 1: Fragebogen") < text.index("Teil 2: Fragebogen mit Anmerkungen") < text.index("Teil 3: Alle Versuchsbedingungen")
+    assert "Alle Versuchsbedingungen stehen in Teil 3." in text and "Teil 1b" not in text
     assert "Teil 1: Fragebogen (1. von 3 Varianten)" in text
 
 
