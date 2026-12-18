@@ -135,7 +135,7 @@ def test_design_page_and_preview_of_one_side(client, survey):
     dark = client.get(f"/surveys/1/design/sample?{q}&show=dark").data.decode()
     assert "@media" not in dark and "--bg: #141517" in dark and "color-scheme: dark" in dark
     light = client.get(f"/surveys/1/design/sample?{q}&show=light").data.decode()
-    assert "<style>body.participant" not in light and "@media" not in light
+    assert "\">body.participant" not in light and "@media" not in light
     check = client.get(f"/surveys/1/design/check?{q}").get_json()
     assert check["auto"] is True and len(check["checks"]) == 30 and check["checks"][15]["label"].startswith("Dunkel: ")
     bad = client.get(f"/surveys/1/design/check?{q}&dark_background=%23000000&dark_text=%23333333&dark_accent=%237ea6e6&dark_surface=%23000000").get_json()

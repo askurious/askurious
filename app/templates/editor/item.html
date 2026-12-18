@@ -315,7 +315,7 @@
   <h2>{{ de_en("Vorschau", "Preview") }} <span class="hint">{{ de_en("So erscheint das Element in der Interviewansicht", "This is how the element appears in the interview view") if survey.interview is not none else de_en("So sehen Teilnehmende dieses Element", "This is how participants see this element") }}{{ de_en("; ändert sich beim Tippen mit.", "; changes as you type.") }}</span>
     {% if not autosave %}<span class="live-dirty" data-live-dirty hidden>{{ de_en("zeigt ungespeicherte Änderungen", "shows unsaved changes") }}</span>{% endif %}</h2>
   <iframe class="item-frame" title="{{ de_en('Vorschau des Elements', 'Preview of the element') }}" src="{{ url_for('editor.item_frame', survey_id=survey.id, item_id=item.id, lang=lang) }}"
-          data-live-frame data-live-url="{{ url_for('editor.item_frame', survey_id=survey.id, item_id=item.id, lang=lang) }}"></iframe>
+          data-live-frame data-style-nonce="{{ csp_nonce() }}" data-live-url="{{ url_for('editor.item_frame', survey_id=survey.id, item_id=item.id, lang=lang) }}"></iframe>
 </section>
 {# one question first, whether the element is to be used in another survey, then how: as a copy or linked
    (Ralf, 2026-10-08); a copy of a question that is linked already stays linked #}

@@ -81,13 +81,13 @@ def test_pages_carry_the_theme_and_the_standard_look_carries_nothing(client, sur
     fill_consent(client)
     add(client, "single_choice")
     plain = client.get("/surveys/1/editor/preview").data.decode()
-    assert "<style>body.participant" not in plain
+    assert "\">body.participant" not in plain
     assert _post(client, **RWTH, font="grotesk", radius="square").status_code == 302
     with client.application.app_context():
         row = db.session.get(SurveyTheme, 1)
         assert row.data["colors"] == RWTH and row.data["preset"] == "custom"
     page = client.get("/surveys/1/editor/preview").data.decode()
-    assert "<style>body.participant, .participant-frame { --bg: #ffffff;" in page
+    assert "\">body.participant, .participant-frame { --bg: #ffffff;" in page
     assert "--accent: #00549f" in page and "--radius: 2px" in page and "Helvetica Neue" in page
     frame = client.get("/surveys/1/editor/items/2/frame?lang=de").data.decode()
     assert "--accent: #00549f" in frame                              # the element preview of the editor as well
@@ -99,7 +99,7 @@ def test_pages_carry_the_theme_and_the_standard_look_carries_nothing(client, sur
     assert client.post("/surveys/1/design", data={"reset": "1"}).status_code == 302
     with client.application.app_context():
         assert db.session.get(SurveyTheme, 1) is None
-    assert "<style>body.participant" not in client.get("/surveys/1/editor/preview").data.decode()
+    assert "\">body.participant" not in client.get("/surveys/1/editor/preview").data.decode()
 
 
 def test_design_page_sample_and_contrast(client, survey):
@@ -107,7 +107,7 @@ def test_design_page_sample_and_contrast(client, survey):
     assert "data-design-form" in page and 'data-preset="askurious-dark"' in page and 'value="#2a5db0"' in page
     sample = client.get("/surveys/1/design/sample?accent=%2300549f&background=%23000000&text=%23ffffff&surface=%23000000").data.decode()
     assert "--bg: #000000" in sample and "color-scheme: dark" in sample and "Beispielseite" in sample
-    assert "<style>body.participant" not in client.get("/surveys/1/design/sample").data.decode()  # saved: the standard
+    assert "\">body.participant" not in client.get("/surveys/1/design/sample").data.decode()  # saved: the standard
     weak = client.get("/surveys/1/design/check?accent=%23ffed00&background=%23ffffff&text=%239c9e9f&surface=%23ffffff").get_json()
     by_key = {c["key"]: c for c in weak["checks"]}
     assert not by_key["text"]["ok"] and by_key["text"]["severity"] == "error" and by_key["text"]["ratio"] == "2,7"

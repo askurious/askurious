@@ -5,13 +5,24 @@ pages). A container of the participants loads only the blueprints of its side (a
 its templates need too live here, in a module without pages, and the step `templating` registers them for every
 container. A name only the pages of the researchers use may stay with its blueprint."""
 import re
+import secrets
 
+from flask import g
 from flask_login import current_user
 
 from app import undo
 from app.items.base import fill
 from app.items.base import new_id as base_new_id
 from app.lang import de_en
+
+
+def csp_nonce():
+    """The nonce of this response for a <style> element: the content policy lets a style element run only with it
+    (style-src-elem, app/factory/responses.py), so a style block that got into a page through text does not apply.
+    One per request; the header takes the same one."""
+    if "csp_nonce" not in g:
+        g.csp_nonce = secrets.token_urlsafe(18)
+    return g.csp_nonce
 
 
 def new_id():
@@ -255,7 +266,7 @@ def _ai_chat_helpers():
     return {"ai_chat_access": ai_chat.access_info}
 
 
-GLOBALS = (new_id, edit_history, consent_confirmations, consent_labels, consent_default, condition_text,
+GLOBALS = (csp_nonce, new_id, edit_history, consent_confirmations, consent_labels, consent_default, condition_text,
            condition_label, preview_answer, rating_styles, kind_validations, fmt_num, hl_colors, format_hint,
            part_label, skip_note)
 FILTERS = {"rich": rich_filter, "soft_hyphens": soft_hyphens, "inline": inline_filter, "fill": fill_filter,

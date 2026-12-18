@@ -5,11 +5,11 @@
   <script src="{{ url_for('static', filename='participant-init.js') }}"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="{{ url_for('static', filename='participant.css') }}">
-  <style>body.participant { padding: 16px 18px 20px; } main.p-container { padding: 0; }
+  <style nonce="{{ csp_nonce() }}">body.participant { padding: 16px 18px 20px; } main.p-container { padding: 0; }
     /* one empty state for every element (W39): one line, a link to the missing step, never a large grey box */
     .preview-empty { margin: 0; padding: 12px 14px; max-height: 120px; border: 1px dashed currentColor; border-radius: 8px; opacity: 0.75; font-size: 0.95rem; }
     .preview-empty a { font-weight: 600; text-decoration: none; }</style>
-  {% set theme_style = theme_css(survey) %}{% if theme_style %}<style>{{ theme_style|safe }}</style>{% endif %}
+  {% set theme_style = theme_css(survey) %}{% if theme_style %}<style nonce="{{ csp_nonce() }}">{{ theme_style|safe }}</style>{% endif %}
 </head>
 {# The element as participants see it, for the live preview in the element editor (inside an iframe) #}
 <body class="participant is-item-preview">

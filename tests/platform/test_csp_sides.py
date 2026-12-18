@@ -41,7 +41,8 @@ def test_researcher_pages_load_images_and_send_forms_only_where_needed(app, clie
         forms = _directive(page, "form-action").split(" ")
         assert forms[:2] == ["form-action", "'self'"] and "https:" not in forms
         assert "https://orcid.org" in forms and "https://ask.example.org" in forms  # sign-in, a test run
-        assert _directive(page, "style-src") == "style-src 'self' 'unsafe-inline'"  # inline styles: see app/factory/responses.py
+        assert _directive(page, "style-src-attr") == "style-src-attr 'unsafe-inline'"  # style="…": see app/factory/responses.py
+        assert _directive(page, "style-src-elem").startswith("style-src-elem 'self' 'nonce-")
         assert "https://zenodo.org" not in forms  # no Zenodo application on this server: not needed
 
 
@@ -64,3 +65,25 @@ def test_tile_sources():
     assert _tile_source("https://tile.openstreetmap.org/{z}/{x}/{y}.png") == "https://tile.openstreetmap.org"
     assert _tile_source("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png") == "https://*.basemaps.cartocdn.com"
     assert _tile_source("") == "" and _tile_source("/tiles/{z}/{x}/{y}.png") == ""
+
+
+def test_style_elements_need_the_nonce_of_their_response(app, client, survey):
+    """A <style> element applies only with the nonce of its response (style-src-elem), so a style block that got into
+    a page through text does nothing; style attributes stay allowed. Each response has its own nonce, and the
+    templates put it on their own style elements (the element preview carries the survey's look)."""
+    import re
+
+    first, second = (client.get("/surveys/1/editor/items/1/frame") for _ in range(2))
+    nonces = []
+    for page in (first, second):
+        assert page.status_code == 200
+        nonce = re.fullmatch(r"style-src-elem 'self' 'nonce-([A-Za-z0-9_-]{20,})'", _directive(page, "style-src-elem"))[1]
+        tags = re.findall(r"<style([^>]*)>", page.data.decode())
+        assert tags and all(t == f' nonce="{nonce}"' for t in tags)
+        nonces.append(nonce)
+    assert nonces[0] != nonces[1]
+    # the editor hands its own nonce to the preview it writes into the frame (srcdoc keeps the page's policy)
+    editor = client.get("/surveys/1/editor/items/1")
+    assert editor.status_code == 200 and b"data-live-frame" in editor.data
+    own = re.search(r"'nonce-([^']+)'", _directive(editor, "style-src-elem"))[1]
+    assert f'data-style-nonce="{own}"'.encode() in editor.data

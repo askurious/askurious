@@ -16,7 +16,7 @@
   <script src="{{ url_for('static', filename='participant-init.js') }}"></script>
   {% block head %}{% endblock %}
   {% if survey is defined and themes.of(survey).font == 'atkinson' %}<link rel="preload" href="{{ url_for('static', filename='fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-wght.woff2', v=none) }}" as="font" type="font/woff2" crossorigin>{% endif %}
-  {% block theme %}{% set theme_style = theme_css(survey if survey is defined else none) %}{% if theme_style %}<style>{{ theme_style|safe }}</style>{% endif %}{% endblock %}
+  {% block theme %}{% set theme_style = theme_css(survey if survey is defined else none) %}{% if theme_style %}<style nonce="{{ csp_nonce() }}">{{ theme_style|safe }}</style>{% endif %}{% endblock %}
 </head>
 <body class="participant"{% set ui_js = ui_texts_js(lang) %}{% if ui_js %} data-ui="{{ ui_js|tojson|forceescape }}"{% endif %}{% if g.direct_page %} data-replace{% endif %}>
   {# a test run (the preview of the editor, the phone link): the same templates as the participation, with the
