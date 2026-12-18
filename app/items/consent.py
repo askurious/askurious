@@ -3,10 +3,10 @@
 Voluntariness and anonymity are always stated, because the tool guarantees them
 (no IP addresses, no identifiers). Declining ends the survey (participant runtime, M4).
 """
-import re
 
 from markupsafe import Markup, escape
 
+from app import consent_text
 from app.digits import is_whole
 from app.emails import MAX_LENGTH as MAX_EMAIL
 from app.emails import is_email
@@ -145,141 +145,6 @@ def named(m, chosen):
     return member_ref(m) in chosen
 
 
-def people_text(researchers):
-    """The people of the standard sentence on who runs the study: "Name (institution), Name"."""
-    return ", ".join(r["name"] + (f" ({r['affiliation']})" if r["affiliation"] else "") for r in researchers)
-
-
-def run_by_sentence(lang, people):
-    """The standard sentence on who runs the study, in every survey language (catalog)."""
-    return tr(lang, "Die Studie verantwortet {people}.", "The study is run by {people}.",
-              people=people or tr(lang, "[Namen und Einrichtung]", "[names and institution]"))
-
-
-# One person of that sentence that is not one of the known entries: a name with its institution in brackets (the
-# institution may hold a bracket of its own, "RWTH (HCIC)"), or a name without a full stop. A name with a full stop
-# ("Dr. Anna Beispiel", "Anna B. Beispiel") is only certain as a known entry or before its institution: otherwise the
-# full stop could as well end the sentence.
-_BRACKETED = re.compile(r"[^,()\n]+? \((?:[^()\n]|\([^()\n]*\))*\)")
-_PLAIN = re.compile(r"[^,()\n.]+")
-
-
-class RunBy:
-    """Where the standard sentence on who runs the study stands in a text (start, end, group(0) as re.Match has)."""
-
-    def __init__(self, body, start, end):
-        self._body, self._start, self._end = body, start, end
-
-    def start(self):
-        return self._start
-
-    def end(self):
-        return self._end
-
-    def group(self, _index=0):
-        return self._body[self._start:self._end]
-
-
-def _entries(inner, known, pos=0):
-    """How `inner` (what the sentence names) splits into people: a list of "known", "bracketed" and "plain", or None
-    when it is not such a list. Known entries go first; the result is the first split found."""
-    rest = inner[pos:]
-    for entry in known:
-        if rest.startswith(entry):
-            after = _after_entry(inner, known, pos + len(entry))
-            if after is not None:
-                return ["known", *after]
-    for kind, pattern in (("bracketed", _BRACKETED), ("plain", _PLAIN)):
-        found = pattern.match(inner, pos)
-        if found:
-            after = _after_entry(inner, known, found.end())
-            if after is not None:
-                return [kind, *after]
-    return None
-
-
-def _after_entry(inner, known, pos):
-    """The rest of the split after an entry that ends at `pos`: [] at the end, the next entries after ", "."""
-    if pos == len(inner):
-        return []
-    return _entries(inner, known, pos + 2) if inner.startswith(", ", pos) else None
-
-
-def _sentence_ends(lang):
-    """Starts of the standard sentences that may follow the sentence on who runs the study in its paragraph."""
-    ask = tr(lang, "Bei Fragen erreichen Sie uns unter {email}.", "If you have questions, contact us at {email}.",
-             email="\x00")
-    starts = [ask.split("\x00")[0]]
-    for sentence in (JOINT, JOINT_NO_EMAIL):
-        starts.append(tr(lang, *sentence, institutions="\x00", email="\x00").split("\x00")[0])
-    return [s for s in starts if s.strip()]
-
-
-def _at_boundary(lang, body, end):
-    """Whether the sentence ending at `end` ends its paragraph or a known standard sentence follows it."""
-    rest = body[end:].lstrip(" \t")
-    return not rest or rest.startswith("\n") or any(rest.startswith(s) for s in _sentence_ends(lang))
-
-
-def run_by_match(lang, body, known=()):
-    """The standard sentence on who runs the study in `body` (RunBy or None), only where it is certain what it names.
-    `known`: how the sentence names people of the survey ("Name (institution)" and "Name"), which may hold full stops.
-    The sentence is the shortest that names only known entries; otherwise the shortest that is a list of people
-    at all, and that only if it cannot end earlier: its last person is in brackets or known, or nothing but the end of
-    the paragraph or another standard sentence follows. A full stop in an unknown name without institution
-    ("Die Studie verantwortet Dr. Anna Beispiel.") leaves it uncertain: None, the text stays (check_warnings)."""
-    head, tail = run_by_sentence(lang, "\x00").split("\x00")
-    known = sorted({k for k in known if k}, key=len, reverse=True)
-    for begin in [m.end() for m in re.finditer(re.escape(head), body)] if head else []:
-        found = _sentence_from(lang, body, begin, tail, known)
-        if found:
-            return RunBy(body, begin - len(head), found)
-    return None
-
-
-def _sentence_from(lang, body, begin, tail, known):
-    """The end of the sentence whose people start at `begin`, or None (run_by_match)."""
-    line_end = body.find("\n", begin)
-    line_end = len(body) if line_end < 0 else line_end
-    ends = []
-    for m in re.finditer(re.escape(tail), body[:line_end]):
-        stop = m.end()
-        if m.start() > begin and (stop == len(body) or body[stop].isspace()):
-            ends.append((stop, _entries(body[begin:m.start()], known)))
-    parsed = [(stop, kinds) for stop, kinds in ends if kinds]
-    for stop, kinds in parsed:
-        if set(kinds) == {"known"}:
-            return stop
-    if not parsed:
-        return None
-    stop, kinds = parsed[0]
-    if kinds[-1] != "plain" or _at_boundary(lang, body, stop):
-        return stop
-    # the first full stop may belong to a name: certain only when a later end closes with a known person
-    return next((s for s, k in parsed[1:] if k[-1] == "known"), None)
-
-
-def has_run_by(lang, body):
-    """Whether `body` holds the beginning of the standard sentence on who runs the study."""
-    head = run_by_sentence(lang, "\x00").split("\x00")[0]
-    return bool(head) and head in body
-
-
-def responsible_head(lang, body, known=()):
-    """The paragraph "Kontakt" that names who runs the study (a text of before 2026-12-08) becomes "Verantwortlich",
-    as in the standard text, when another paragraph "Kontakt" follows or it holds nothing but that sentence (the
-    address then comes as a paragraph "Kontakt" of its own, shown_body)."""
-    contact = tr(lang, "**Kontakt**", "**Contact**").rstrip("*")
-    parts = body.split("\n\n")
-    heads = [n for n, part in enumerate(parts) if part.lstrip().startswith(contact)]
-    found = run_by_match(lang, parts[heads[0]], known) if heads else None
-    part = parts[heads[0]] if heads else ""
-    alone = found and not part[found.end():].strip() and part[:found.start()].strip().rstrip("*:： ") == contact
-    if found and (len(heads) > 1 or alone):
-        parts[heads[0]] = part.replace(contact, tr(lang, "**Verantwortlich**", "**Responsible**").rstrip("*"), 1)
-    return "\n\n".join(parts)
-
-
 def sender(survey):
     """Who runs the survey, for its first page (UI/UX audit 2026-10-05, V34): the institutions of the researchers its
     consent names, each once; "" without a consent or without affiliations."""
@@ -302,145 +167,6 @@ def _has_split(survey):
     return flow.has_separated(survey) or bool((survey.contact or {}).get("enabled"))
 
 
-def default_confirmation(key, lang, config):
-    if key == "age":
-        age = config.get("min_age") or 18  # without a minimum age the field shows the usual one, never "None" (UI/UX audit 2026-10-16)
-        return tr(lang, "Ich bin mindestens {age} Jahre alt.", "I am at least {age} years old.", age=age)
-    if key == "voluntary":
-        return (tr(lang, "Ich nehme freiwillig teil und weiß, dass ich jederzeit ohne Nachteile abbrechen kann.", "I take part voluntarily and know that I can stop at any time without disadvantage."))
-    if key == "data":
-        if config.get("open_data"):
-            return tr(lang, "Ich bin einverstanden, dass meine anonymen Antworten gespeichert, ausgewertet und veröffentlicht "
-                      "werden.", "I agree that my anonymous answers are stored, analysed, and published.")
-        return tr(lang, "Ich bin einverstanden, dass meine anonymen Antworten gespeichert und für wissenschaftliche Zwecke "
-                  "ausgewertet werden.", "I agree that my anonymous answers are stored and analysed for scientific purposes.")
-    if key == "special":
-        return tr(lang, "Ich willige ausdrücklich ein, dass meine Angaben zu besonders geschützten Daten (etwa Gesundheit, "
-                  "religiöse oder politische Überzeugungen, sexuelle Orientierung) für diese Studie verarbeitet werden "
-                  "(Art. 9 Abs. 2 lit. a DSGVO).", "I expressly consent to my details on specially protected data (such as "
-                  "health, religious or political beliefs, sexual orientation) being processed for this study "
-                  "(Art. 9(2)(a) GDPR).")
-    if key == "audio":
-        return tr(lang, "Ich bin einverstanden, dass meine Stimme aufgenommen und gespeichert wird, wenn ich eine "
-                  "Sprachnachricht aufnehme.", "I agree that my voice is recorded and stored when I record a voice message.")
-    if key == "ai_chat":
-        return tr(lang, "Ich bin einverstanden, dass meine Nachrichten an den KI-Assistenten und seine Antworten "
-                  "gespeichert und für die Studie ausgewertet werden.", "I agree that my messages to the AI assistant "
-                  "and its answers are stored and analysed for the study.")
-    if key == "commitment":
-        return (tr(lang, "Ich werde die Fragen aufmerksam und ehrlich beantworten.", "I will answer the questions carefully and honestly."))
-    return ""
-
-# Sentences of the standard text as (German, English); the other languages through the catalog (tr).
-# The sentence on anonymity up to 2026-10-20: "anonym" promised too much where people name themselves in free texts.
-FORMER_ANONYMOUS = ("Ihre Antworten werden anonym gespeichert. Wir speichern keine IP-Adressen und keine Angaben, die Sie "
-                    "identifizieren.", "Your answers are stored anonymously. We do not store IP addresses or any "
-                    "information that identifies you.")
-ANONYMOUS = ("Ihre Antworten werden ohne Namen und ohne IP-Adresse gespeichert; wir speichern keine Angaben, die Sie "
-             "unmittelbar identifizieren.", "Your answers are stored without your name and without your IP address; we "
-             "store no information that directly identifies you.")
-FREE_TEXT = ("Nennen Sie in Textfeldern bitte keine Namen und keine anderen Angaben, an denen man Sie erkennen könnte.",
-             "Please do not give names or other details in text fields by which you could be recognised.")
-FORMER_USE = ("Die Daten werden ausschließlich für wissenschaftliche Zwecke verwendet und nicht an Dritte weitergegeben.",
-              "The data are used for scientific purposes only and are not passed on to third parties.")
-USE = ("Die Daten werden ausschließlich für wissenschaftliche Zwecke verwendet.",
-       "The data are used for scientific purposes only.")
-# the paragraph "Datenverarbeitung und Ihre Rechte" (Consent.rights_paragraph)
-RECIPIENTS = ("Die Antworten liegen auf dem Server der Plattform; deren Betreiber verarbeitet sie nur im Auftrag der "
-              "Verantwortlichen der Befragung.", "The answers lie on the server of the platform; its operator processes "
-              "them only on behalf of those responsible for the survey.")
-KEPT = ("Ohne festgelegte Frist werden die Antworten aufbewahrt, solange sie für die Studie und die Überprüfung ihrer "
-        "Ergebnisse gebraucht werden, nach den Regeln guter wissenschaftlicher Praxis in der Regel zehn Jahre, und danach "
-        "gelöscht.", "Without a set period, the answers are kept as long as they are needed for the study and for checking "
-        "its results, under the rules of good scientific practice usually ten years, and then deleted.")
-# with the switch for special categories (Art. 9 GDPR; L8): the explicit consent with a tick of its own
-SPECIAL = ("Die Befragung fragt auch nach besonders geschützten Angaben, etwa zur Gesundheit, zu religiösen oder "
-           "politischen Überzeugungen oder zur sexuellen Orientierung. Für diese Angaben ist Grundlage Ihre ausdrückliche "
-           "Einwilligung (Art. 9 Abs. 2 lit. a DSGVO), die Sie mit einem eigenen Häkchen geben.", "The survey also asks "
-           "for specially protected details, such as on health, religious or political beliefs or sexual orientation. "
-           "For these details the legal basis is your explicit consent (Art. 9(2)(a) GDPR), which you give with a tick "
-           "of its own.")
-# open data with voice messages (L9): the recordings stay on the platform (app/zenodo.py publishes none)
-VOICE_NOT_PUBLISHED = ("Tonaufnahmen werden nicht veröffentlicht, nur anonyme Daten.",
-                       "Voice recordings are not published, only anonymous data.")
-LEGAL_BASIS = ("Grundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).",
-               "The legal basis is your consent (Art. 6(1)(a) GDPR).")
-# up to 2026-11-12 "by stopping the survey": stopping keeps what was sent; FORMER_WITHDRAWAL upgrades drafts
-FORMER_WITHDRAWAL = ("Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen, indem Sie die Befragung "
-                     "abbrechen oder Ihre Antworten löschen. Die Rechtmäßigkeit der Verarbeitung bis zum Widerruf bleibt davon "
-                     "unberührt.",
-                     "You can withdraw your consent at any time with effect for the future by stopping the survey or deleting your "
-                     "answers. This does not affect the lawfulness of the processing up to the withdrawal.")
-WITHDRAWAL = ("Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen. Brechen Sie die Befragung ab, "
-              "werden keine weiteren Antworten erhoben; was Sie bis dahin gesendet haben, bleibt gespeichert und kann "
-              "ausgewertet werden. Löschen Sie Ihre Antworten, solange die Befragung bei Ihnen geöffnet ist, werden auch sie "
-              "gelöscht. Die Rechtmäßigkeit der Verarbeitung bis zum Widerruf bleibt davon unberührt.",
-              "You can withdraw your consent at any time with effect for the future. If you stop the survey, no further "
-              "answers are collected; what you have sent until then stays stored and may be analysed. If you delete your "
-              "answers while the survey is open on your device, they are deleted too. This does not affect the lawfulness of "
-              "the processing up to the withdrawal.")
-RIGHTS = ("Wer im Sinne der DSGVO verantwortlich ist, wie Sie die Datenschutzbeauftragte erreichen und welche Rechte Sie "
-          "haben, etwa auf Auskunft, Löschung oder Beschwerde bei einer Aufsichtsbehörde, steht auf der Datenschutzseite "
-          "dieser Befragung.", "Who is the controller under the GDPR, how to reach the data protection officer and which "
-          "rights you have, such as access, erasure or a complaint to a supervisory authority, is set out on the privacy "
-          "page of this survey.")
-# the sentence of the privacy page (participant/privacy.html) on the AI help in coding free texts, word for word
-AI_CODING = ("Antworten auf offene Fragen (Freitexte) können für die Auswertung an den KI-Dienst von OpenAI übermittelt "
-             "werden, der Vorschläge für Kategorien macht. Übermittelt werden nur die Antworttexte, ohne weitere Angaben zu "
-             "Ihrer Teilnahme; OpenAI speichert sie nicht für spätere Abrufe und verwendet sie nicht zum Training. Zur "
-             "Missbrauchskontrolle bewahrt OpenAI sie bis zu 30 Tage auf. Haben die Forschenden einen eigenen KI-Zugang "
-             "eingetragen (z. B. KI:connect.nrw), gehen die Texte stattdessen an diesen Anbieter, und es gelten dessen "
-             "Bedingungen.",
-             "Answers to open questions (free text) may be sent to the AI service of OpenAI for the analysis, which "
-             "suggests categories. Only the answer texts are sent, without any other details of your participation; "
-             "OpenAI does not store them for later retrieval and does not use them for training. To monitor abuse, OpenAI "
-             "keeps them for up to 30 days. If the researchers have entered their own AI access (e.g. KI:connect.nrw), "
-             "the texts go to that provider instead, under its terms.")
-
-
-# the deletion code before the end: the link at the foot of the participant pages (participate.page, erase_link)
-EARLY_CODE = ("Schon während der Befragung zeigt der Link „Meine Angaben löschen“ unten auf jeder Seite Ihren Löschcode.",
-              "During the survey, the link “Delete my answers” at the bottom of every page already shows your deletion "
-              "code.")
-# after the sentence that names an own AI access: the provider is the researchers' choice and may sit outside the EU
-# an AI agent of the researchers (MCP, scope texts:ai; MCP concept E9): confirmed as the recipient ai_access.AGENT
-AI_CODING_AGENT = ('Antworten auf offene Fragen (Freitexte) können für die Auswertung auch an einen KI-Agenten übermittelt werden, den die Forschenden gewählt haben, und von dort an dessen KI-Anbieter, der seinen Sitz auch außerhalb der EU, etwa in den USA, haben kann; die Texte werden dann dorthin übermittelt. Er macht Vorschläge für Kategorien; die Entscheidung treffen die Forschenden. Übermittelt werden nur die Antworttexte, ohne weitere Angaben zu Ihrer Teilnahme und mit unkenntlich gemachten E-Mail-Adressen, Telefonnummern und Webadressen; es gelten die Bedingungen dieses Anbieters.',
-                   'Answers to open questions (free text) may also be sent, for the analysis, to an AI agent the researchers chose, and from there to its AI provider, which may be based outside the EU, for instance in the USA; the texts are then transferred there. It suggests categories; the researchers decide. Only the answer texts are sent, without any other details of your participation and with e-mail addresses, phone numbers and web addresses made unrecognisable; the terms of this provider apply.')
-# the same agent with the whole data set, masked (ai_access.AGENT_DATA; app/api/tools_page.py, Ralf 2026-12-12)
-AI_DATA_AGENT = ('Ihre Antworten (der Datensatz, auch Freitexte) können für die Auswertung auch an einen KI-Agenten übermittelt werden, den die Forschenden gewählt haben, und von dort an dessen KI-Anbieter, der seinen Sitz auch außerhalb der EU, etwa in den USA, haben kann; die Daten werden dann dorthin übermittelt. Übermittelt werden sie ohne Teilnahmenummer, Zeitpunkte, technische Angaben, Standort, Postleitzahl, persönlichen Code und Sprachaufnahmen und mit unkenntlich gemachten E-Mail-Adressen, Telefonnummern und Webadressen; es gelten die Bedingungen dieses Anbieters.',
-                 'Your answers (the data set, free text included) may also be sent, for the analysis, to an AI agent the researchers chose, and from there to its AI provider, which may be based outside the EU, for instance in the USA; the data are then transferred there. They are sent without your participation number, times, technical details, location, postcode, personal code and voice recordings, and with e-mail addresses, phone numbers and web addresses made unrecognisable; the terms of this provider apply.')
-THIRD_COUNTRY = ("Sitzt dieser Anbieter außerhalb der EU, etwa in den USA, werden die Texte dorthin übermittelt.",
-                 "If this provider is based outside the EU, for instance in the USA, the texts are transferred there.")
-
-
-# researchers of several institutions (Art. 26 (2) GDPR): all institutions and one point of contact
-JOINT = ("Die beteiligten Einrichtungen ({institutions}) sind gemeinsam für die Verarbeitung verantwortlich (Art. 26 "
-         "DSGVO). Anlaufstelle für alle Anliegen, auch zu Ihren Rechten, ist {email}.", "The institutions involved "
-         "({institutions}) are joint controllers of the processing (Art. 26 GDPR). The point of contact for all "
-         "matters, including your rights, is {email}.")
-JOINT_NO_EMAIL = ("Die beteiligten Einrichtungen ({institutions}) sind gemeinsam für die Verarbeitung verantwortlich "
-                  "(Art. 26 DSGVO). Ihre Rechte können Sie bei jeder von ihnen geltend machen.", "The institutions "
-                  "involved ({institutions}) are joint controllers of the processing (Art. 26 GDPR). You can exercise "
-                  "your rights with each of them.")
-
-
-def joint_sentence(lang, institutions, email):
-    """The sentence on joint controllers for the paragraph "Kontakt"; "" for one institution."""
-    if not institutions:
-        return ""
-    listed = ", ".join(institutions)
-    return tr(lang, *JOINT, institutions=listed, email=email) if email else tr(lang, *JOINT_NO_EMAIL, institutions=listed)
-
-
-# since 2026-10-21 the AI coding help runs only over the researchers' own access (app/coding_ai.py): the provider named
-AI_CODING_OWN = ("Antworten auf offene Fragen (Freitexte) können für die Auswertung an den KI-Dienst {to} übermittelt "
-                 "werden, der Vorschläge für Kategorien macht. Übermittelt werden nur die Antworttexte, ohne weitere "
-                 "Angaben zu Ihrer Teilnahme; es gelten die Bedingungen dieses Anbieters.",
-                 "Answers to open questions (free text) may be sent to the AI service {to} for the analysis, which "
-                 "suggests categories. Only the answer texts are sent, without any other details of your participation; "
-                 "the terms of this provider apply.")
-
-
 def ai_coding_sentence(lang, survey):
     """The sentence on the AI coding help: the own accesses confirmed for the survey by name; a survey confirmed for
     the platform's OpenAI access before 2026-10-21 keeps the sentence of then (its texts may have gone there)."""
@@ -452,31 +178,14 @@ def ai_coding_sentence(lang, survey):
     if data:  # the data set holds the answer texts: one sentence says both
         agent = False
     if platform or (not names and not agent and not data):
-        text = tr(lang, *AI_CODING)
+        text = tr(lang, *consent_text.AI_CODING)
     elif names:
-        text = tr(lang, *AI_CODING_OWN, to=", ".join(names)) + " " + tr(lang, *THIRD_COUNTRY)
+        text = tr(lang, *consent_text.AI_CODING_OWN, to=", ".join(names)) + " " + tr(lang, *consent_text.THIRD_COUNTRY)
     else:
         text = ""
     if data:
-        text = (text + " " + tr(lang, *AI_DATA_AGENT)).strip()
-    return (text + " " + tr(lang, *AI_CODING_AGENT)).strip() if agent else text
-
-
-def anonymous_sentence(lang):
-    return tr(lang, *ANONYMOUS) + " " + tr(lang, *FREE_TEXT)
-
-
-def use_sentence(lang, passed_on):
-    """"Verwendung der Daten" without open data: "not passed on to third parties" only where nothing goes anywhere
-    else (pooled constructs, a web service, another website, the AI help)."""
-    return tr(lang, *USE) if passed_on else tr(lang, *FORMER_USE)
-
-
-def _passed_on(f):
-    """Whether something goes to a recipient outside the platform: a web service, another website, the AI help for
-    coding, the KI-Chat's model or the AI that reads the handwriting of paper questionnaires."""
-    return bool(f.get("web_service") or f.get("external_website") or f.get("ai_coding") or f.get("ai_chat")
-                or f.get("ai_handwriting"))
+        text = (text + " " + tr(lang, *consent_text.AI_DATA_AGENT)).strip()
+    return (text + " " + tr(lang, *consent_text.AI_CODING_AGENT)).strip() if agent else text
 
 
 def _ai_handwriting(survey):
@@ -501,209 +210,9 @@ def _keeps_answers(survey):
     return bool(retention.of(survey)["answers"])
 
 
-def funding_line(funder, grant, survey=None):
-    """The line the consent names: "Deutsche Forschungsgemeinschaft, Förderkennzeichen 123456789"."""
-    if not funder:
-        return grant
-    if not grant:
-        return funder
-    en = survey is not None and (survey.default_language or "de").split("-")[0] != "de"
-    return f"{funder}, {'grant number' if en else 'Förderkennzeichen'} {grant}"
-
-
-# the facts on publishing the data; fixed after the first real consent (apply_facts)
-OPEN_DATA_FACTS = ("open_data", "repository", "license")
-
-DEFAULT_TEXTS = {
-    "de": {
-        "question": "Einwilligungserklärung",
-        "agree": "Weiter",
-        "disagree": "Ich möchte nicht teilnehmen",
-        "agree_note": "Mit „Weiter“ bestätigen Sie, dass Sie die Informationen gelesen haben und der Teilnahme "
-                      "zustimmen.",
-        "compensation": "",
-        "body": "",
-    },
-    "en": {
-        "question": "Informed consent",
-        "agree": "Next",
-        "disagree": "I do not want to take part",
-        "agree_note": "By clicking “Next” you confirm that you have read the information and agree to take part.",
-        "compensation": "",
-        "body": "",
-    },
-}
-
-# the standard wordings before the step got one name on every page ("Weiter", UI/UX audit W53): consents made with
-# them still count as unchanged, so a language switched on later shows its own standard wording (Item.t, W44)
-FORMER_TEXTS = {
-    "de": {"agree": "Fortsetzen",
-           "agree_note": "Mit „Fortsetzen“ bestätigen Sie, dass Sie die Informationen gelesen haben und der Teilnahme "
-                         "zustimmen."},
-    "de-du": {"agree": "Fortsetzen",
-              "agree_note": "Mit „Fortsetzen“ bestätigst du, dass du die Informationen gelesen hast und der Teilnahme "
-                            "zustimmst."},
-    "en": {"agree": "Continue",
-           "agree_note": "By clicking “Continue” you confirm that you have read the information and agree to take part."},
-}
-
-
-# words with which a text of its own speaks of the deletion code (pre-launch check; ConsentType.shown_body)
-ERASE_WORDS = ("löschcode", "lösch-code", "code zum löschen", "deletion code", "code to delete")
-
-
-FOLD = "fold_sections"  # config: the participant page shows the core open and folds the rest at its end (folded_body)
-# Ralf 2026-12-14/15 (layered notice, WP260 of the Art. 29 group, taken over by the EDPB): everything needed to decide
-# stays in view up to "Kontakt"; only the details of what is also recorded and the separate details fold, after it.
-# A one-sentence paragraph joins an open one instead of folding: (paragraph, the paragraphs it joins, in their order)
-JOINED = ((("**Ethische Prüfung**", "**Ethics review**"), (("**Worum geht es?**", "**What is this study about?**"),)),
-          (("**Vergütung**", "**Compensation**"), (("**Ablauf und Dauer**", "**Procedure and duration**"),)),
-          (("**Gleiche Fragen in mehreren Befragungen**", "**The same questions in several surveys**"),
-           (("**Verwendung der Daten**", "**Use of the data**"), ("**Open Data**", "**Open data**"))))
-FOLDED_HEADS = (("**Getrennte Angaben**", "**Separate details**"),)
-PRIVACY_HEADS = (("**Anonymität und Datenschutz**", "**Anonymity and data protection**"),
-                 ("**Pseudonymität und Datenschutz**", "**Pseudonymity and data protection**"))
-USE_HEADS = (("**Verwendung der Daten**", "**Use of the data**"), ("**Open Data**", "**Open data**"))
-RIGHTS_HEADS = (("**Datenverarbeitung und Ihre Rechte**", "**Data processing and your rights**"),)
-RESPONSIBLE_HEADS = (("**Verantwortlich**", "**Responsible**"), ("**Kontakt**", "**Contact**"))
-WITHDRAW_HEAD = ("**Widerruf und Löschen**", "**Withdrawal and deletion**")
-RECORDED_HEAD = ("Was zusätzlich erfasst wird", "What else we record")
-# the open line in the paragraph on anonymity that names what the folded section tells in detail (E5): one phrase per
-# key of Consent.recorded, in its order
-RECORDED_LINE = ("Außer Ihren Antworten erfassen wir {items}; Einzelheiten stehen am Ende unter „{head}“.",
-                 "Besides your answers we record {items}; the details are at the end under “{head}”.")
-RECORDED_WORDS = {
-    "technical": ("Gerät und Browser in groben Klassen", "device and browser in coarse classes"),
-    "page_times": ("die Zeit je Seite", "the time per page"),
-    "block_load": ("eine kurze Zwischenspeicherung Ihrer Antworten in diesem Tab",
-                   "a brief copy of your answers in this browser tab"),
-    "media_playback": ("wie Sie Video oder Ton abspielen", "how you play the video or audio"),
-    "focus_paste": ("wie oft Sie Fenster oder Tab wechseln und Text einfügen",
-                    "how often you switch window or tab and paste text"),
-    "focus_inputs": ("die Zahl der Eingaben in Textfeldern", "the number of inputs in text fields"),
-    "automation_check": ("eine für Menschen unsichtbare Prüfung auf automatisch ausgefüllte Antworten",
-                         "a check, invisible to people, for automatically filled-in answers"),
-    "repeat_marker": ("ein Cookie gegen doppelte Teilnahme ({days} Tage)", "a cookie against taking part twice ({days} days)"),
-    "ip_region": ("Land und Bundesland aus Ihrer IP-Adresse, nicht die Adresse selbst",
-                  "country and federal state from your IP address, not the address itself"),
-    "display_mode": ("ob Sie die helle oder dunkle Darstellung sahen", "whether you saw the light or dark display"),
-}
-# the sentences of the standard text on deleting (shown_body swaps the first two): with WITHDRAWAL they make the
-# paragraph "Widerruf und Löschen" of the participant page (E8)
-DELETE_CODE = ("Sie können Ihre Antworten nachträglich selbst löschen: Am Ende der Befragung erhalten Sie dafür "
-               "einen Löschcode, der nur Ihnen angezeigt wird; eingelöst wird er auf der Datenschutzseite dieser "
-               "Befragung. Ohne diesen Code lassen sich Ihre Antworten nicht mehr Ihnen zuordnen. Was bis dahin "
-               "ausgewertet oder veröffentlicht wurde, lässt sich nicht zurückholen.", "You can delete your answers "
-               "yourself later: at the end of the survey you are given a deletion code for this, shown to you only; you "
-               "use it on the privacy page of this survey. Without this code your answers can no longer be linked to "
-               "you. What has been analysed or published by then cannot be taken back.")
-DELETE_BROWSER = ("In dem Browser, in dem Sie teilnehmen, können Sie Ihre Antworten bis 15 Minuten nach der "
-                  "Teilnahme über die Datenschutzseite dieser Befragung selbst löschen. Danach lassen sie sich "
-                  "Ihnen nicht mehr zuordnen und deshalb nicht mehr einzeln löschen.", "In the browser you take "
-                  "part with, you can delete your answers yourself on the privacy page of this survey for up to "
-                  "15 minutes after taking part. After that they can no longer be linked to you and therefore cannot "
-                  "be deleted individually.")
-DIARY_LEAVE = ("In der App können Sie die Studie jederzeit verlassen und alle Ihre Antworten löschen.",
-               "In the app you can leave the study at any time and delete all your answers.")
-# the words of the standard text that become the link to the privacy page of the survey (E6)
-PRIVACY_PAGE = ("Datenschutzseite dieser Befragung", "privacy page of this survey")
-_HEAD = re.compile(r"\*\*(.+?)\*\*[ \t]*\n?")
-
-
-def _label(head):
-    """A heading of the standard text without its bold marks and closing colon ("**Vergütung:**" → "Vergütung")."""
-    return head.replace("**", "").strip().rstrip(":：").strip()
-
-
-def _fold(summary, text):
-    return f"<details>\n<summary>{summary}</summary>\n\n{text.strip()}\n\n</details>"
-
-
-def _labels(lang, heads):
-    return {_label(tr(lang, *h)) for h in heads}
-
-
-def _head_of(part):
-    """The heading of a paragraph and the text after it: ("Vergütung", "Für die …"), or ("", part)."""
-    m = _HEAD.match(part.lstrip())
-    return (_label(m.group(1)), part.lstrip()[m.end():]) if m else ("", part)
-
-
-def _find(parts, labels):
-    """The index of the first paragraph whose heading is one of `labels`, in the order of `labels`, or None."""
-    for label in labels:
-        at = next((n for n, p in enumerate(parts) if _head_of(p)[0] == label), None)
-        if at is not None:
-            return at
-    return None
-
-
-def _append(part, text):
-    return part.rstrip() + " " + " ".join(text.split())
-
-
-def _without(part, sentences):
-    for s in sentences:
-        part = part.replace(" " + s, "").replace(s, "")
-    return part
-
-
-def _join_short(lang, parts):
-    """E2-E4: ethics, compensation and the same questions as sentences of the open paragraph they belong to; one
-    whose paragraph is missing stays where it is, open."""
-    for head, targets in JOINED:
-        at = _find(parts, [_label(tr(lang, *head))])
-        to = _find(parts, [_label(tr(lang, *t)) for t in targets])
-        rest = _head_of(parts[at])[1].strip() if at is not None else ""
-        if at is None or to is None or not rest:
-            continue
-        parts[to] = _append(parts[to], rest)
-        del parts[at]
-    return parts
-
-
-def _fold_heads(lang, parts):
-    """The paragraphs of FOLDED_HEADS out of the text, as sections to unfold for its end."""
-    folded, kept = [], []
-    labels = _labels(lang, FOLDED_HEADS)
-    for part in parts:
-        label, rest = _head_of(part)
-        if label in labels and rest.strip():
-            folded.append(_fold(label, rest))
-        else:
-            kept.append(part)
-    return kept, folded
-
-
-def _list_words(lang, words):
-    """"a, b und c" in `lang` (Chinese 、 and 和, Arabic ، and و)."""
-    comma = "、" if lang == "zh-Hans" else "، " if lang == "ar" else ", "
-    if len(words) < 2:
-        return "".join(words)
-    last = "和" if lang == "zh-Hans" else tr(lang, " und ", " and ")
-    return comma.join(words[:-1]) + last + words[-1]
-
-
-def _like(source, head, text, lang):
-    """A paragraph `head` + `text` in the style of `source`: "**Label**" + line break, or compact "**Label:** text"."""
-    part = head + "\n" + text
-    full = re.match(r"\s*\*\*[^*]+\*\*\n", source)
-    return part if full else _compact(part, lang)
-
-
 def _has_media(survey):
     """True if the survey shows a video or audio stimulus (items/stimulus.py): its playback is logged."""
     return survey.has_element("media")
-
-
-def _compact(part, lang):
-    """A paragraph "**Label**" + line break + text of the standard text in the compact style "**Label:** text"."""
-    m = re.match(r"\*\*(.+?)\*\*\n", part)
-    if not m:
-        return part
-    label = m.group(1).strip()
-    label = label if label.endswith(("?", ":", "？", "：")) else label + ("：" if lang == "zh-Hans" else ":")
-    return f"**{label}** " + part[m.end():].replace("\n", " ")
 
 
 @register
@@ -714,7 +223,7 @@ class Consent(ItemType):
     import_rules = {"duration": r_int(0, 10000, none=True), "min_age": r_int(0, 150, none=True), "open_data": r_flag,
                     "ethics": r_flag, "repository": r_text(200), "ethics_ref": r_text(200), "license": r_text(100), "special_categories": r_flag,
                     "researchers": r_list(50, r_text(40)), "contact_email": r_text(200), "funding": r_text(200),
-                    "controller": r_text(300), "dpo": r_text(300), FOLD: r_flag,
+                    "controller": r_text(300), "dpo": r_text(300), consent_text.FOLD: r_flag,
                     "confirm": r_dict(**{k: r_maybe(r_flag) for k in CONFIRMATIONS})}
     result_kind = None  # everyone who took part agreed: nothing to summarise
     kept_on_undo = ("confirm_versions", "wordings")  # what each version asked, every wording agreed to
@@ -750,14 +259,14 @@ class Consent(ItemType):
             "dpo": "",         # contact of the data protection officer; empty: the installation's (participant/_dpo.html)
             "special_categories": False,  # asks for special categories (Art. 9 GDPR): explicit consent, DPIA hint
             "confirm": {k: True for k in CONFIRMATIONS},
-            FOLD: True,  # new consents fold the supplementary sections; earlier ones keep showing all (folded_body)
+            consent_text.FOLD: True,  # new consents fold the supplementary sections; earlier ones keep showing all (folded_body)
         }
 
     def default_texts(self, lang):
-        return dict(pick(DEFAULT_TEXTS, lang))
+        return dict(pick(consent_text.DEFAULT_TEXTS, lang))
 
     def former_default_texts(self, lang):
-        return FORMER_TEXTS.get(lang, {})
+        return consent_text.FORMER_TEXTS.get(lang, {})
 
     def update_from_form(self, item, form, lang, structural):
         texts = dict(item.texts or {})
@@ -785,7 +294,7 @@ class Consent(ItemType):
             item.config = {
                 **item.config,
                 "duration": whole(duration),
-                FOLD: bool(form.get(FOLD)),
+                consent_text.FOLD: bool(form.get(consent_text.FOLD)),
                 "confirm": {k: bool(form.get(f"confirm_{k}")) for k in CONFIRMATIONS} if structural
                 else item.config.get("confirm", {}),
             }
@@ -798,7 +307,7 @@ class Consent(ItemType):
         earlier participants agreed to. Whoever wants to publish later duplicates the survey."""
         before = self._standard_before(item, lang)
         min_age, special = item.config.get("min_age"), bool(item.config.get("special_categories"))
-        published = {k: item.config.get(k) for k in OPEN_DATA_FACTS}
+        published = {k: item.config.get(k) for k in consent_text.OPEN_DATA_FACTS}
         self.update_facts(item, form, lang)
         if item.survey.status != "draft" or self.has_real_answers(item):
             # participants confirmed the age and, with special categories, gave their explicit consent to them
@@ -870,7 +379,7 @@ class Consent(ItemType):
 
     def _people(self, item):
         """The responsible people as the standard sentence names them, from the ticks of the settings."""
-        return people_text([{"name": m.display_name, "affiliation": m.affiliation} for m in self.researchers(item)])
+        return consent_text.people_text([{"name": m.display_name, "affiliation": m.affiliation} for m in self.researchers(item)])
 
     def known_people(self, item, lang):
         """How the standard sentence may name people of the survey, as run_by_match knows them: every member (also
@@ -878,19 +387,19 @@ class Consent(ItemType):
         known = [self._people(item), tr(lang, "[Namen und Einrichtung]", "[names and institution]")]
         for m in item.survey.members:
             if m.display_name:
-                known += [m.display_name, people_text([{"name": m.display_name, "affiliation": m.affiliation}])]
+                known += [m.display_name, consent_text.people_text([{"name": m.display_name, "affiliation": m.affiliation}])]
         return known
 
     def other_people(self, item, lang, body):
         """The standard sentence on who runs the study in `body` (RunBy) when it names other people than the
         ticks, else None (a removed person still named, Ralf 2026-12-11)."""
-        found = run_by_match(lang, body, self.known_people(item, lang))
-        return found if found and found.group(0) != run_by_sentence(lang, self._people(item)) else None
+        found = consent_text.run_by_match(lang, body, self.known_people(item, lang))
+        return found if found and found.group(0) != consent_text.run_by_sentence(lang, self._people(item)) else None
 
     def unclear_people(self, item, lang, body):
         """True when `body` begins the standard sentence on who runs the study but it is not certain where it ends
         (an unknown name with a full stop): the text stays as it is and the pre-launch check names it."""
-        return has_run_by(lang, body) and run_by_match(lang, body, self.known_people(item, lang)) is None
+        return consent_text.has_run_by(lang, body) and consent_text.run_by_match(lang, body, self.known_people(item, lang)) is None
 
     def follow_people(self, item, lang, body):
         """`body` with the standard sentence on who runs the study naming the ticked people; a text with two paragraphs
@@ -899,7 +408,7 @@ class Consent(ItemType):
         found = self.other_people(item, lang, body)
         if found is None:
             return body
-        return responsible_head(lang, body[:found.start()] + run_by_sentence(lang, self._people(item))
+        return consent_text.responsible_head(lang, body[:found.start()] + consent_text.run_by_sentence(lang, self._people(item))
                                 + body[found.end():], self.known_people(item, lang))
 
     def open_data_fixed(self, item):
@@ -954,7 +463,7 @@ class Consent(ItemType):
             # funder and grant number apart (data archives, app/ddi.py), the consent names both in one line
             funder = " ".join(form.get("funder", "").split())[:150]
             grant = " ".join(form.get("grant_number", "").split())[:60]
-            new.update({"funder": funder, "grant_number": grant, "funding": funding_line(funder, grant, item.survey)})
+            new.update({"funder": funder, "grant_number": grant, "funding": consent_text.funding_line(funder, grant, item.survey)})
         item.config = {**c, **new}
         texts = dict(item.texts or {})
         paid = bool(form.get("compensation_on")) if form.get("compensation_box") else True  # forms without the box
@@ -1141,8 +650,8 @@ class Consent(ItemType):
         where the survey asks them)."""
         out = []
         for key in self._asked(item, self.confirmation_keys(item)):
-            text = item.t(lang).get(f"confirm_{key}") or default_confirmation(key, lang, item.config)
-            out.append({"key": key, "text": text, "default": default_confirmation(key, lang, item.config)})
+            text = item.t(lang).get(f"confirm_{key}") or consent_text.default_confirmation(key, lang, item.config)
+            out.append({"key": key, "text": text, "default": consent_text.default_confirmation(key, lang, item.config)})
         return out
 
     def researchers(self, item):
@@ -1307,14 +816,14 @@ class Consent(ItemType):
         the item's own (masked_facts). former: the layout up to 2026-12-08, the responsible people in the paragraph
         "Kontakt" (upgrade_body recognises an untouched text of then)."""
         parts = self._template_parts(item, lang, facts, former).split("\n\n")
-        return "\n\n".join(_compact(p, lang) for p in parts)
+        return "\n\n".join(consent_text.compact(p, lang) for p in parts)
 
     def _template_parts(self, item, lang, facts=None, former=False):
         """The standard text in `lang`: every sentence through the catalog (ui_catalog.json), so all survey languages
         get it, the du version included. Who is responsible has a paragraph of its own, "Verantwortlich", before
         "Kontakt" (2026-12-08: two paragraphs "Kontakt" in one text read as the same heading twice)."""
         f = facts or self.facts(item, lang)
-        people = people_text(f["researchers"])
+        people = consent_text.people_text(f["researchers"])
 
         def para(head, *sentences):
             return head + "\n" + " ".join(s for s in sentences if s)
@@ -1415,7 +924,7 @@ class Consent(ItemType):
                           "researchers can analyse changes over time; they are therefore pseudonymous. For each answer we "
                           "store when you were asked, when your phone showed the question, when you answered, when your "
                           "answer reached us, and the time zone of your phone. The app needs no account and sends no device identifier. The study consent explains which personal data the questions collect. We store no IP addresses."),
-                       tr(lang, *DIARY_LEAVE)]
+                       tr(lang, *consent_text.DIARY_LEAVE)]
             if diary.get("invite_only"):  # personal codes (diary.join_settings): the code is linked to the person
                 privacy.insert(2, tr(
                     lang, "Sie nehmen mit einem persönlichen Code teil. Wir speichern, welcher Code zu Ihrer Teilnahme "
@@ -1427,14 +936,14 @@ class Consent(ItemType):
                     "access. Anyone who knows who was given which code can link your answers to you."))
         else:
             privacy = [tr(lang, "**Anonymität und Datenschutz**", "**Anonymity and data protection**"),
-                       anonymous_sentence(lang),
-                       "" if f.get("deletion_code") else tr(lang, *DELETE_BROWSER)]
+                       consent_text.anonymous_sentence(lang),
+                       "" if f.get("deletion_code") else tr(lang, *consent_text.DELETE_BROWSER)]
         survey = item.survey
         rec = self.recorded(survey, lang, f)
         privacy += [
-            tr(lang, *DELETE_CODE) if f.get("deletion_code") else "",
+            tr(lang, *consent_text.DELETE_CODE) if f.get("deletion_code") else "",
             # the link at the foot of every page from the first stored page on (Ralf 2026-11-12)
-            tr(lang, *EARLY_CODE) if f.get("deletion_code") else "",
+            tr(lang, *consent_text.EARLY_CODE) if f.get("deletion_code") else "",
             _retention(survey, lang, f["stored_panel_ids"]) if f.get("retention") else "",
             # the code links the waves, so it stays until the answers go (audit 2026-10-10, L-14)
             tr(lang, "Ihr persönlicher Code verbindet Ihre Antworten aus mehreren Befragungen und wird zusammen mit Ihren "
@@ -1505,10 +1014,10 @@ class Consent(ItemType):
                           "überprüfen und die Daten nachnutzen können.", "The anonymous data will be published so that "
                           "other researchers can check the results and reuse the data.")
             parts.append(para(tr(lang, "**Open Data**", "**Open data**"), text,
-                              tr(lang, *VOICE_NOT_PUBLISHED) if f.get("voice_recordings") else ""))
+                              tr(lang, *consent_text.VOICE_NOT_PUBLISHED) if f.get("voice_recordings") else ""))
         else:
             parts.append(para(tr(lang, "**Verwendung der Daten**", "**Use of the data**"),
-                              use_sentence(lang, passed_on=bool(f["pooled_constructs"] or _passed_on(f)))))
+                              consent_text.use_sentence(lang, passed_on=bool(f["pooled_constructs"] or consent_text.passes_on(f)))))
         if f.get("linked_questions"):
             parts.append(para(tr(lang, "**Gleiche Fragen in mehreren Befragungen**", "**The same questions in several surveys**"),
                               tr(lang, "Einige Fragen stellen wir in mehreren unserer Befragungen in gleicher Form. Ihre "
@@ -1534,10 +1043,10 @@ class Consent(ItemType):
                                  "details (e.g. an email address for a raffle). These are stored separately from your "
                                  "answers and cannot be linked to them.")))
         parts.append(self.rights_paragraph(item, lang, f))
-        run_by = run_by_sentence(lang, people)
+        run_by = consent_text.run_by_sentence(lang, people)
         ask = tr(lang, "Bei Fragen erreichen Sie uns unter {email}.", "If you have questions, contact us at {email}.",
                  email=f["contact_email"]) if f["contact_email"] else ""
-        joint = joint_sentence(lang, f.get("joint_controllers"), f["contact_email"])
+        joint = consent_text.joint_sentence(lang, f.get("joint_controllers"), f["contact_email"])
         if former:
             parts.append(para(tr(lang, "**Kontakt**", "**Contact**"), run_by, ask, joint))
         else:
@@ -1556,50 +1065,50 @@ class Consent(ItemType):
         (E7). Only the page changes: the stored text, the wording agreed to, printing and every export stay as they
         are. A text with sections of its own (<details>) is left as written."""
         body = self.shown_body(item, lang)
-        if not (item.config or {}).get(FOLD) or not body.strip() or _LEGAL.search(body):
+        if not (item.config or {}).get(consent_text.FOLD) or not body.strip() or _LEGAL.search(body):
             return body
-        parts = _join_short(lang, body.split("\n\n"))
+        parts = consent_text.join_short(lang, body.split("\n\n"))
         parts, recorded = self._fold_recorded(item, lang, parts)
         parts = self._withdrawal_together(lang, parts)
-        parts, folded = _fold_heads(lang, parts)
-        at = _find(parts, [_label(tr(lang, *h)) for h in RESPONSIBLE_HEADS])
+        parts, folded = consent_text.fold_heads(lang, parts)
+        at = consent_text.find_part(parts, [consent_text.head_label(tr(lang, *h)) for h in consent_text.RESPONSIBLE_HEADS])
         if controller and at is not None and controller not in body:
-            parts[at] = _append(parts[at], controller)
+            parts[at] = consent_text.append_to(parts[at], controller)
         return "\n\n".join(parts + recorded + folded)
 
     def _fold_recorded(self, item, lang, parts):
         """The sentences on what is recorded beyond the answers out of the paragraph on anonymity, into a section to
         unfold for the end; in their place one line that names them (RECORDED_LINE)."""
         found = {k: s for k, s in self.recorded(item.survey, lang, self.facts(item, lang)).items() if s}
-        at = _find(parts, [_label(tr(lang, *h)) for h in PRIVACY_HEADS])
+        at = consent_text.find_part(parts, [consent_text.head_label(tr(lang, *h)) for h in consent_text.PRIVACY_HEADS])
         moved = {k: s for k, s in found.items() if at is not None and s in parts[at]}
         if not moved:
             return parts, []
         part = parts[at]
         start = min(part.find(s) for s in moved.values())
-        words = [tr(lang, *RECORDED_WORDS[k], **({"days": _marker_days()} if k == "repeat_marker" else {})) for k in moved]
-        line = tr(lang, *RECORDED_LINE, items=_list_words(lang, words), head=tr(lang, *RECORDED_HEAD))
-        rest = " ".join(_without(part[start:], moved.values()).split())
+        words = [tr(lang, *consent_text.RECORDED_WORDS[k], **({"days": _marker_days()} if k == "repeat_marker" else {})) for k in moved]
+        line = tr(lang, *consent_text.RECORDED_LINE, items=consent_text.list_words(lang, words), head=tr(lang, *consent_text.RECORDED_HEAD))
+        rest = " ".join(consent_text.without_sentences(part[start:], moved.values()).split())
         prefix = part[:start].rstrip(" ")
         parts[at] = (prefix + ("" if prefix.endswith("\n") or not prefix else " ") + line + (" " + rest if rest else "")).rstrip()
-        return parts, [_fold(tr(lang, *RECORDED_HEAD), " ".join(moved.values()))]
+        return parts, [consent_text.fold(tr(lang, *consent_text.RECORDED_HEAD), " ".join(moved.values()))]
 
     @staticmethod
     def _withdrawal_together(lang, parts):
         """E8: the withdrawal (from "Datenverarbeitung und Ihre Rechte") and the sentences on deleting (from the
         paragraph on anonymity) as one paragraph "Widerruf und Löschen" after the use of the data, else before the
         rights. Without the withdrawal of the standard text nothing moves."""
-        withdrawal = tr(lang, *WITHDRAWAL)
+        withdrawal = tr(lang, *consent_text.WITHDRAWAL)
         source = next((n for n, p in enumerate(parts) if withdrawal in p), None)
         if source is None:
             return parts
-        deleting = [s for s in (tr(lang, *k) for k in (DIARY_LEAVE, DELETE_CODE, EARLY_CODE, DELETE_BROWSER))
+        deleting = [s for s in (tr(lang, *k) for k in (consent_text.DIARY_LEAVE, consent_text.DELETE_CODE, consent_text.EARLY_CODE, consent_text.DELETE_BROWSER))
                     if any(s in p for p in parts)]
         style = parts[source]
-        parts = [_without(p, [withdrawal, *deleting]) for p in parts]
-        paragraph = _like(style, tr(lang, *WITHDRAW_HEAD), " ".join([withdrawal, *deleting]), lang)
-        use = _find(parts, [_label(tr(lang, *h)) for h in USE_HEADS])
-        rights = _find(parts, [_label(tr(lang, *h)) for h in RIGHTS_HEADS])
+        parts = [consent_text.without_sentences(p, [withdrawal, *deleting]) for p in parts]
+        paragraph = consent_text.like_part(style, tr(lang, *consent_text.WITHDRAW_HEAD), " ".join([withdrawal, *deleting]), lang)
+        use = consent_text.find_part(parts, [consent_text.head_label(tr(lang, *h)) for h in consent_text.USE_HEADS])
+        rights = consent_text.find_part(parts, [consent_text.head_label(tr(lang, *h)) for h in consent_text.RIGHTS_HEADS])
         at = use + 1 if use is not None else rights if rights is not None else len(parts)
         parts.insert(at, paragraph)
         return parts
@@ -1619,8 +1128,8 @@ class Consent(ItemType):
         survey stays open."""
         html = str(rich(self.folded_body(item, lang, self.controller_sentence(item, lang, installation)), variables,
                         legal=True))
-        words = str(escape(tr(lang, *PRIVACY_PAGE)))
-        if (item.config or {}).get(FOLD) and privacy_url and words:
+        words = str(escape(tr(lang, *consent_text.PRIVACY_PAGE)))
+        if (item.config or {}).get(consent_text.FOLD) and privacy_url and words:
             html = html.replace(words, f'<a href="{escape(privacy_url)}" target="_blank" rel="noopener">{words}</a>')
         return Markup(html)
 
@@ -1677,10 +1186,10 @@ class Consent(ItemType):
         is responsible, the data protection officer and the supervisory authority stand on the privacy page of the
         survey (participant/privacy.html), which the installation fills (instance_overlay/README.md)."""
         f = facts or self.facts(item, lang)
-        sentences = (tr(lang, *RECIPIENTS), ai_coding_sentence(lang, item.survey) if f.get("ai_coding") else "",
-                     "" if _keeps_answers(item.survey) else tr(lang, *KEPT),
-                     tr(lang, *LEGAL_BASIS), tr(lang, *SPECIAL) if f.get("special_categories") else "",
-                     tr(lang, *WITHDRAWAL), tr(lang, *RIGHTS))
+        sentences = (tr(lang, *consent_text.RECIPIENTS), ai_coding_sentence(lang, item.survey) if f.get("ai_coding") else "",
+                     "" if _keeps_answers(item.survey) else tr(lang, *consent_text.KEPT),
+                     tr(lang, *consent_text.LEGAL_BASIS), tr(lang, *consent_text.SPECIAL) if f.get("special_categories") else "",
+                     tr(lang, *consent_text.WITHDRAWAL), tr(lang, *consent_text.RIGHTS))
         return (tr(lang, "**Datenverarbeitung und Ihre Rechte**", "**Data processing and your rights**") + "\n"
                 + " ".join(s for s in sentences if s))
 
@@ -1696,12 +1205,12 @@ class Consent(ItemType):
     def _upgraded(self, item, lang, body):
         """upgrade_body without the change of layout of 2026-12-08: the paragraph on rights goes before "Verantwortlich"
         or, in a text without it, before "Kontakt"."""
-        body = body.replace(tr(lang, *FORMER_ANONYMOUS), anonymous_sentence(lang))
-        body = body.replace(tr(lang, *FORMER_WITHDRAWAL), tr(lang, *WITHDRAWAL))
+        body = body.replace(tr(lang, *consent_text.FORMER_ANONYMOUS), consent_text.anonymous_sentence(lang))
+        body = body.replace(tr(lang, *consent_text.FORMER_WITHDRAWAL), tr(lang, *consent_text.WITHDRAWAL))
         f = self.facts(item, lang)
-        if f["pooled_constructs"] or _passed_on(f):
-            body = body.replace(tr(lang, *FORMER_USE), tr(lang, *USE))
-        if tr(lang, *LEGAL_BASIS) in body or "Art. 6" in body or "6(1)" in body:
+        if f["pooled_constructs"] or consent_text.passes_on(f):
+            body = body.replace(tr(lang, *consent_text.FORMER_USE), tr(lang, *consent_text.USE))
+        if tr(lang, *consent_text.LEGAL_BASIS) in body or "Art. 6" in body or "6(1)" in body:
             return body
         parts, rights = body.split("\n\n"), self.rights_paragraph(item, lang, f)
         for head in (tr(lang, "**Verantwortlich**", "**Responsible**"), tr(lang, "**Kontakt**", "**Contact**")):
@@ -1709,9 +1218,9 @@ class Consent(ItemType):
             at = next((n for n, p in enumerate(parts) if p.lstrip().startswith(head)), None)
             if at is not None:
                 full = parts[at].lstrip()[len(head):].startswith("**\n")  # "**Kontakt**" + line break, not "**Kontakt:** …"
-                parts.insert(at, rights if full else _compact(rights, lang))
+                parts.insert(at, rights if full else consent_text.compact(rights, lang))
                 return "\n\n".join(parts)
-        return body.rstrip("\n") + "\n\n" + _compact(rights, lang)
+        return body.rstrip("\n") + "\n\n" + consent_text.compact(rights, lang)
 
     def shown_body(self, item, lang):
         """The text participants read: the stored text with the facts that changed since it was written (X43). The
@@ -1738,9 +1247,9 @@ class Consent(ItemType):
         if email and email.lower() not in body.lower():
             add_to(tr(lang, "**Kontakt**", "**Contact**"), tr(lang, "Bei Fragen erreichen Sie uns unter {email}.",
                                                             "If you have questions, contact us at {email}.", email=email))
-        browser, code = tr(lang, *DELETE_BROWSER), tr(lang, *DELETE_CODE)
+        browser, code = tr(lang, *consent_text.DELETE_BROWSER), tr(lang, *consent_text.DELETE_CODE)
         text = "\n\n".join(parts)
-        standard_de, standard_en = list(NO_DELETION.values())[:2]
+        standard_de, standard_en = list(consent_text.NO_DELETION.values())[:2]
         legacy_browser = tr(lang, standard_de.replace("15 Minuten", "7 Tage"),
                             standard_en.replace("15 minutes", "7 days"))
         text = text.replace(legacy_browser, browser)
@@ -1748,7 +1257,7 @@ class Consent(ItemType):
             if code not in text:
                 if browser in text:
                     text = text.replace(browser, code)
-                elif not (lang in ("de", "de-du", "en") and any(w in text.lower() for w in ERASE_WORDS)):
+                elif not (lang in ("de", "de-du", "en") and any(w in text.lower() for w in consent_text.ERASE_WORDS)):
                     parts = text.split("\n\n")
                     heads = [tr(lang, "**Anonymität und Datenschutz**", "**Anonymity and data protection**"),
                              tr(lang, "**Pseudonymität und Datenschutz**", "**Pseudonymity and data protection**")]
@@ -1838,7 +1347,7 @@ class Consent(ItemType):
     def export_columns(self, item):
         lang = item.survey.default_language
         cols = [(item.code, item.text("question"))]
-        cols += [(f"{item.code}_{key}", item.t(lang).get(f"confirm_{key}") or default_confirmation(key, lang, item.config))
+        cols += [(f"{item.code}_{key}", item.t(lang).get(f"confirm_{key}") or consent_text.default_confirmation(key, lang, item.config))
                  for key in self.export_keys(item)]
         if self.wording_column(item):
             cols.append((self.wording_column(item), WORDING_LABEL))
@@ -1880,7 +1389,7 @@ class Consent(ItemType):
 
     def ui_text(self, item, lang, key):
         """Button labels and note; an emptied field falls back to the default wording."""
-        return item.t(lang).get(key) or pick(DEFAULT_TEXTS, lang).get(key, "")
+        return item.t(lang).get(key) or pick(consent_text.DEFAULT_TEXTS, lang).get(key, "")
 
     def declined(self, answer):
         return answer == "0"
@@ -1893,9 +1402,9 @@ class Consent(ItemType):
         names = _construct_names(item.survey, lang)
         if not names:
             return ""
-        if item.survey.status != "draft" and LEGACY_POOL.search(item.text("body", lang) or ""):
+        if item.survey.status != "draft" and consent_text.LEGACY_POOL.search(item.text("body", lang) or ""):
             return ""
-        return pool_text(lang, names)
+        return consent_text.pool_text(lang, names)
 
     def pool_copy(self, item):
         """For the researchers: the pooled analysis of toolbox constructs (licence.md section 4) as a paragraph for
@@ -1939,7 +1448,7 @@ def _ai_chat_sentence(survey, lang):
               "kann sich irren und ist keine Beratung.", "In this survey you can write with an AI assistant. Your "
               "messages and its answers are stored in full and analysed. To answer, your messages are sent to "
               "{service}; e-mail addresses, web addresses and phone numbers are made unrecognisable first. The AI can "
-              "be wrong and is no advice.", service=service) + (" " + tr(lang, *THIRD_COUNTRY) if row else "")
+              "be wrong and is no advice.", service=service) + (" " + tr(lang, *consent_text.THIRD_COUNTRY) if row else "")
 
 
 def privacy_info_text(lang, names, only_standard=False):
@@ -1977,53 +1486,6 @@ def privacy_info_text(lang, names, only_standard=False):
     return text.format(listed=", ".join(names), url=url_for("public.privacy", _external=True))
 
 
-# the paragraph of the former standard text (up to 2026-10-04), also in the compact form "**Label:** text"
-LEGACY_POOL = re.compile(r"(?:^|\n\n)\*\*(?:Standardisierte Fragebögen|Standardised questionnaires):?\*\*.*?(?=\n\n|\Z)", re.S)
-
-
-def strip_legacy_pool(body):
-    """The consent text without the paragraph of the former standard text on pooled constructs."""
-    return LEGACY_POOL.sub("", body or "").strip("\n")
-
-
-def pool_text(lang, names):
-    """The fixed paragraph on pooled constructs (Consent.pool_notice) in the formatting of the consent text: only
-    what consent needs (what, by whom, pseudonymised, legal basis, deletion); the details stand on the privacy page
-    of the survey (participant/privacy.html)."""
-    return tr(lang, "**Standardisierte Fragebögen**\n"
-              "Der Fragebogen enthält standardisierte Elemente ({listed}). Ihre Antworten darauf kann der Betreiber der "
-              "Plattform nach Ende der Befragung zusammen mit anderen Befragungen auswerten (Metaanalysen), stets "
-              "pseudonymisiert. Grundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO); löschen Sie Ihre Antworten, "
-              "gilt das auch für diese Auswertung.",
-              "**Standardised questionnaires**\n"
-              "The questionnaire contains standardised elements ({listed}). After the survey has ended, the platform "
-              "operator may analyse your answers to them together with other surveys (meta-analyses), always "
-              "pseudonymised. The legal basis is your consent (Art. 6(1)(a) GDPR); if you delete your answers, this "
-              "applies to this analysis as well.", listed=", ".join(names))
-
-
-# The former standard sentence said answers could never be deleted; participants can, in the same browser for 15 minutes
-# (UI audit 2026-10-04, R48). Drafts get the new sentence, started surveys keep what participants agreed to.
-NO_DELETION = {
-    "Weil die Daten anonym sind, können einzelne Antworten nach dem Absenden nicht mehr Ihnen zugeordnet und daher "
-    "auch nicht gelöscht werden.":
-        "In dem Browser, in dem Sie teilnehmen, können Sie Ihre Antworten bis 15 Minuten nach der Teilnahme über die "
-        "Datenschutzseite dieser Befragung selbst löschen. Danach lassen sie sich Ihnen nicht mehr zuordnen und deshalb "
-        "nicht mehr einzeln löschen.",
-    "Because the data are anonymous, individual answers cannot be linked to you after submission and therefore "
-    "cannot be deleted.":
-        "In the browser you take part with, you can delete your answers yourself on the privacy page of this survey "
-        "for up to 15 minutes after taking part. After that they can no longer be linked to you and therefore cannot be "
-        "deleted individually.",
-}
-
-
-def fix_no_deletion(body):
-    for old, new in NO_DELETION.items():
-        body = body.replace(old, new)
-    return body
-
-
 def upgrade_drafts():
     """At the start of the server (create_app): the paragraph of the former standard text on pooled constructs
     leaves the consent texts of drafts, Consent.pool_notice shows the new one under the text; drafts get the
@@ -2040,10 +1502,10 @@ def upgrade_drafts():
                                         .join(Survey, Block.survey_id == Survey.id)
                                         .filter(Item.type == "consent", Survey.status == Survey.DRAFT)))
         for item in items:
-            texts = {lang: ({**t, "body": strip_legacy_pool(t.get("body"))}
-                            if isinstance(t, dict) and LEGACY_POOL.search(t.get("body") or "") else t)
+            texts = {lang: ({**t, "body": consent_text.strip_legacy_pool(t.get("body"))}
+                            if isinstance(t, dict) and consent_text.LEGACY_POOL.search(t.get("body") or "") else t)
                      for lang, t in (item.texts or {}).items()}
-            texts = {lang: ({**t, "body": fix_no_deletion(t.get("body"))}
+            texts = {lang: ({**t, "body": consent_text.fix_no_deletion(t.get("body"))}
                             if isinstance(t, dict) and t.get("body") else t) for lang, t in texts.items()}
             texts = {lang: ({**t, "body": item.kind.upgrade_body(item, lang, t["body"])}
                             if isinstance(t, dict) and t.get("body") else t) for lang, t in texts.items()}

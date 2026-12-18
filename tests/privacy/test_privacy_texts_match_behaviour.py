@@ -3,15 +3,15 @@ only where nothing goes to an AI either (KI-Chat, handwriting), stopping a surve
 to an AI only for coding suggestions, the security log's daily files and their period, ORCID and the app store among
 the services outside the EU, a provider of an own AI access possibly outside the EU, and the name and address of
 complaints for three years after they were settled."""
-from app.items import consent
+from app import consent_text as consent
 
 
 def test_not_passed_on_only_without_ai_chat_or_handwriting():
-    assert not consent._passed_on({})
-    assert consent._passed_on({"ai_chat": "participants chat with an AI assistant"})
-    assert consent._passed_on({"ai_handwriting": "handwritten answers may be sent"})
+    assert not consent.passes_on({})
+    assert consent.passes_on({"ai_chat": "participants chat with an AI assistant"})
+    assert consent.passes_on({"ai_handwriting": "handwritten answers may be sent"})
     assert consent.use_sentence("de", passed_on=True) == consent.USE[0]
-    assert "nicht an Dritte" not in consent.use_sentence("de", passed_on=consent._passed_on({"ai_chat": "x"}))
+    assert "nicht an Dritte" not in consent.use_sentence("de", passed_on=consent.passes_on({"ai_chat": "x"}))
 
 
 def test_stopping_keeps_what_was_sent_and_drafts_get_the_new_sentence():

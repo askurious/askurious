@@ -132,6 +132,7 @@ def test_consent_mentions_pooling_and_pool_export(app, client, survey):
 
 
 def test_former_pool_paragraph_stays_in_started_surveys_and_leaves_drafts(app, client, survey):
+    from app import consent_text
     from app.items import consent as consent_kind
 
     client.post("/surveys/1/editor/blocks/2/items", data={"type": "construct:bfi10"})
@@ -154,7 +155,7 @@ def test_former_pool_paragraph_stays_in_started_surveys_and_leaves_drafts(app, c
         # the paragraph on data processing and rights comes in before "Kontakt" (Consent.upgrade_body, 2026-10-20)
         assert body.startswith("**Worum geht es?**\nTest.\n\n**Datenverarbeitung und Ihre Rechte**\n")
         assert body.endswith("\n\n**Kontakt**\nWir.") and "Standardisierte Fragebögen" not in body
-        assert consent_kind.strip_legacy_pool("**Standardised questionnaires:** Some … (meta-analyses).\n\nB") == "B"
+        assert consent_text.strip_legacy_pool("**Standardised questionnaires:** Some … (meta-analyses).\n\nB") == "B"
         assert consent_kind.upgrade_drafts() == 0
 
 
@@ -646,7 +647,7 @@ def test_gender_self_description_can_be_left_out_per_element(app, client, survey
 
 def test_pool_paragraph_is_short_and_names_no_person():
     """Only what consent needs: what, by whom (the role), pseudonymised, legal basis, deletion (Philipp, 2026-10-06)."""
-    from app.items.consent import pool_text
+    from app.consent_text import pool_text
 
     for lang, basis in (("de", "Art. 6 Abs. 1 lit. a DSGVO"), ("de-du", "Art. 6 Abs. 1 lit. a DSGVO"), ("en", "Art. 6(1)(a) GDPR")):
         text = pool_text(lang, ["Alter", "Geschlecht"])

@@ -1,6 +1,7 @@
 """What Art. 13 GDPR asks of the consent and the privacy page of a survey (comparison with the RWTH template
 2026-10-20, L1-L7, L10): legal basis, withdrawal, recipients, retention criteria, controller, data protection
 officer, rights and supervisory authority; drafts get the new paragraph, started surveys keep their text."""
+from app import consent_text
 from app.extensions import db
 from app.items import consent as consent_kind
 from app.models import Item, Survey
@@ -60,7 +61,7 @@ def test_drafts_get_the_paragraph_started_surveys_keep_their_text(app, client, s
         # the standard text as it was before: the old sentence on anonymity, no paragraph on rights
         rights = new.split("\n\n")
         old = "\n\n".join(p for p in rights if not p.startswith("**Datenverarbeitung")).replace(
-            consent_kind.anonymous_sentence("de"), consent_kind.FORMER_ANONYMOUS[0])
+            consent_text.anonymous_sentence("de"), consent_text.FORMER_ANONYMOUS[0])
         own = "**Worum geht es?**\nEigener Text.\n\n**Kontakt**\nWir."
         item.texts = {**item.texts, "de": {**item.texts["de"], "body": old}, "en": {**item.texts["en"], "body": own}}
         survey_row = db.session.get(Survey, 1)

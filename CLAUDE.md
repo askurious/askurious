@@ -39,7 +39,8 @@ if so change it in the same PR:
 - `README.md` and `licence.md` in the repository (licence.md is also the terms of use researchers accept; a change
   there needs a new "Version:" line, app/terms.py, so everyone accepts it again).
 - In the app: the privacy page (`app/templates/public/privacy.html`, `privacy_en.html`), the participants' privacy
-  texts (`app/templates/participant/privacy.html`, `privacy_info_text` in app/items/consent.py) and the terms of
+  texts (`app/templates/participant/privacy.html`, `privacy_info_text` in app/items/consent.py, the sentences of
+  the standard consent in app/consent_text.py) and the terms of
   use (`app/templates/terms.html`, `terms_en.html`).
 - The privacy concept under Administration > Datenschutz (`app/privacy_concept.py` with its parts
   `app/privacy_activities.py` and `app/privacy_measures.py`, Word file app/privacy_concept_docx.py): it is built from the code, so a new kind of personal data, a new outside service,

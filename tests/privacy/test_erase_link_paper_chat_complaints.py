@@ -7,8 +7,8 @@ from datetime import timedelta
 import pytest
 
 from app import ai_access, feedback
+from app import consent_text as consent
 from app.extensions import db
-from app.items import consent
 from app.models import Feedback, utcnow
 
 

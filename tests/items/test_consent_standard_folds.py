@@ -5,11 +5,10 @@ recorded, the controller, a link to the privacy page), and only the details of w
 the separate details follow as sections to unfold. Only the page changes: the stored text and every export stay whole."""
 import re
 
-from app import export_documents
+from app import consent_text, export_documents
+from app.consent_text import FOLD
 from app.extensions import db
-from app.items import consent as consent_mod
 from app.items import get as get_kind
-from app.items.consent import FOLD
 from app.models import Item, Survey
 from tests.conftest import add, fill_consent
 
@@ -139,8 +138,8 @@ def test_the_deletion_sentences_are_those_of_the_standard_text(app, client, surv
         item = db.session.get(Item, 1)
         kind = get_kind("consent")
         body = kind.template_body(item, "de")
-        assert consent_mod.tr("de", *consent_mod.DELETE_BROWSER) in body
-        assert consent_mod.tr("de", *consent_mod.WITHDRAWAL) in body
+        assert consent_text.tr("de", *consent_text.DELETE_BROWSER) in body
+        assert consent_text.tr("de", *consent_text.WITHDRAWAL) in body
 
 
 def test_the_tick_in_the_editor_and_the_participant_page(app, client, survey):
