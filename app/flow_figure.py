@@ -73,7 +73,8 @@ def _block(block: Any, numbers: Mapping[Any, int], has_logic: Callable[[Any], bo
     meta = [_count(len(block.pages()), ("{n} Seite", "{n} page"), ("{n} Seiten", "{n} pages"), say),
             _count(len(shown), ("{n} Element", "{n} element"), ("{n} Elemente", "{n} elements"), say)]
     return {"k": "block", "id": block.id, "title": title(block) or f"Block {block.id}",
-            "meta": " · ".join(meta + ([_span(nums, say)] if nums else [])), "nums": nums, "pages": len(block.pages()),
+            "meta": " · ".join(meta + ([_span(nums, say)] if nums else [])), "parts": meta + ([_span(nums, say)] if nums else []),
+            "span": _span(nums, say), "nums": nums, "pages": len(block.pages()),
             "logic": _count(logic, ("{n} Element mit Anzeigelogik", "{n} element with display logic"),
                             ("{n} Elemente mit Anzeigelogik", "{n} elements with display logic"), say) if logic else ""}
 
@@ -123,7 +124,7 @@ def outline(tree: Node, blocks_of_survey: Sequence[Any], words: Words) -> Box:
                 items.append(_rand(child, seq, say, level_name))
             elif kind == "loop":
                 items.append({"k": "loop", "label": say("Schleife „{name}“", "Loop “{name}”").format(
-                    name=child.get("name") or child.get("code")), "meta": _loop_meta(child, say),
+                    name=child.get("name") or child.get("code")), "meta": loop_meta(child, say),
                     "body": seq(child.get("children") or [])})
             elif kind == "end":
                 names, everybody = words.end(child)
@@ -133,7 +134,12 @@ def outline(tree: Node, blocks_of_survey: Sequence[Any], words: Words) -> Box:
                     name=child.get("name") or child.get("code") or "", code=child.get("code") or "")})
         return {"k": "seq", "items": items}
 
-    out = seq(tree.get("children") or [])
+    def no_empty_split(box: Box) -> Box:  # every survey has a separated section; empty, it says nothing (E12)
+        if box["items"] and box["items"][-1].get("kind") == "split":
+            box["items"].pop()
+        return box
+
+    out = no_empty_split(seq(tree.get("children") or []))
     out["items"] += [_block(b, numbers, has_logic, say, title) for b in blocks_of_survey if b.id not in named and b.items]
     return out
 
@@ -144,15 +150,24 @@ MARKS = {"quota": ("Quotenberechnung", "Quota calculation"),
          "split": ("Getrennter Abschnitt (eigener Datensatz)", "Separated section (own data set)")}
 
 
-def _rand(node: Node, seq: Callable[[Sequence[Node]], Box], say: Say, level_name: Callable[[Node, int], str]) -> Box:
+def drawing(node: Node, say: Say) -> str:
+    """How a randomisation draws, in the same words in the drawing, in part 2 and in part 3 (E3): "1 von 3 je Person,
+    ausbalanciert"."""
     children = node.get("children") or []
     n, k = len(children), min(max(node.get("k", 1), 1), max(len(children), 1))
-    how = say("ausbalanciert", "balanced") if node.get("balanced", True) else say("zufällig", "at random")
-    label = say("Randomisierung {code} „{name}“: {k} von {n}, {how}", "Randomisation {code} “{name}”: {k} of {n}, {how}").format(
-        code=node.get("code"), name=node.get("name") or node.get("code"), k=k, n=n, how=how)
+    how = say("ausbalanciert", "balanced") if node.get("balanced", True) else say("rein zufällig", "purely at random")
+    text = say("{k} von {n} je Person, {how}", "{k} of {n} per person, {how}").format(k=k, n=n, how=how)
     if k > 1 and node.get("shuffle"):
-        label += say(", Reihenfolge zufällig", ", random order")
-    return {"k": "decide", "kind": "rand", "id": node.get("id"), "label": label, "arms": [
+        text += say(", Reihenfolge zufällig", ", random order")
+    return text
+
+
+def _rand(node: Node, seq: Callable[[Sequence[Node]], Box], say: Say, level_name: Callable[[Node, int], str]) -> Box:
+    children = node.get("children") or []
+    main = say("Randomisierung {code} „{name}“", "Randomisation {code} “{name}”").format(
+        code=node.get("code"), name=node.get("name") or node.get("code"))
+    return {"k": "decide", "kind": "rand", "id": node.get("id"), "label": f"{main}: {drawing(node, say)}", "main": main,
+            "sub": drawing(node, say), "arms": [
         {"tag": f"{_letter(i)} {level_name(node, i)}", "level": i, "body": seq([child])} for i, child in enumerate(children)]}
 
 
@@ -160,7 +175,8 @@ def _letter(i: int) -> str:
     return "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i] if i < 26 else str(i + 1)
 
 
-def _loop_meta(node: Node, say: Say) -> str:
+def loop_meta(node: Node, say: Say) -> str:
+    """How many rows of a loop a person gets and in which order, in the drawing and in part 2 (E4)."""
     rows = len(node.get("rows") or [])
     mode = node.get("mode") or "all"
     if mode == "k":
@@ -246,10 +262,78 @@ def fit(text: str, size: float, width: float, bold: bool = False) -> str:
     return text.rstrip() + "…"
 
 
+TITLE_PT, META_PT, HEAD_PT, LINE2_H = 8.5, 7.2, 7.8, 10.0  # a box's title, the line below it, a head; a second line
+
+
+def title_lines(text: str, width: float, pt: float = TITLE_PT) -> list[str]:
+    """A bold title in one line, or in two where it is wider than width; only the second is cut (E10)."""
+    base = pdf_fonts.font(bold=True)
+    if pdf_fonts.width(text, pt, base) <= width:
+        return [text]
+    words, first = text.split(), ""
+    for n, word in enumerate(words):
+        if first and pdf_fonts.width(f"{first} {word}", pt, base) > width:
+            return [first, fit(" ".join(words[n:]), pt, width, True)]
+        first = f"{first} {word}".strip()
+    return [fit(text, pt, width, True)]
+
+
+def head_lines(box: Box, width: float) -> list[str]:
+    """The words of the head of a condition or randomisation in one line, or two; a randomisation keeps how it draws
+    whole on its second line."""
+    base = pdf_fonts.font(bold=True)
+    if box.get("main") and pdf_fonts.width(box["label"], HEAD_PT, base) > width:
+        return [fit(box["main"], HEAD_PT, width, True), fit(box["sub"], HEAD_PT, width, True)]
+    return title_lines(box["label"], width, HEAD_PT)
+
+
+def head_h(box: Box, width: float) -> float:
+    """The height of the head of a condition or randomisation: a second line where its words need one."""
+    return HEAD_H + LINE2_H * (len(head_lines(box, width - 24)) - 1)
+
+
+def meta_line(box: Box, width: float) -> str:
+    """The line below a block's title: pages, elements, numbers; where it is too wide the pages go first, then the
+    elements, so the numbers are never cut (E10)."""
+    parts = list(box.get("parts") or [box.get("meta", "")])
+    while len(parts) > 1 and pdf_fonts.width(" · ".join(parts), META_PT, pdf_fonts.font()) > width:
+        parts.pop(0)
+    return fit(" · ".join(parts), META_PT, width)
+
+
+def _empty(arm: Box) -> bool:
+    return not (arm.get("body") and arm["body"]["items"])
+
+
+def arm_widths(box: Box, width: float) -> list[float]:
+    """The width each way of a condition or randomisation may take side by side: an empty way only what its line
+    needs, the others share the rest (E10)."""
+    n = len(box["arms"])
+    full = [arm for arm in box["arms"] if not _empty(arm)]
+    rest = width - GAP_X * (n - 1) - 40.0 * (n - len(full))
+    return [40.0 if _empty(arm) else rest / max(len(full), 1) for arm in box["arms"]]
+
+
 def _list_mode(box: Box, width: float) -> bool:
     """A randomisation or condition lists its ways one below the other: too many, or columns too narrow."""
     n = len(box["arms"])
-    return box.get("collapsed", False) or n > MAX_SIDE or (width - GAP_X * (n - 1)) / max(n, 1) < MIN_W
+    return box.get("collapsed", False) or n > MAX_SIDE or any(
+        w < MIN_W for arm, w in zip(box["arms"], arm_widths(box, width), strict=True) if not _empty(arm))
+
+
+def arm_lines(arm: Box, say: Say) -> list[str]:
+    """The lines below a way's tag in a list: the line of its one block, else one line per block with its name and
+    numbers (E11)."""
+    found = blocks_in(arm.get("body"))
+    if len(found) == 1:
+        return [found[0]["meta"]]
+    if not found:
+        return [say("weiter ohne Block", "on without a block")]
+    return [b["title"] + (f" · {b['span']}" if b.get("span") else "") for b in found]
+
+
+def _row_h(arm: Box) -> float:
+    return ROW_H + 9.0 * (max(len(blocks_in(arm.get("body"))), 1) - 1)
 
 
 def size(box: Box | None, width: float) -> tuple[float, float]:
@@ -262,7 +346,8 @@ def size(box: Box | None, width: float) -> tuple[float, float]:
         return (max((w for w, _ in sizes), default=0.0),
                 sum(h for _, h in sizes) + GAP_Y * max(len(sizes) - 1, 0))
     if kind == "block":
-        return min(BOX_W, width), BOX_H + (LOGIC_H if box.get("logic") else 0)
+        w = min(BOX_W, width)
+        return w, BOX_H + (LOGIC_H if box.get("logic") else 0) + LINE2_H * (len(title_lines(box["title"], w - 14)) - 1)
     if kind in ("end", "mark", "pill"):
         return min(BOX_W, width), MARK_H
     if kind == "loop":
@@ -270,12 +355,12 @@ def size(box: Box | None, width: float) -> tuple[float, float]:
         return max(w, min(BOX_W, width - 2 * PAD)) + 2 * PAD, LOOP_HEAD + h + PAD
     if kind == "decide":
         if _list_mode(box, width):
-            return min(width, BOX_W + 40), HEAD_H + 8 + len(box["arms"]) * (ROW_H + 4) + JOIN_H
-        per = (width - GAP_X * (len(box["arms"]) - 1)) / len(box["arms"])
-        sizes = [size(arm.get("body"), per) if arm.get("body") and arm["body"]["items"] else (40.0, 0.0)
-                 for arm in box["arms"]]
+            rows = sum(_row_h(arm) + 4 for arm in box["arms"])
+            return min(width, BOX_W + 40), head_h(box, width) + 8 + rows + JOIN_H
+        sizes = [size(arm.get("body"), per) if not _empty(arm) else (40.0, 0.0)
+                 for arm, per in zip(box["arms"], arm_widths(box, width), strict=True)]
         w = sum(max(sw, 40.0) for sw, _ in sizes) + GAP_X * (len(sizes) - 1)
-        return max(w, min(BOX_W, width)), HEAD_H + 8 + TAG_H + max(h for _, h in sizes) + JOIN_H
+        return max(w, min(BOX_W, width)), head_h(box, width) + 8 + TAG_H + max(h for _, h in sizes) + JOIN_H
     raise ValueError(kind)
 
 
@@ -318,12 +403,16 @@ def _draw_block(g: Group, box: Box, width: float, cx: float, top: float, look: L
     g.add(Rect(x, top - h, w, h, rx=4, ry=4, fillColor=HexColor("#f7f7f8" if grey else BLOCK_BG), strokeColor=edge,
                strokeWidth=1.1 if level is not None else 0.7))
     ink, muted = look.colour("ink", grey), look.colour("muted", grey)
-    _text(g, x + 7, top - 13, fit(box["title"], 8.5, w - 14, True), 8.5, ink, True)
-    _text(g, x + 7, top - 25, fit(box["meta"], 7.2, w - 14), 7.2, muted)
+    lines = title_lines(box["title"], w - 14)
+    for n, line in enumerate(lines):
+        _text(g, x + 7, top - 13 - LINE2_H * n, line, TITLE_PT, ink, True)
+    down = LINE2_H * (len(lines) - 1)
+    _text(g, x + 7, top - 25 - down, meta_line(box, w - 14), META_PT, muted)
     if box.get("logic"):
         colour = look.colour("logic", grey)
-        g.add(Polygon([x + 8, top - 37, x + 11, top - 34, x + 14, top - 37, x + 11, top - 40], fillColor=colour, strokeColor=None))
-        _text(g, x + 18, top - 39.5, fit(box["logic"], 7.2, w - 25), 7.2, colour)
+        g.add(Polygon([x + 8, top - 37 - down, x + 11, top - 34 - down, x + 14, top - 37 - down, x + 11, top - 40 - down],
+                      fillColor=colour, strokeColor=None))
+        _text(g, x + 18, top - 39.5 - down, fit(box["logic"], META_PT, w - 25), META_PT, colour)
     if links is not None and box.get("id") is not None and not grey:
         links.append((x, top - h, w, h, ANCHOR.format(id=box["id"])))
 
@@ -378,17 +467,17 @@ def _head(g: Group, box: Box, width: float, cx: float, top: float, look: Look, g
     """The head of a condition (a hexagon in the colour of conditions) or a randomisation (a bar in that of random)."""
     rand = box["kind"] == "rand"
     colour = look.colour("random" if rand else "logic", grey)
-    text = fit(box["label"], 7.8, width - 24, True)
-    tw = pdf_fonts.width(text, 7.8, pdf_fonts.font(bold=True)) + 24
-    left = cx - tw / 2
+    lines = head_lines(box, width - 24)
+    tw = max(pdf_fonts.width(line, HEAD_PT, pdf_fonts.font(bold=True)) for line in lines) + 24
+    left, hh = cx - tw / 2, head_h(box, width)
     if rand:
-        g.add(Rect(left, top - HEAD_H, tw, HEAD_H, rx=3, ry=3, fillColor=colour, strokeColor=None))
-        _text(g, cx, top - 12.3, text, 7.8, white, True, "middle")
+        g.add(Rect(left, top - hh, tw, hh, rx=3, ry=3, fillColor=colour, strokeColor=None))
     else:
-        g.add(Polygon([left, top - HEAD_H / 2, left + 9, top, left + tw - 9, top, left + tw, top - HEAD_H / 2,
-                       left + tw - 9, top - HEAD_H, left + 9, top - HEAD_H], fillColor=_tint(colour), strokeColor=colour,
+        g.add(Polygon([left, top - hh / 2, left + 9, top, left + tw - 9, top, left + tw, top - hh / 2,
+                       left + tw - 9, top - hh, left + 9, top - hh], fillColor=_tint(colour), strokeColor=colour,
                       strokeWidth=0.9))
-        _text(g, cx, top - 12.3, text, 7.8, colour, True, "middle")
+    for n, line in enumerate(lines):
+        _text(g, cx, top - 12.3 - LINE2_H * n, line, HEAD_PT, white if rand else colour, True, "middle")
 
 
 def _arm_grey(box: Box, arm: Box, look: Look, grey: bool) -> bool:
@@ -403,8 +492,8 @@ def _draw_decide(g: Group, box: Box, width: float, cx: float, top: float, look: 
     w, h = size(box, width)
     line = HexColor(GREY if grey else LINE)
     _head(g, box, width, cx, top, look, grey)
-    bar, bottom = top - HEAD_H - 8, top - h + JOIN_H / 2
-    g.add(Line(cx, top - HEAD_H, cx, bar, strokeColor=line, strokeWidth=0.9))
+    bar, bottom = top - head_h(box, width) - 8, top - h + JOIN_H / 2
+    g.add(Line(cx, top - head_h(box, width), cx, bar, strokeColor=line, strokeWidth=0.9))
     rand = box["kind"] == "rand"
     if _list_mode(box, width):
         left = cx - w / 2 + 16
@@ -414,20 +503,20 @@ def _draw_decide(g: Group, box: Box, width: float, cx: float, top: float, look: 
         for arm in box["arms"]:
             dim = _arm_grey(box, arm, look, grey)
             colour = look.level(arm["level"], dim) if rand else look.colour("logic", dim)
-            g.add(Line(left - 8, y - ROW_H / 2, left, y - ROW_H / 2, strokeColor=line, strokeWidth=0.9))
-            g.add(Rect(left, y - ROW_H, w - 24, ROW_H, rx=4, ry=4, fillColor=HexColor("#f7f7f8" if dim else BLOCK_BG),
+            row = _row_h(arm)
+            g.add(Line(left - 8, y - row / 2, left, y - row / 2, strokeColor=line, strokeWidth=0.9))
+            g.add(Rect(left, y - row, w - 24, row, rx=4, ry=4, fillColor=HexColor("#f7f7f8" if dim else BLOCK_BG),
                        strokeColor=colour, strokeWidth=1.0))
             _text(g, left + 7, y - 11, fit(arm["tag"], 7.8, w - 38, True), 7.8, colour, True)
-            found = blocks_in(arm.get("body"))
-            detail = found[0]["meta"] if len(found) == 1 else summary(arm.get("body"), look.say)
-            _text(g, left + 7, y - 21, fit(detail, 7.2, w - 38), 7.2, look.colour("muted", dim))
-            y -= ROW_H + 4
+            for n, detail in enumerate(arm_lines(arm, look.say)):
+                _text(g, left + 7, y - 21 - 9 * n, fit(detail, META_PT, w - 38), META_PT, look.colour("muted", dim))
+            y -= row + 4
         g.add(Line(left - 8, bottom, cx, bottom, strokeColor=line, strokeWidth=0.9))
         g.add(Line(cx, bottom, cx, top - h, strokeColor=line, strokeWidth=0.9))
         return
-    per = (width - GAP_X * (len(box["arms"]) - 1)) / len(box["arms"])
-    widths = [max(size(arm.get("body"), per)[0], 40.0) if arm.get("body") and arm["body"]["items"] else 40.0
-              for arm in box["arms"]]
+    avail = arm_widths(box, width)
+    widths = [max(size(arm.get("body"), per)[0], 40.0) if not _empty(arm) else 40.0
+              for arm, per in zip(box["arms"], avail, strict=True)]
     x = cx - (sum(widths) + GAP_X * (len(widths) - 1)) / 2
     centres = []
     for cw in widths:
@@ -443,10 +532,10 @@ def _draw_decide(g: Group, box: Box, width: float, cx: float, top: float, look: 
         start = bar - TAG_H
         g.add(Line(ccx, bar, ccx, bar - 2, strokeColor=line, strokeWidth=0.9))
         if body and body["items"]:
-            draw(g, body, per, ccx, start, look, dim, arm.get("level") if rand else level, links)
+            draw(g, body, avail[i], ccx, start, look, dim, arm.get("level") if rand else level, links)
             if stops(body):
                 continue
-            g.add(Line(ccx, start - size(body, per)[1], ccx, bottom, strokeColor=line, strokeWidth=0.9))
+            g.add(Line(ccx, start - size(body, avail[i])[1], ccx, bottom, strokeColor=line, strokeWidth=0.9))
         else:
             g.add(Line(ccx, bar - TAG_H + 2, ccx, bottom, strokeColor=line, strokeWidth=0.9))
         joined.append(ccx)
@@ -529,17 +618,23 @@ class Figure(Flowable):  # type: ignore[misc]  # reportlab has no types
 
 
 class Anchor(Flowable):  # type: ignore[misc]  # reportlab has no types
-    """The place of a block in part 2, where its box in the drawing links to (E6)."""
+    """The place of a block in part 2, where its box in the drawing links to (E6), or of a part (key); with a title
+    also an entry of the PDF's bookmarks at `level` (0: a part, 1: a block or a randomisation; E6 of the review)."""
 
-    def __init__(self, block_id: Any) -> None:
+    def __init__(self, block_id: Any = None, title: str = "", level: int = 1, key: str = "") -> None:
         super().__init__()
-        self.key = ANCHOR.format(id=block_id)
+        self.key = key or ANCHOR.format(id=block_id)
+        self.title, self.level = title, level
+        self.keepWithNext = True  # stays on the page of what it marks
 
     def wrap(self, *_: Any) -> tuple[float, float]:
         return 0, 0
 
     def draw(self) -> None:
         self.canv.bookmarkHorizontal(self.key, 0, 12)
+        if self.title:
+            self.canv.addOutlineEntry(self.title, self.key, self.level, closed=self.level > 0)
+            self.canv.showOutline()
 
 
 # --- the variants of two or more randomisations (E4) ---------------------------------------------------------------

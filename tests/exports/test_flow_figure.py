@@ -6,7 +6,7 @@ import zipfile
 
 from pypdf import PdfReader
 
-from app import flow_figure, study_material
+from app import flow_figure, study_conditions, study_material
 from app.extensions import db
 from app.models import Block, Item, Survey
 from tests.conftest import fill_consent
@@ -93,7 +93,7 @@ def test_the_outline_holds_every_step_with_the_numbers_of_its_questions(app, cli
     assert branch["label"] == "Wenn Bedingung" and [arm["tag"] for arm in branch["arms"]] == ["ja", "sonst"]
     assert flow_figure.stops(branch["arms"][0]["body"]) and not flow_figure.stops(branch)  # the young leave there
     rand = next(box for box in tree["items"] if box.get("kind") == "rand")
-    assert "1 von 3, ausbalanciert" in rand["label"] and [a["tag"][:1] for a in rand["arms"]] == ["A", "B", "C"]
+    assert "1 von 3 je Person, ausbalanciert" in rand["label"] and [a["tag"][:1] for a in rand["arms"]] == ["A", "B", "C"]
     loop = next(box for box in tree["items"] if box["k"] == "loop")
     assert loop["meta"] == "3 von 6 Zeilen je Person, zufällige Reihenfolge"
     attitudes = next(box for box in tree["items"] if box.get("title") == "Einstellungen")
@@ -110,7 +110,7 @@ def test_the_page_before_part_1_shows_the_flow_and_the_variants(app, client, sur
     for words in ("Soziodemografie", "Ende: Screen-out", "Quotenberechnung", "Randomisierung cond1", "Schleife „Produkte“",
                   "1 Element mit Anzeigelogik", "Abgeschlossen", "Varianten der Randomisierungen", "Variante 6 · 1/6"):
         assert words in first, words
-    assert "Format 3" in " ".join(_pages(body))
+    assert "Format 4" in " ".join(_pages(body))
 
 
 def test_a_box_links_to_its_block_in_part_2(app, client, survey):
@@ -158,3 +158,67 @@ def test_shares_and_the_cross_of_two_randomisations():
     nested = [{"r1": (0,), "r2": (0,)}, {"r1": (0,), "r2": (1,)}, {"r1": (1,)}]
     assert flow_figure.grid(rands, nested) is None  # r2 lies behind a level of r1: a list, not a cross
     assert str(flow_figure.share([{"id": "r", "k": 2, "children": [{}, {}, {}, {}]}], {"r": (0, 1)})) == "1/6"
+
+
+def _bookmarks(outline):
+    out = []
+    for entry in outline:
+        out += _bookmarks(entry) if isinstance(entry, list) else [entry.title]
+    return out
+
+
+def test_the_material_reads_the_same_everywhere(app, client, survey):
+    """Review of 2026-12-18: one word for the levels (E1), level A not in the blue of display logic (E2), one sentence
+    for a randomisation in the drawing and parts 2 and 3 (E3), the loop's rows in part 2 (E4), the legend where its
+    colours are (E7), no word counts (E8), bookmarks (E6), no empty separated section (E12)."""
+    build_sample(app, client)
+    with app.test_request_context():
+        body = study_material.build(db.session.get(Survey, 1), "de")
+    text = " ".join(_pages(body))
+    first, rest = text.split("Teil 1: Fragebogen", 1)
+    part_2, part_3 = rest.split("Teil 2: Fragebogen mit Anmerkungen", 1)[1].split("Teil 3: Alle Versuchsbedingungen", 1)
+    assert "1 von 3 je Person, ausbalanciert" in first
+    assert "Randomisierung „Rahmung“ (cond1): 1 von 3 je Person, ausbalanciert" in part_2
+    assert "Ziehung: 1 von 3 je Person, ausbalanciert" in part_3
+    assert "Schleife „Produkte“: 3 von 6 Zeilen je Person, zufällige Reihenfolge" in part_2
+    assert "Versuchsbedingung cond1 = A" in part_2 and "Bedingung cond1" not in part_2.replace("Versuchsbedingung", "")
+    assert "Die Farben der Anmerkungen" in part_2 and "Anzeigelogik und Bedingungen" not in first
+    assert "Wörter in allen" not in part_3 and "Zahl in Spalte cond1_level" in part_3
+    assert "Getrennter Abschnitt" not in first
+    assert not set(study_material.LEVEL_COLOURS[:2]) & set(study_material.colours().values())
+    marks = _bookmarks(PdfReader(io.BytesIO(body)).outline)
+    assert marks[:3] == ["Ablauf auf einen Blick", "Teil 1: Fragebogen", "Teil 2: Fragebogen mit Anmerkungen"]
+    assert "Teil 3: Alle Versuchsbedingungen" in marks and "Soziodemografie" in marks and "Rahmung" in marks
+
+
+def test_levels_that_are_different_parts_are_listed_not_compared(app, client, survey):
+    """E13: levels without the same elements are listed with their blocks, which link to part 2; a randomisation of
+    versions of one text is still compared element by element."""
+    made = build_sample(app, client)
+    with app.app_context():
+        s = db.session.get(Survey, 1)
+        tree = dict(s.flow)
+        children = [c for c in tree["children"] if c.get("block") != made["Einstellungen"]]
+        for c in children:
+            if c.get("id") == "r2":
+                c["children"] = [{"t": "block", "block": made["Quelle 1"]}, {"t": "block", "block": made["Einstellungen"]}]
+        s.flow = {**tree, "children": children}
+        db.session.commit()
+    with app.test_request_context():
+        s = db.session.get(Survey, 1)
+        blocks = {b.id: b for b in s.blocks}
+        rands = study_material.randomisations(s)
+        assert [study_conditions.comparable(r, blocks) for r in rands] == [True, False]
+        body = study_material.build(s, "de")
+    part_3 = " ".join(_pages(body)).split("Teil 3: Alle Versuchsbedingungen", 1)[1]
+    assert "Element: T1 / T2 / T3" in part_3
+    assert "Die Stufen sind verschiedene Teile des Fragebogens" in part_3 and "Element: Q1 / e1" not in part_3
+    assert "Einstellungen (2 Elemente, Nr." in part_3
+
+
+def test_long_titles_take_a_second_line_and_numbers_are_never_cut():
+    """E10: a title wider than its box goes on in a second line; the line below drops pages and elements first."""
+    box = {"title": "Lernen mit KI-Chatbots: Funktionen und Tools", "parts": ["3 Seiten", "7 Elemente", "Nr. 21–27"]}
+    assert len(flow_figure.title_lines(box["title"], 120)) == 2 and flow_figure.title_lines("Kurz", 120) == ["Kurz"]
+    assert flow_figure.meta_line(box, 60).endswith("Nr. 21–27")
+    assert flow_figure.meta_line(box, 400) == "3 Seiten · 7 Elemente · Nr. 21–27"

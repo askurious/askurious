@@ -63,10 +63,11 @@ PAD = 6  # pt: reportlab's frame keeps this padding inside the margins
 # height of the survey's logo on the first page, by its size
 LOGO_MM: dict[str | None, int] = {"s": 9, "m": 12, "l": 16}
 NAME = "survey-material.pdf"
-FORMAT = 3  # of this PDF, in its footer: a new format gives other bytes for the same questionnaire (app/prereg.py)
-# the letters' colours of a randomisation: Okabe & Ito's safe set, darkened to 4.5 : 1 on white. The letter stands in the
-# text as well, so the conditions stay apart in black and white and for those who cannot tell the colours apart.
-LEVEL_COLOURS = ("#0072b2", "#b84f00", "#00735c", "#a0447c", "#6f6200", "#5a4fa2", "#444444")
+FORMAT = 4  # of this PDF, in its footer: a new format gives other bytes for the same questionnaire (app/prereg.py)
+# the letters' colours of a randomisation, darkened to 4.5 : 1 on white. The first two are no colour of the notes (ROLES),
+# so level A is not taken for display logic (E2); the letter stands in the text as well, so the conditions stay apart in
+# black and white and for those who cannot tell the colours apart.
+LEVEL_COLOURS = ("#b3261e", "#00756f", "#6f6200", "#5a4fa2", "#0072b2", "#b84f00", "#444444")
 VARIANTS_WARN = 50  # from here on the export page warns of the time and the size of the ZIP of all variants
 VARIANTS_MAX = 250  # more cannot be downloaded for now (Philipp 2026-11-04)
 VARIANTS_TABLE = 48  # up to this many variants are listed below the flow, more only counted
@@ -397,7 +398,7 @@ def _notes(doc: _Doc, item: Any) -> list[Note]:
         shown = ", ".join(columns[:12]) + (" ..." if len(columns) > 12 else "")
         out.append(("variable", doc.say("Variable: ", "Variable: ") + (shown or item.code) + f" ({_label(doc, item)})"))
         mode = MODES.get(item.answer_mode)
-        if mode:
+        if mode and item.answer_mode != "optional":  # optional is the rule; the legend says so (E5)
             out.append(("check", doc.say("Antwort: ", "Answer: ") + doc.say(*mode)))
     cond = item_condition.text(item, doc.lang, doc.ui)
     if cond:
@@ -540,14 +541,11 @@ def _flow_note(doc: _Doc, node: Node) -> Note | None:
     if kind == "else":
         return "logic", doc.say("Sonst:", "Otherwise:")
     if kind == "rand":
-        n = len(node.get("children") or [])
-        return "random", doc.say("Randomisierung „{name}“ ({code}): {k} von {n} zufällig, je Person",
-                                 "Randomisation “{name}” ({code}): {k} of {n} at random, per person").format(
-            name=node.get("name") or node.get("code"), code=node.get("code"), k=node.get("k", 1), n=n)
+        return "random", doc.say("Randomisierung „{name}“ ({code}): ", "Randomisation “{name}” ({code}): ").format(
+            name=node.get("name") or node.get("code"), code=node.get("code")) + flow_figure.drawing(node, doc.say)
     if kind == "loop":
-        return "random", doc.say("Schleife „{name}“ über {n} Zeilen", "Loop “{name}” over {n} rows").format(
-            name=node.get("name") or node.get("code"), n=len(node.get("rows") or [])) + (
-            doc.say(", Reihenfolge zufällig", ", random order") if node.get("order") == "random" else "")
+        return "random", doc.say("Schleife „{name}“: ", "Loop “{name}”: ").format(
+            name=node.get("name") or node.get("code")) + flow_figure.loop_meta(node, doc.say)
     if kind == "end":
         return "check", doc.say("Ende ({what})", "End ({what})").format(what=_end_cases(doc, node) or "-")
     if kind == "quota":
@@ -699,7 +697,7 @@ def _part(doc: _Doc, styles: Styles, order: Order, blocks: Mapping[Any, Any], an
         shown = _node(doc, styles, node, n > last_block, blocks, annotated, width - indent)
         level = doc.levels.get(node.get("block")) if node.get("t") == "block" else None
         if shown and level:  # the condition in words above the block, in part 1 too: it is not what everyone saw
-            tag = Paragraph(f"<b>{_safe(doc.say('Bedingung ', 'Condition ') + level_tag(doc, *level))}</b>",
+            tag = Paragraph(f"<b>{_safe(doc.say('Versuchsbedingung ', 'Experimental condition ') + level_tag(doc, *level))}</b>",
                             ParagraphStyle("tag", parent=styles["small"], textColor=level_colour(level[1]), spaceBefore=6))
             tag.keepWithNext = True
             shown = [tag] + shown
@@ -727,10 +725,10 @@ def _node(doc: _Doc, styles: Styles, node: Node, after_last_block: bool, blocks:
             out[-1].keepWithNext = True  # a note never stands alone at the foot of a page
         return out
     block = blocks.get(node.get("block"))
-    if block is None:
-        return out
+    if block is None or not any(item.type != "page_break" for item in block.items):
+        return out  # an empty block shows nothing, as in the drawing (E9)
     if annotated:  # where the block's box in "Ablauf auf einen Blick" links to
-        out.append(flow_figure.Anchor(block.id))
+        out.append(flow_figure.Anchor(block.id, plain(block.title(doc.lang)) or doc.say("Block", "Block")))
     title = block.title(doc.lang)
     if title and (annotated or block.show_title):
         out.append(Paragraph(_words(title), styles["h2"]))
@@ -772,12 +770,13 @@ def _legend(doc: _Doc, styles: Styles) -> Any:
     rows: tuple[tuple[str, str], ...]
     rows = (("logic", doc.say("Anzeigelogik und Bedingungen", "Display logic and conditions")),
             ("random", doc.say("Zufallsreihenfolgen, Randomisierungen, Schleifen", "Random orders, randomisations, loops")),
-            ("check", doc.say("Pflichtangaben, Prüfungen, Enden", "Required answers, checks, ends")),
+            ("check", doc.say("Pflicht und „Erinnern, wenn leer“, Prüfungen, Enden; ohne Angabe ist eine Antwort freiwillig",
+                              "Required and “Remind if empty”, checks, ends; without a note an answer is optional")),
             ("variable", doc.say("Variablennamen und Seiten", "Variable names and pages")),
             ("source", doc.say("Instrumente und Quellen", "Instruments and sources")))
     if doc.levels:
-        rows += (("level", doc.say("Bedingungen: Buchstabe und Farbe je Stufe einer Randomisierung (A, B, C ...)",
-                                   "Conditions: a letter and a colour per level of a randomisation (A, B, C ...)")),)
+        rows += (("level", doc.say("Versuchsbedingungen: Buchstabe und Farbe je Stufe einer Randomisierung (A, B, C ...)",
+                                   "Experimental conditions: a letter and a colour per level of a randomisation (A, B, C ...)")),)
     table = Table([[_swatch(colours().get(key, level_colour(0))), Paragraph(_safe(text), styles.get(key, styles["small"]))]
                    for key, text in rows],
                   colWidths=[5 * mm, 120 * mm], hAlign="LEFT")
@@ -882,30 +881,40 @@ def _full_story(doc: _Doc, styles: Styles, survey: Any, rands: Sequence[Node], o
     from app import study_conditions
 
     story: list[Any]
-    story = [Paragraph(_safe(doc.say("Teil 1 zeigt den Fragebogen, wie Teilnehmende ihn sehen (Pflichtfragen mit *). "
-                                      + "Teil 2 zeigt ihn mit Anmerkungen neben jedem Element:",
-                                      "Part 1 shows the questionnaire as participants see it (required questions with *). "
-                                      + "Part 2 shows it with notes beside each element:")), styles["body"]),
-              Spacer(1, 3), _legend(doc, styles)]
+    words = doc.say("Teil 1 zeigt den Fragebogen, wie Teilnehmende ihn sehen (Pflichtfragen mit *). "
+                    "Teil 2 zeigt ihn mit farbigen Anmerkungen neben jedem Element.",
+                    "Part 1 shows the questionnaire as participants see it (required questions with *). "
+                    "Part 2 shows it with coloured notes beside each element.")
     if rands:
-        story += [Paragraph(_safe(doc.say("Teil 3 zeigt alle Bedingungen und wie sie sich unterscheiden.",
-                                          "Part 3 shows all conditions and how they differ.")), styles["body"])]
+        words += " " + doc.say("Teil 3 zeigt alle Versuchsbedingungen und wie sie sich unterscheiden.",
+                               "Part 3 shows all experimental conditions and how they differ.")
+    story = [Paragraph(_safe(words), styles["body"])]
     rules = _quality(doc)
     if rules:
         story += [Spacer(1, 4), Paragraph(_safe(rules), styles["check"])]
     story += _overview(doc, styles, survey, rands)
     variant = doc.say(" (1. von {n} Varianten)", " (1st of {n} variants)").format(n=variants_of(survey)) if rands else ""
-    story += [Spacer(1, 8), Paragraph(_safe(doc.say("Teil 1: Fragebogen", "Part 1: Questionnaire") + variant), styles["h1"])]
+    story += [Spacer(1, 8), _part_mark(doc, 1, doc.say("Teil 1: Fragebogen", "Part 1: Questionnaire")),
+              Paragraph(_safe(doc.say("Teil 1: Fragebogen", "Part 1: Questionnaire") + variant), styles["h1"])]
     if rands:
         story += study_conditions.path_note(doc, styles, rands)
     story += _part(doc, styles, _one_path(survey) if rands else order, blocks, annotated=False)
-    story += [PageBreak(), Paragraph(_safe(doc.say("Teil 2: Fragebogen mit Anmerkungen",
-                                                   "Part 2: Questionnaire with notes")), styles["h1"])]
+    story += [PageBreak(), _part_mark(doc, 2, doc.say("Teil 2: Fragebogen mit Anmerkungen", "Part 2: Questionnaire with notes")),
+              Paragraph(_safe(doc.say("Teil 2: Fragebogen mit Anmerkungen",
+                                                   "Part 2: Questionnaire with notes")), styles["h1"]),
+              Paragraph(_safe(doc.say("Die Farben der Anmerkungen:", "The colours of the notes:")), styles["body"]),
+              Spacer(1, 3), _legend(doc, styles), Spacer(1, 8)]  # the legend where its colours are used (E7)
     story += _part(doc, styles, order, blocks, annotated=True)
     if rands:
-        story += [PageBreak(), Paragraph(_safe(doc.say("Teil 3: Alle Bedingungen", "Part 3: All conditions")), styles["h1"])]
+        third = doc.say("Teil 3: Alle Versuchsbedingungen", "Part 3: All experimental conditions")
+        story += [PageBreak(), _part_mark(doc, 3, third), Paragraph(_safe(third), styles["h1"])]
         story += study_conditions.part(doc, styles, rands, blocks, compare)
     return story
+
+
+def _part_mark(doc: _Doc, number: int, title: str) -> Any:
+    """The bookmark of a part in the PDF's side bar (E6)."""
+    return flow_figure.Anchor(key=f"part-{number}", title=title, level=0)
 
 
 def _figure(doc: _Doc, choice: Choice | None = None) -> Any:
@@ -940,7 +949,8 @@ def _overview(doc: _Doc, styles: Styles, survey: Any, rands: Sequence[Node]) -> 
                                "Coloured columns are the levels of a randomisation, with letters as in part 3.")
     head = Paragraph(_safe(doc.say("Ablauf auf einen Blick", "The flow at a glance")), styles["h1"])
     head.keepWithNext = True
-    out: list[Any] = [CondPageBreak(60 * mm), Spacer(1, 6), head, Paragraph(_safe(words), styles["small"]),
+    out: list[Any] = [CondPageBreak(60 * mm), Spacer(1, 6), _part_mark(doc, 0, doc.say("Ablauf auf einen Blick", "The flow at a glance")),
+                      head, Paragraph(_safe(words), styles["small"]),
                       Spacer(1, 6), _figure(doc)]
     if len(rands) > 1:
         out += _variants_table(doc, styles, survey, rands)
@@ -985,7 +995,7 @@ def _variants_table(doc: _Doc, styles: Styles, survey: Any, rands: Sequence[Node
                 + [cell(doc.say("Anteil", "Share"), bold=True)]]
         rows += [[cell(str(number))] + [cell(levels(n, choice[n["id"]]) if n.get("id") in choice else "–") for n in rands]
                  + [cell(_fraction(flow_figure.share(rands, choice)))] for number, choice in enumerate(found, start=1)]
-        widths = [16 * mm] + [min(52 * mm, 136 * mm / len(rands))] * len(rands) + [20 * mm]
+        widths = [22 * mm] + [min(52 * mm, 130 * mm / len(rands))] * len(rands) + [20 * mm]  # E14: "Variante" in one line
     table = Table(rows, colWidths=widths, hAlign="LEFT", repeatRows=1)
     table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, tokens()["--border-strong"]),
                                ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
