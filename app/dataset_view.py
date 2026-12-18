@@ -13,6 +13,7 @@ Concept "Einsehen des aktuellen Datensatzes" (Ralf, 2026-12-15, E1 to E12 as rec
 import re
 
 from app import export, results_store, vignette_positions
+from app.data_selection import Selection
 from app.lang import de_en
 
 PER_PAGE = (10, 20, 50)
@@ -49,9 +50,7 @@ def table(survey, pool, scales=False, standard=False):
 def build(survey, pool, scales=False, standard=False):
     """The table of the data pool as the CSV download has it, with the value labels of the codebook and the columns
     grouped by block."""
-    cols, data = export.data_table(survey, include_incomplete=pool["all"], sources=pool["sources"],
-                                   speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=scales,
-                                   standard=standard)
+    cols, data = export.data_table(survey, **Selection.of_pool(pool, scales, standard).kwargs())
     names = [c for c, _ in cols]
     rows = [[_plain(r.get(c)) for c in names] for r in data]
     group_of, groups = column_groups(survey, names)

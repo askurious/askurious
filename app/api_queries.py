@@ -36,6 +36,7 @@ from app import (
     timeline,
 )
 from app import results as res
+from app.data_selection import Selection
 from app.extensions import db
 from app.models import BackgroundJob, Response, Survey, utcnow
 from app.sem import versions as sem_versions
@@ -214,9 +215,7 @@ def plain(value):
 
 def data_page(survey, pool, position, limit):
     """The data set as the CSV export has it, one page of rows: (columns [{"name", "label"}], rows, more)."""
-    cols, rows = export.data_table(survey, include_incomplete=pool["all"], sources=pool["sources"],
-                                   speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=pool["scales"],
-                                   standard=pool["standard"])
+    cols, rows = export.data_table(survey, **Selection.of_pool(pool, pool["scales"], pool["standard"]).kwargs())
     rows = list(rows)
     chosen = rows[position:position + limit]
     return ([{"name": c, "label": label} for c, label in cols],
@@ -226,9 +225,7 @@ def data_page(survey, pool, position, limit):
 def codebook(survey, pool, for_ai=False):
     """The codebook as a list: per column its name and label (as the codebook file). for_ai: the columns of an
     instrument whose wording may not go to third parties carry their name as label (export.withheld_columns)."""
-    cols, _rows = export.data_table(survey, include_incomplete=pool["all"], sources=pool["sources"],
-                                    speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=pool["scales"],
-                                    standard=pool["standard"], with_rows=False)
+    cols, _rows = export.data_table(survey, **Selection.of_pool(pool, pool["scales"], pool["standard"]).kwargs(), with_rows=False)
     kept_back = export.withheld_columns(survey, scales=pool["scales"]) if for_ai else {}
     return [{"name": c, "label": c if c in kept_back else label} for c, label in cols]
 
