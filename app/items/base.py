@@ -683,6 +683,11 @@ class ItemType:
     # True: frames the questionnaire and is no question of it (page break, consent): no condition, jump, copy, text
     # check or scale of its own; asked instead of the two type names (design pattern review 2026-12-18, E1)
     frame = False
+    # How the answers become utilities in the market simulator and the models of choice (design pattern review
+    # 2026-12-18, E3): "choice" products chosen among others (logit over the products, a price coefficient where the
+    # price enters linearly), "rating" products rated or ranked (part-worths per level, shares with an exponent),
+    # "best_worst" statements picked as best and worst (shares of the statements). None: no utilities
+    utility: str | None = None
     # How the element goes on paper (Word questionnaire, paper PDF; design pattern review 2026-12-18, E2): "answer"
     # answered on the sheet (boxes, writing fields), "task" a choice experiment with one page per task of the sheet's
     # design version, "shown" printed or nothing to print, nothing to answer (texts, images, page breaks, computed

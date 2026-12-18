@@ -112,6 +112,7 @@ NONE_MODES = ("", "option", "dual")  # editor: no "none", "none of these" as an 
 @register
 class Conjoint(AttributeLevels, ItemType):
     key = "conjoint"
+    utility = "choice"
     paper = "task"
     import_rules = {**ATTRIBUTE_RULES, "tasks": r_int(1, 30), "alternatives": r_int(2, 6), "versions": r_int(1, 20),
                     "none": r_flag, "dual": r_flag, "display": r_one(*DISPLAYS), "attr_order": r_one("fixed", "participant"),

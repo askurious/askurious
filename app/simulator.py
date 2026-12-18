@@ -183,14 +183,14 @@ def hb_result(item: Any, entry: dict[str, Any] | None) -> dict[str, Any] | None:
     result = estimate_store.load(item)
     if not result:
         return None
-    if item.type == "maxdiff":
+    if item.kind.utility == "best_worst":
         return result if result.get("format") == maxdiff_hb.FORMAT else None
     return result if result.get("format") == conjoint_hb.FORMAT and result.get("type") == item.type else None
 
 
 def _price(item: Any) -> tuple[int | None, Any]:
     """(index of the price attribute, its level numbers) if the price enters linearly, else (None, None)."""
-    if item.type in ("cva", "aca"):  # part-worths per level, no price coefficient
+    if item.kind.utility == "rating":  # part-worths per level, no price coefficient
         return None, None
     kind = item.kind
     pa = kind.price_attribute(item)
@@ -240,7 +240,7 @@ def _cbc_model(item: Any, entry: dict[str, Any] | None) -> tuple[Any, Any, Any]:
     """(model, pids, "hb" | "pooled") or (None, None, None). hb: the stored result (shares over its kept draws);
     pooled: the model of the aggregate logit as app/choice_predict.py builds it."""
     pa, numbers = _price(item)
-    if item.type in ("cva", "aca"):
+    if item.kind.utility == "rating":
         return _cva_model(item, entry)
     result = hb_result(item, entry)
     if result is not None:
@@ -448,7 +448,7 @@ def cbc_state(item: Any, args: Any, own: bool = True) -> tuple[State, int | None
                       lambda s: {**_cbc_from_saved(item, s, counts, pa, numbers), "exp": _exp(s.get("exp"))},
                       lambda: {"products": [_cbc_default(item, counts, pa, numbers, j) for j in range(START_PRODUCTS)],
                                "none": False, "opt": None})
-    if item.type in ("cva", "aca") and "exp" not in state:
+    if item.kind.utility == "rating" and "exp" not in state:
         state["exp"] = _exp(args.get("sim_exp")) if own else 1.0
     return state, k
 
@@ -910,7 +910,7 @@ def maxdiff_compute(item: Any, entry: dict[str, Any] | None, state: State, lang:
 def params(item: Any, state: State) -> list[tuple[str, str]]:
     """The scenario as address parameters [(name, value)] (hidden fields of the save form)."""
     out = [("sim", str(item.id))]
-    if item.type == "maxdiff":
+    if item.kind.utility == "best_worst":
         return out + [("sim_s", str(i)) for i in state["statements"]]
     pa, _ = _price(item)
     out.append(("sim_n", str(len(state["products"]))))
@@ -921,7 +921,7 @@ def params(item: Any, state: State) -> list[tuple[str, str]]:
                         else ("" if p["price"] is None else _machine(p["price"]))))
     if state["none"]:
         out.append(("sim_none", "1"))
-    if item.type in ("cva", "aca"):
+    if item.kind.utility == "rating":
         out.append(("sim_exp", _machine(state.get("exp", 1.0))))
     return out
 
@@ -963,7 +963,7 @@ def _class_shares(item: Any, res: dict[str, Any], out: dict[str, Any], center: f
     """Shares per segment from the latent class parameters themselves (without HB): segments x products; CBC from
     the part-worths, price and constant of each segment, MaxDiff from its utilities."""
     K = res["K"]
-    if item.type == "maxdiff":
+    if item.kind.utility == "best_worst":
         util = {st["index"]: [v["util"] for v in st["values"]] for st in res.get("statements") or []}
         U = np.array([[util[i][c] if i in util else 0.0 for i in out.get("_chosen") or []] for c in range(K)])
     else:
@@ -998,7 +998,7 @@ def _segment_table(item: Any, out: dict[str, Any], found: Segments,
                       else np.full(len(labels), np.nan) for c in range(K)])
     else:
         center = 0.0
-        if item.type != "maxdiff" and stored.get("coding"):
+        if item.kind.utility != "best_worst" and stored.get("coding"):
             from app import conjoint_hb
 
             center = conjoint_hb._coding(stored["coding"]).price_center or 0.0
@@ -1080,6 +1080,61 @@ def _chosen_segment(item: Any, args: Any, own: bool) -> int:
     return 0
 
 
+def _products_view(item: Any, entry: dict[str, Any] | None, args: Any, own: bool, lang: str | None,
+                   weighting: dict[str, Any] | None) -> tuple[dict[str, Any], State, Any]:
+    """The simulator of products made of attribute levels (ItemType.utility "choice" and "rating"): shares, the
+    attributes with their levels and the price, the optimisation."""
+    state, loaded = cbc_state(item, args, own)
+    out = cbc_compute(item, entry, state, lang, weighting)
+    attrs = item.kind.attributes(item, lang)
+    pa, numbers = _price(item)
+    model, _, basis = _cbc_model(item, entry)
+    span = _range(item, model, basis) if model is not None else None
+    out["attributes"] = [{"index": a, "label": attr["label"], "levels": attr["level_labels"], "price": a == pa}
+                         for a, attr in enumerate(attrs)]
+    if pa is None and span is not None:  # ACBC: the summed price as a row of its own
+        out["attributes"].append({"index": PRICE_ROW, "label": item.t(lang).get("price_label") or de_en("Preis", "Price"),
+                                  "levels": [], "price": True})
+    out["price"] = {"min": span[0], "max": span[1], "min_text": _money(span[0]), "max_text": _money(span[1]),
+                    "summed": pa is None} if span is not None else None
+    out["products"] = [{**p, "letter": LETTERS[j],
+                        "price_value": p.get("price_text") if p.get("price_text") is not None
+                        else ("" if p["price"] is None else _machine(p["price"]))}
+                       for j, p in enumerate(state["products"])]
+    # "None of these" only if the model has a constant for it: with dual response and no answered follow-up
+    # question it has none, and a constant of 0 would give "none" an arbitrary share (audit 2026-10-06, W-2)
+    out["none_offered"] = _none_offered(item) and model is not None and model.get("asc") is not None
+    out["none_on"] = bool(state["none"])
+    out["max_products"], out["min_products"] = MAX_PRODUCTS, MIN_PRODUCTS
+    opt = state.get("opt")
+    out["opt_on"] = opt is not None
+    choice = state.get("choice") or {"product": 0, "fixed": _default_fixed(item, pa)}
+    out["opt_product"] = choice["product"]
+    out["opt_fixed"] = sorted(choice["fixed"])
+    out["opt"] = cbc_optimize(item, entry, state, lang, weighting) if opt else None
+    out["max_variants"] = MAX_VARIANTS
+    out["exp"] = _machine(state.get("exp", 1.0)) if item.kind.utility == "rating" else None
+    out["cva_hb"] = bool(item.type == "cva" and model is not None and model.get("hb"))
+    return out, state, loaded
+
+
+def _statements_view(item: Any, entry: dict[str, Any] | None, args: Any, own: bool, lang: str | None,
+                     weighting: dict[str, Any] | None) -> tuple[dict[str, Any], State, Any]:
+    """The simulator of statements (ItemType.utility "best_worst"): the shares of the statements switched on."""
+    state, loaded = maxdiff_state(item, args, own)
+    out = maxdiff_compute(item, entry, state, lang, weighting)
+    found = _maxdiff_model(item, entry)
+    usable = set(found[0]) if found else set()
+    out["statements"] = [{"index": i, "label": label, "on": i in state["statements"], "usable": i in usable}
+                         for i, label in enumerate(item.kind.labels(item, lang))]
+    return out, state, loaded
+
+
+# the part of the simulator per way the answers become utilities (ItemType.utility; design pattern review
+# 2026-12-18, E3: a strategy per model instead of branches on the type names)
+VIEWS = {"choice": _products_view, "rating": _products_view, "best_worst": _statements_view}
+
+
 def view(item: Any, entry: dict[str, Any] | None, args: Any, lang: str | None, weighting: dict[str, Any] | None = None,
          editor: bool = False) -> dict[str, Any] | None:
     """Everything the fold of one question shows, or None if the question has no simulator. With segments
@@ -1091,52 +1146,15 @@ def view(item: Any, entry: dict[str, Any] | None, args: Any, lang: str | None, w
     seg = seg if lc_found and 0 <= seg <= lc_found[1] else 0
     page_weighting = weighting
     if seg:
-        basis = _cbc_model(item, entry)[2] if item.type != "maxdiff" else ((_maxdiff_model(item, entry) or [None] * 4)[3])
+        basis = _cbc_model(item, entry)[2] if item.kind.utility != "best_worst" else ((_maxdiff_model(item, entry) or [None] * 4)[3])
         if basis in ("hb", "persons"):  # "persons": the part-worths per person of a CVA (or its HB)
             weighting = segment_weighting(*cast(Segments, lc_found)[:2], seg, weighting)
         else:
             seg = 0  # without HB there are no persons to weight: the table below shows the segments
-    if item.type in ("conjoint", "acbc", "cva", "aca"):
-        state, loaded = cbc_state(item, args, own)
-        out = cbc_compute(item, entry, state, lang, weighting)
-        attrs = item.kind.attributes(item, lang)
-        pa, numbers = _price(item)
-        model, _, basis = _cbc_model(item, entry)
-        span = _range(item, model, basis) if model is not None else None
-        out["attributes"] = [{"index": a, "label": attr["label"], "levels": attr["level_labels"], "price": a == pa}
-                             for a, attr in enumerate(attrs)]
-        if pa is None and span is not None:  # ACBC: the summed price as a row of its own
-            out["attributes"].append({"index": PRICE_ROW, "label": item.t(lang).get("price_label") or de_en("Preis", "Price"),
-                                      "levels": [], "price": True})
-        out["price"] = {"min": span[0], "max": span[1], "min_text": _money(span[0]), "max_text": _money(span[1]),
-                        "summed": pa is None} if span is not None else None
-        out["products"] = [{**p, "letter": LETTERS[j],
-                            "price_value": p.get("price_text") if p.get("price_text") is not None
-                            else ("" if p["price"] is None else _machine(p["price"]))}
-                           for j, p in enumerate(state["products"])]
-        # "None of these" only if the model has a constant for it: with dual response and no answered follow-up
-        # question it has none, and a constant of 0 would give "none" an arbitrary share (audit 2026-10-06, W-2)
-        out["none_offered"] = _none_offered(item) and model is not None and model.get("asc") is not None
-        out["none_on"] = bool(state["none"])
-        out["max_products"], out["min_products"] = MAX_PRODUCTS, MIN_PRODUCTS
-        opt = state.get("opt")
-        out["opt_on"] = opt is not None
-        choice = state.get("choice") or {"product": 0, "fixed": _default_fixed(item, pa)}
-        out["opt_product"] = choice["product"]
-        out["opt_fixed"] = sorted(choice["fixed"])
-        out["opt"] = cbc_optimize(item, entry, state, lang, weighting) if opt else None
-        out["max_variants"] = MAX_VARIANTS
-        out["exp"] = _machine(state.get("exp", 1.0)) if item.type in ("cva", "aca") else None
-        out["cva_hb"] = bool(item.type == "cva" and model is not None and model.get("hb"))
-    elif item.type == "maxdiff":
-        state, loaded = maxdiff_state(item, args, own)
-        out = maxdiff_compute(item, entry, state, lang, weighting)
-        found = _maxdiff_model(item, entry)
-        usable = set(found[0]) if found else set()
-        out["statements"] = [{"index": i, "label": label, "on": i in state["statements"], "usable": i in usable}
-                             for i, label in enumerate(item.kind.labels(item, lang))]
-    else:
+    part = VIEWS.get(item.kind.utility)
+    if part is None:
         return None
+    out, state, loaded = part(item, entry, args, own, lang, weighting)
     if out["basis"] is None:
         return None
     out["segments"] = None
@@ -1162,7 +1180,6 @@ def view(item: Any, entry: dict[str, Any] | None, args: Any, lang: str | None, w
     return out
 
 
-TYPES = ("conjoint", "acbc", "maxdiff", "cva", "aca")
 
 
 def part_of(entry: Any) -> dict[str, Any] | None:
@@ -1182,7 +1199,7 @@ def page(data: dict[str, Any], args: Any, weighted: bool = False, editor: bool =
     for entry in data.get("items") or []:
         item = entry.get("item")
         part = part_of(entry)
-        if item is None or part is None or item.type not in TYPES:
+        if item is None or part is None or item.kind.utility is None:
             continue
         lang = item.survey.default_language
         own = str(args.get("sim") or "") == str(item.id)
@@ -1279,7 +1296,7 @@ def scenario_from_form(item: Any, form: Any) -> dict[str, Any]:
     name = (form.get("sim_name") or "").strip()[:NAME_LEN]
     segment = _int(form.get("sim_seg")) or 0
     extra = {"segment": segment} if 1 <= segment <= 6 else {}  # saved with its segment, loaded with it again
-    if item.type == "maxdiff":
+    if item.kind.utility == "best_worst":
         state, _ = maxdiff_state(item, form)
         ids = [s["id"] for s in item.config.get("statements", [])]
         return {"name": name, "statements": [ids[i] for i in state["statements"]][:MAX_STATEMENTS], **extra}
@@ -1291,7 +1308,7 @@ def scenario_from_form(item: Any, form: Any) -> dict[str, Any]:
         levels = {attrs[a]["id"]: attrs[a]["levels"][lv]["id"] for a, lv in enumerate(p["levels"])
                   if lv is not None and a != pa}
         products.append({"levels": levels, "price": p["price"] if pa is not None or _summed(item) else None})
-    if item.type in ("cva", "aca") and state.get("exp", 1.0) != 1.0:
+    if item.kind.utility == "rating" and state.get("exp", 1.0) != 1.0:
         extra["exp"] = state["exp"]
     return {"name": name, "products": products, "none": bool(state["none"] and _none_offered(item)), **extra}
 
@@ -1389,7 +1406,7 @@ def _word_tables(data: dict[str, Any]) -> list[WordTable]:
     for entry in data.get("items") or []:
         item = entry.get("item")
         part = part_of(entry)
-        if item is None or part is None or item.type not in TYPES:
+        if item is None or part is None or item.kind.utility is None:
             continue
         lc_found = segments_of(item, part)
         for k, scenario in enumerate(saved(item)):
@@ -1400,14 +1417,14 @@ def _word_tables(data: dict[str, Any]) -> list[WordTable]:
                 if name is None:
                     segment = {"name": str(seg), "state": "gone"}
                 else:
-                    basis = (_maxdiff_model(item, part) or [None] * 4)[3] if item.type == "maxdiff" \
+                    basis = (_maxdiff_model(item, part) or [None] * 4)[3] if item.kind.utility == "best_worst" \
                         else _cbc_model(item, part)[2]
                     if basis == "hb":
                         weighting = segment_weighting(*cast(Segments, lc_found)[:2], seg, None)
                         segment = {"name": name, "state": "weighted"}
                     else:
                         segment = {"name": name, "state": "no_hb"}
-            if item.type == "maxdiff":
+            if item.kind.utility == "best_worst":
                 state, _ = maxdiff_state(item, {"sim_load": str(k)})
                 found = maxdiff_compute(item, part, state, item.survey.default_language, weighting)
             else:
@@ -1496,7 +1513,7 @@ def turf_section(item: Any, part: dict[str, Any] | None, args: Any, lang: str | 
                  num_lang: str | None = None) -> dict[str, Any] | None:
     """Everything the section of reach (TURF) of a MaxDiff question shows; None for another kind of question.
     lang: the language of the labels; num_lang: how numbers are written on the page."""
-    if item.type != "maxdiff":
+    if item.kind.utility != "best_worst":
         return None
     labels_all = item.kind.labels(item, lang)
     ids = [s["id"] for s in item.config.get("statements", [])]

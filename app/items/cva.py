@@ -76,6 +76,7 @@ DUMMY_NOISE = 0.15  # sd of the noise on the rating scale, as a share of its ran
 @register
 class Cva(AttributeLevels, ItemType):
     key = "cva"
+    utility = "rating"
     paper = "task"
     label = Both("Bewertungs-Conjoint (CVA)", "Ratings-based conjoint (CVA)")
     short = Both("Angebote mit Merkmalen bewerten", "Rating offers with attributes")
