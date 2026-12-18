@@ -100,8 +100,9 @@ def test_every_platform_text_is_in_the_catalog_in_every_language():
     from app.surveys import LANGUAGE_NAMES
     from app.ui_i18n import CATALOG, JS_TEXTS
 
+    # every other language must be there: an entry with only "de-du" counts as missing
     others = set(LANGUAGE_NAMES) - {"de", "en", "de-du"}
-    missing = sorted(en for en in english_texts() | set(JS_TEXTS) if set((CATALOG.get(en) or {})) < others)
+    missing = sorted(en for en in english_texts() | set(JS_TEXTS) if not others <= set(CATALOG.get(en) or {}))
     assert not missing, "nicht im Katalog (app/ui_catalog.json): " + "; ".join(missing[:10])
 
 
