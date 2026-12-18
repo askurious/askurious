@@ -38,7 +38,7 @@ It is developed and run by the [Chair of Communication Science of RWTH Aachen Un
   voice message (participants speak their answer) and video or audio with a playback log;
   feedback to participants (comparison with the sample, crowd, score band, IAT result).
 - **Flow:** blocks, randomisation, conditions (if/then/else, also per question and per statement), loops over a table, factorial vignettes with D-optimal designs, stimulus sampling, quotas, external sections (a web app in the middle of a survey), computed values and answer piping.
-- **Languages:** surveys in German (Sie and du), English, Arabic, Chinese, Dutch, French, Italian, Polish, Portuguese, Russian, Spanish and Turkish, with a translation page and AI help for what is open; the researchers' interface in German or English.
+- **Languages:** surveys in German (Sie and du), English, Arabic, Chinese, Dutch, French, Italian, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian, with a translation page and AI help for what is open; the researchers' interface in German or English.
 - **Look:** own colours, fonts and logos for the participant pages, templates, designs shared with a team.
 - **Consent** with an assistant, retention periods, a separate section for contact details, anonymous participation, accessibility after BITV 2.0 / WCAG 2.1 AA.
 - **Paging through faster, even on a weak connection:** blocks whose pages do not depend on each other come to the browser in one piece; each page is still saved in the background, briefly buffered in the browser's session storage while offline, and checked again by the server at the end of the block.

@@ -17,8 +17,8 @@ bp = Blueprint("surveys", __name__, url_prefix="/surveys")
 # languages a survey can use, named in their own language (as in the language switch for participants). The texts of
 # the platform around a survey (buttons, messages) exist in German and English; other languages get the English ones.
 LANGUAGE_NAMES = {"de": "Deutsch (Sie)", "de-du": "Deutsch (du)", "en": "English", "es": "Español", "fr": "Français", "it": "Italiano",
-                  "nl": "Nederlands", "pt": "Português", "pl": "Polski", "tr": "Türkçe", "ru": "Русский", "zh-Hans": "简体中文",
-                  "ar": "العربية"}
+                  "nl": "Nederlands", "pt": "Português", "pl": "Polski", "tr": "Türkçe", "ru": "Русский", "uk": "Українська",
+                  "zh-Hans": "简体中文", "ar": "العربية"}
 ORCID_IN_TEXT = re.compile(r"(\d{4}-\d{4}-\d{4}-\d{3}[\dX])")
 
 

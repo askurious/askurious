@@ -167,9 +167,9 @@ def groups() -> list[Group]:
         ]),
         ("sprachen", de_en("Sprachen und Gestaltung", "Languages and appearance"), [
             (de_en("Befragungen auf Deutsch (Sie und du), Englisch, Arabisch, Chinesisch, Französisch, Italienisch, "
-                   "Niederländisch, Polnisch, Portugiesisch, Russisch, Spanisch und Türkisch",
+                   "Niederländisch, Polnisch, Portugiesisch, Russisch, Spanisch, Türkisch und Ukrainisch",
                    "Surveys in German (formal and informal), English, Arabic, Chinese, French, Italian, Dutch, Polish, "
-                   "Portuguese, Russian, Spanish and Turkish"), None),
+                   "Portuguese, Russian, Spanish, Turkish and Ukrainian"), None),
             (de_en("Übersetzungsseite mit dem Stand jedes Textes; KI übersetzt auf Wunsch, was offen ist",
                    "Translation page with the state of every text; AI translates what is open on request"), None),
             (de_en("Oberfläche für Forschende auf Deutsch oder Englisch",

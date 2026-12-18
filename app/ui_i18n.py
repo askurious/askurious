@@ -60,10 +60,10 @@ def tr(lang: str | None, de: str, en: str, **values: Any) -> str:
 
 
 def date_text(day: date, lang: str | None) -> str:
-    """A date as it is written in `lang`: 06.10.2026 (German, Polish, Russian, Turkish), 06/10/2026 (Spanish, French,
+    """A date as it is written in `lang`: 06.10.2026 (German, Polish, Russian, Ukrainian, Turkish), 06/10/2026 (Spanish, French,
     Italian, Portuguese, Arabic), 06-10-2026 (Dutch), 2026年10月6日 (Chinese); English keeps 2026-10-06, the same in
     British and American English."""
-    if german(lang) or lang in ("pl", "ru", "tr"):
+    if german(lang) or lang in ("pl", "ru", "uk", "tr"):
         return day.strftime("%d.%m.%Y")
     if lang == "nl":
         return day.strftime("%d-%m-%Y")
@@ -78,7 +78,7 @@ def day_month(day: date, lang: str | None) -> str:
     """Day and month without the year, for the axis of a figure: 2.10. (German), 02.10, 02/10, 02-10, 10月2日, 10-02."""
     if german(lang):
         return f"{day.day}.{day.month}."
-    if lang in ("pl", "ru", "tr"):
+    if lang in ("pl", "ru", "uk", "tr"):
         return day.strftime("%d.%m")
     if lang == "nl":
         return day.strftime("%d-%m")

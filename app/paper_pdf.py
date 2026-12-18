@@ -45,7 +45,7 @@ FONT, BOLD = pdf_fonts.REGULAR, pdf_fonts.BOLD
 SIZE = 10.0
 # survey languages that go on paper: Noto Sans prints them in every installation; Chinese only where its font is
 # (languages()); Arabic not (see above)
-LANGUAGES = ("de", "de-du", "en", "es", "fr", "it", "nl", "pt", "pl", "tr", "ru")
+LANGUAGES = ("de", "de-du", "en", "es", "fr", "it", "nl", "pt", "pl", "tr", "ru", "uk")
 CJK_LANGUAGES = ("zh-Hans",)
 # answered on paper: boxes, writing fields or both; every other type is left out of the paper version
 ON_PAPER = ("single_choice", "multiple_choice", "federal_state", "likert", "semantic", "rating", "consent",
