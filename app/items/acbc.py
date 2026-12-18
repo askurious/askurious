@@ -132,6 +132,7 @@ class ACBC(AttributeLevels, ItemType):
                      "The preview appears as soon as attributes and levels are entered."), "content"
 
     key = "acbc"
+    utility = "choice"
     paper = "online"
     import_rules = {**ATTRIBUTE_RULES, "screens": r_int(1, 12), "per_screen": r_int(2, 5), "min_changes": r_int(1, 10),
                     "max_changes": r_int(1, 10), "tour_max": r_int(2, 30), "rules": r_flag, "rules_after": r_int(1, 11),

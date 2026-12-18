@@ -451,7 +451,7 @@ def simulate_market_shares(agent, args):
     entry = next((e for e in kept[0].get("items") or []
                   if e.get("item") is not None and e["item"].id == args["item_id"]), None)
     part = simulator.part_of(entry) if entry else None
-    if part is None or entry["item"].type not in simulator.TYPES:
+    if part is None or entry["item"].kind.utility is None:
         raise ToolError(de_en("Diese Frage hat keinen Marktsimulator (CBC, ACBC, CVA oder MaxDiff mit Ergebnis).",
                               "This question has no market simulator (CBC, ACBC, CVA or MaxDiff with a result)."))
     item = entry["item"]

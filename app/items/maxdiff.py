@@ -77,6 +77,7 @@ def _new_id() -> str:
 @register
 class MaxDiff(ItemType):
     key = "maxdiff"
+    utility = "best_worst"
     paper = "task"
     import_rules = {"statements": r_rows(MAX_STATEMENTS, id=r_id), "set_size": r_int(3, 6), "sets": r_int(0, 60),
                     "versions": r_int(1, 20), "explain": r_flag, "anchor": r_flag, "design": r_any,  # see import_config

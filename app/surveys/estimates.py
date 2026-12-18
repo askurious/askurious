@@ -355,7 +355,7 @@ def _sim_part(survey, item_id, kept, run, f):
                            weighted=f["weighted"])
     entry = next((e for e in data.get("items") or [] if e.get("item") is not None and e["item"].id == item_id), None)
     part = simulator.part_of(entry) if entry else None
-    if part is None or entry["item"].type not in simulator.TYPES:
+    if part is None or entry["item"].kind.utility is None:
         abort(404)
     item = entry["item"]
     s = simulator.view(item, part, request.args, survey.default_language,
