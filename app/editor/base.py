@@ -350,7 +350,7 @@ def palette_types(survey, user):
         if not getattr(t, "in_diary", True) and getattr(survey, "sampling", None) is not None:
             continue  # asked again and again in a diary study, the sensitive question would lose its protection
         requires = getattr(t, "requires", None)  # a feedback that belongs to an element (IAT-Ergebnis): only with it
-        if requires and not any(i.type == requires for b in survey.blocks for i in b.items):
+        if requires and not any(i.type == requires for i in survey.elements()):
             continue
         if t.key != "consent" or survey.consent_item is None:
             kinds.append(t)

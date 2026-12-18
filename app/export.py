@@ -393,7 +393,7 @@ def paths_differ(survey):
             return True
     return item_condition.any_in(survey) or item_jump.any_in(survey) or any(
         isinstance(found := (item.config or {}).get(field), list) and rows.conditional(found)
-        for block in survey.blocks for item in block.items for field in ("statements", "pairs", "options"))
+        for item in survey.elements() for field in ("statements", "pairs", "options"))
 
 
 UNMEASURED_N = 5  # this many completions or more, all with the very same duration: not measured (E5)
@@ -2531,7 +2531,7 @@ WITHHELD = "wording not included: no general publication permission is documente
 
 def withheld(survey):
     """Ids whose recorded provenance forbids public wording, even without a current catalogue record."""
-    return {i.id for b in survey.blocks for i in b.items if constructs.wording_withheld(i)}
+    return {i.id for i in survey.elements() if constructs.wording_withheld(i)}
 
 
 def withheld_columns(survey, scales=False):

@@ -346,14 +346,14 @@ def privacy(uid):
         technical=bool(survey.paradata), voice=__import__("app.items.voice", fromlist=["used"]).used(survey),
         participant_files=item_kind("file_upload").files.used(survey),
         ai_chat=bool(__import__("app.ai_chat", fromlist=["chat_items"]).chat_items(survey)),
-        media=any(i.type == "media" for b in survey.blocks for i in b.items), page_times=bool(getattr(survey, "page_timing", False)),
+        media=survey.has_element("media"), page_times=bool(getattr(survey, "page_timing", False)),
         focus_paste=bool(getattr(survey, "focus_paste", False)),
         focus_inputs=bool(getattr(survey, "focus_paste", False) and getattr(survey, "focus_inputs", False)), ai_bait=bool(getattr(survey, "ai_bait", False)),
         repeat_marker=participate.MARKER_DAYS if getattr(survey, "repeat_marker", False) else None,
         ip_region=bool(getattr(survey, "geo_ip", False)),
         scheme=__import__("app.theme", fromlist=["is_auto"]).is_auto(__import__("app.theme", fromlist=["of"]).of(survey)),
-        has_map=any(i.type == "map_marker" or (i.type == "geolocation" and i.kind.correct(i)) for b in survey.blocks for i in b.items),
-        marker_map=any(i.type == "map_marker" for b in survey.blocks for i in b.items),
+        has_map=any(i.type == "map_marker" or (i.type == "geolocation" and i.kind.correct(i)) for i in survey.elements()),
+        marker_map=survey.has_element("map_marker"),
         location=__import__("app.items.geolocation", fromlist=["finest"]).finest(survey),
         location_ip=__import__("app.items.geolocation", fromlist=["ip_fallback"]).ip_fallback(survey),
         location_personal=bool(__import__("app.items.geolocation", fromlist=["personal_items"]).personal_items(survey)),
@@ -1315,7 +1315,7 @@ def _answer_step(survey, response, uid, lang, result, stale_note, relayout_note)
 
     if voice.used(survey):
         voice.allow_microphone()
-    if geolocation.used(survey) or any(i.type == "map_marker" for b in survey.blocks for i in b.items):
+    if geolocation.used(survey) or survey.has_element("map_marker"):
         geolocation.allow()  # the page may ask the browser for the position (on a tap only; the map: "Meine Position")
     from app.diary import base as diary
     from app.ui_i18n import tr

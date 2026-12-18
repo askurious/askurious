@@ -215,7 +215,7 @@ def method_checks(survey, tests, open_comments):
     anchor or None, reason key)]; nothing stops the start."""
     from app import quality
 
-    rows = sum(len(quality.rows_of(i)) for b in survey.blocks for i in b.items if i.type == "likert")
+    rows = sum(len(quality.rows_of(i)) for i in survey.elements() if i.type == "likert")
     # one line for the pretest, with how far it is (UI/UX audit 2026-10-07, W8; before: "Noch nicht getestet" too)
     checks = [(tests >= PRETEST_MIN and not open_comments,
                de_en("Pretest: {t} von {n} Testdurchläufen, {c} offene Kommentare",
@@ -223,19 +223,19 @@ def method_checks(survey, tests, open_comments):
                de_en("Vorschau oder Pretest-Link unter „Testen“; Kommentare lesen", "preview or pretest link under "
                      "“Testing”; read the comments") if tests < PRETEST_MIN or open_comments else "", "#testing", None)]
     if rows >= 10:
-        has_check = any(quality.checks_of(i) for b in survey.blocks for i in b.items)
+        has_check = any(quality.checks_of(i) for i in survey.elements())
         checks.append((has_check, de_en("Aufmerksamkeitsprüfung in den Likert-Fragen",
                                         "Attention check in the Likert questions"),
                        de_en("{n} Aussagen; eine Aussage kann eine vorgegebene Antwort verlangen",
                              "{n} statements; a statement can ask for a set answer", n=rows), None, "attention_check"))
     # choice tasks (Conjoint, MaxDiff) with a holdout task that tests the predictions (Orme 2009)
-    for item in (i for b in survey.blocks for i in b.items if hasattr(i.kind, "holdout_count")):
+    for item in (i for i in survey.elements() if hasattr(i.kind, "holdout_count")):
         checks.append((item.kind.holdout_count(item) > 0,
                        de_en("Holdout-Aufgabe in „{code}“", "Holdout task in “{code}”", code=item.code),
                        de_en("eine feste Aufgabe, die nicht in die Schätzung eingeht",
                              "a fixed task that is left out of the estimation"), None, "holdout"))
     # concept "Lernhilfen: Erweiterungen und Verbesserungen", E5: required questions and length, only when they matter
-    asked = [i for b in survey.blocks for i in b.items if i.kind.collects_answer and i.kind.has_answer_mode
+    asked = [i for i in survey.elements() if i.kind.collects_answer and i.kind.has_answer_mode
              and i.type != "consent"]
     required = sum(i.required for i in asked)
     if len(asked) >= 4 and required * 2 > len(asked):
@@ -245,14 +245,14 @@ def method_checks(survey, tests, open_comments):
                              r=required, n=len(asked)), None, "answer_mode"))
     # side-by-side matrices with more than three columns (concept side-by-side, E14): the more questions in one grid,
     # the more is skipped or clicked through
-    for item in (i for b in survey.blocks for i in b.items if i.type == "side_by_side"):
+    for item in survey.elements("side_by_side"):
         n = len(item.kind.columns(item))
         if n > 3:
             checks.append((False, de_en("Höchstens drei Spalten in „{code}“", "At most three columns in “{code}”", code=item.code),
                            de_en("{n} Spalten nebeneinander; eine Bedingung oder eine zweite Matrix halten sie kurz",
                                  "{n} columns side by side; a condition or a second grid keeps it short", n=n), None, "side_by_side"))
     # concept "Lernhilfen: vierte Runde", G6: a required voice message without typing as a way out
-    for item in (i for b in survey.blocks for i in b.items if i.type == "voice"):
+    for item in survey.elements("voice"):
         if item.required and not item.kind.text_fallback(item):
             checks.append((False, de_en("Sprachnachricht „{code}“ nicht als Pflicht", "Voice message “{code}” not required",
                                         code=item.code),

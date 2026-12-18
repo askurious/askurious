@@ -488,7 +488,7 @@ def _leave_survey(entry, user):
     from app import orgs
 
     m.affiliation = m.affiliation or orgs.affiliation_of(user) or ""
-    for item in (i for b in survey.blocks for i in b.items if i.type == "consent"):
+    for item in survey.elements("consent"):
         chosen = (item.config or {}).get("researchers") or []
         if ref and ref in chosen:
             item.config = {**item.config, "researchers": list(dict.fromkeys(f"m{m.id}" if o == ref else o for o in chosen))}

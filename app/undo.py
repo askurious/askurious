@@ -275,7 +275,7 @@ def _elements(survey):
     from app import linked
     from app.models import Construct
 
-    keys = {linked.key_of(i) for b in survey.blocks for i in b.items} - {None}
+    keys = {linked.key_of(i) for i in survey.elements()} - {None}
     if not keys:
         return []
     return list(db.session.scalars(db.select(Construct).filter(Construct.key.in_(keys), Construct.status == linked.STATUS)))
@@ -699,7 +699,7 @@ def _apply(survey, step, undoing):
     fresh = set(step.data.get("fresh", []))
     in_trash = {e.data.get("id"): e for e in survey.trash}
     blocks = {b.id: b for b in survey.blocks}
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     renamed = _free_codes(survey, target)
     gone = _gone_elements(target)
     locked = _answers_refused(survey, step, target, items, undoing) or _retention_refused(survey, step, target, undoing)

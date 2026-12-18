@@ -121,7 +121,7 @@ def long_files(survey, include_incomplete=False, sources=("real",), open_answers
     from app import export_long, vignettes
 
     out = []
-    for item in (i for b in survey.blocks for i in b.items if i.kind.long_export):
+    for item in (i for i in survey.elements() if i.kind.long_export):
         if open_answers or not item.kind.long_private:
             out.append((long_name(item), export_long.long_csv(survey, item, include_incomplete=include_incomplete,
                                                          sources=sources)))

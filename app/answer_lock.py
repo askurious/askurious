@@ -82,7 +82,7 @@ def answered(survey: Any) -> set[Any]:
     then leave the data set, the results and the exports (audit 2026-10-18, FUNC-05). Empty before a reopening."""
     if not survey.is_editable or (survey.qversion or 1) <= 1:
         return set()
-    return {i.id for b in survey.blocks for i in b.items if fixed(survey, i)}
+    return {i.id for i in survey.elements() if fixed(survey, i)}
 
 
 # what deleting a question with real answers costs, for the dialog that asks first and for the refusal without it

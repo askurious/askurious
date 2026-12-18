@@ -94,7 +94,7 @@ def _data_page(survey, erase_found=None, new_webhook=None):
     from app.live.base import is_slide
 
     # a live vote with presentation slides offers them with the presenter's pen notes as PDF (app/live/ink.py)
-    live_slides = survey.live is not None and any(is_slide(i) for b in survey.blocks for i in b.items)
+    live_slides = survey.live is not None and any(is_slide(i) for i in survey.elements())
     from app import data_view
 
     return render_template("surveys/data.html", survey=survey, live_slides=live_slides, data_view=data_view,

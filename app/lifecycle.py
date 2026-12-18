@@ -578,7 +578,7 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
     from app import snapshots
 
     snapshots.listing(survey)  # both bring files from the time of folders by number into the survey's own folders
-    for item in (i for b in survey.blocks for i in b.items if i.kind and i.kind.long_export):
+    for item in (i for i in survey.elements() if i.kind and i.kind.long_export):
         estimate_store.paths(item)
     folders = survey_folders(survey.uid)
     from app import contact

@@ -117,7 +117,7 @@ def _build(board, lang, only=None, until=None):
         # pool that difference was negative (D-4 of the maths audit 2026-10-03)
         excluded = sum(1 for r in table if r.get("qc_marked") == 1)
         table = table.keep(lambda r: r.get("qc_marked") != 1)
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     splits = split_vars(survey, lang) if any(t.get("by") for t in tiles) else {}
     from app import coding
 
@@ -404,7 +404,7 @@ def _frame(board, lang, only):
              "limits": [min_tile_of(board), cell_min_of(board)], "qversion": survey.qversion, "status": survey.status, "pool": pool_of(survey),
              "rules": quality.rules(survey),
              "blocks": [[b.id, b.position, b.titles] for b in survey.blocks],
-             "items": [[i.id, i.position, i.type, i.code, i.answer_mode, i.config, i.texts] for b in survey.blocks for i in b.items],
+             "items": [[i.id, i.position, i.type, i.code, i.answer_mode, i.config, i.texts] for i in survey.elements()],
              "quotas": [[q.id, q.name, [[c.id, c.name, c.target, c.closed] for c in q.cells]] for q in survey.quotas]}
     if survey.codings:  # categorising changes no step: the schemes and the assignments (audit 2026-10-10, B-7)
         coded = db.session.execute(db.select(db.cast(Response.coding, db.Text)).filter(

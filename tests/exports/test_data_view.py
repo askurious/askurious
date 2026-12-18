@@ -6,7 +6,7 @@ from app import data_view
 
 def _survey(*types):
     items = [NS(type=t, kind=NS(long_export=t in ("conjoint", "maxdiff"))) for t in types]
-    return NS(blocks=[NS(items=items[:1]), NS(items=items[1:])])
+    return NS(blocks=[NS(items=items[:1]), NS(items=items[1:])], elements=lambda: items)
 
 
 def test_elements_with_files_of_their_own():

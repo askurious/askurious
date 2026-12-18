@@ -166,7 +166,7 @@ def same_page(survey: Any, item: Any) -> list[str]:
 def names(survey: Any) -> set[str]:
     """Every name a text may use for an answer: the codes of all questions (the pre-launch check says which of
     them cannot go into a text) and the names of single values."""
-    return {i.code for b in survey.blocks for i in b.items} | set(sources(survey))
+    return {i.code for i in survey.elements()} | set(sources(survey))
 
 
 def _positions(survey: Any) -> dict[Any, tuple[int, int]]:
@@ -197,7 +197,7 @@ def earlier(survey: Any, item: Any) -> list[str]:
     if here is None:
         return []
     loop = _loop_id(survey, item.block)
-    order = {i.id: n for n, i in enumerate(i for b in survey.blocks for i in b.items)}
+    order = {i.id: n for n, i in enumerate(survey.elements())}
     found = [(pos[s.id], n, code) for n, (code, s) in enumerate(sources(survey).items())
              if s.id in pos and _loop_id(survey, s.block) in (None, loop)
              and (pos[s.id] < here or (s.kind.computed and s.id != item.id and (pos[s.id], order[s.id]) < (here, order[item.id])))]
@@ -269,7 +269,7 @@ def check(survey: Any) -> list[Problem]:
     from app.panel import entry as panel
 
     pipeable = sources(survey)
-    by_code = {**{i.code: i for b in survey.blocks for i in b.items}, **pipeable}
+    by_code = {**{i.code: i for i in survey.elements()}, **pipeable}
     params = BUILTIN_VARIABLES | {p["name"] for p in panel.config(survey)["params"]}
     pos = _positions(survey)
     problems: list[Problem] = []
@@ -284,7 +284,7 @@ def check(survey: Any) -> list[Problem]:
                                      "bitte eins von beiden umbenennen.", item.id, block.id))
                 elif source.kind.computed:
                     # a Rechenwert has no page of its own: it only has to stand before the text that shows it
-                    order = {i.id: n for n, i in enumerate(i for b in survey.blocks for i in b.items)}
+                    order = {i.id: n for n, i in enumerate(survey.elements())}
                     if source.id == item.id or (pos.get(source.id, (0, 0)), order[source.id]) > (pos.get(item.id, (0, 0)), order[item.id]):
                         problems.append(("error", f"{item.code}: {ref} ist ein Rechenwert, der erst danach steht; er muss "
                                          "vor dem Text stehen, der ihn zeigt.", item.id, block.id))

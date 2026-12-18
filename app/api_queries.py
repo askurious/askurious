@@ -648,7 +648,7 @@ def _hb_entry(item, lang):
 
 def _hb_models(survey):
     lang = survey.default_language
-    return [_hb_entry(item, lang) for block in survey.blocks for item in block.items
+    return [_hb_entry(item, lang) for item in survey.elements()
             if export.hb_module(item) is not None and estimate_store.load(item) is not None]
 
 
@@ -779,7 +779,7 @@ def questionnaire(survey, for_ai=False, with_files=True):
     if not for_ai:
         return transfer.dumps(survey, with_files=with_files)
     dumped = transfer.dump(survey, with_files=False, public=True)
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     blocks = [{"block_id": b["id"], "titles": b["titles"], "show_title": b["show_title"],
                "randomize_items": b["randomize_items"], "part": (b.get("settings") or {}).get("part"),
                "items": [item_for_ai(survey, items[row["id"]]) for row in b["items"] if row["id"] in items]}

@@ -142,7 +142,7 @@ def questionnaire(survey):
     participation itself (quality.memo_key)."""
     from app.simulator import without_sim  # saved scenarios of the market simulator are no change of the survey
 
-    items = [i for b in survey.blocks for i in b.items]
+    items = survey.elements()
     return {
         "survey": [survey.id, survey.uid, survey.qversion, survey.default_language, survey.languages, survey.flow,
                    survey.paradata, survey.page_timing, survey.focus_paste, getattr(survey, "focus_inputs", False), getattr(survey, "ai_bait", False), survey.tempo_hint, survey.tempo_dose, survey.tempo_options, survey.panel, survey.codings],
@@ -282,7 +282,7 @@ def load(survey, key, pool=None, name="results"):
     signature, body = raw[:32], raw[32:]
     if len(signature) != 32 or not hmac.compare_digest(signature, _signature(body)):
         return None  # not written by this application: never unpickled
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     try:
         kept = _Unpickler(io.BytesIO(body), items).load()
     except Exception:  # written by another version of the program, or a question is gone

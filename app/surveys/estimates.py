@@ -293,7 +293,7 @@ def _omega_part(survey, key, kept, run, f):
         waiting.status_code = 202 if marker.get("state") == "running" else 500
         waiting.headers["Cache-Control"] = "no-store"
         return waiting
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     slots, note = [], False
     for ref, one in found.items():
         item_id, _, name = ref.partition(":")

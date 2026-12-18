@@ -152,7 +152,7 @@ def closed(survey_uid, size=0):
 
 
 def used(survey):
-    return any(i.type == "file_upload" for b in survey.blocks for i in b.items)
+    return survey.has_element("file_upload")
 
 
 def records(survey):
@@ -179,7 +179,7 @@ def export_name(item, pid, number, entry):
 def zip_file(survey, responses):
     """The files of these participations as a ZIP, named as in <code>_dateien; JPEG, PNG and PDF are compressed
     already: stored, not deflated again. In a temporary file that goes to the disk past 16 MB."""
-    items = [i for b in survey.blocks for i in b.items if i.type == "file_upload"]
+    items = survey.elements("file_upload")
     buf = tempfile.SpooledTemporaryFile(max_size=16 * 1024 * 1024)  # noqa: SIM115 (handed to send_file, which closes it)
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
         for r in responses:
@@ -200,7 +200,7 @@ def find(survey, pid, name):
     if not PID_RE.match(str(pid or "")) or not FILE_RE.match(str(name or "")):
         return None
     response = db.session.scalar(db.select(Response).filter_by(survey_id=survey.id, pid=pid))
-    for item in (i for b in survey.blocks for i in b.items if i.type == "file_upload") if response else ():
+    for item in survey.elements("file_upload") if response else ():
         for number, entry in enumerate(files_of((response.answers or {}).get(str(item.id))), start=1):
             if entry["file"] == name:
                 return item, pid, number, entry
@@ -210,7 +210,7 @@ def find(survey, pid, name):
 def listing(survey, responses):
     """[(response, [(item, number, entry, name in the ZIP)])] of the participations that sent files, for the page
     "Dateien der Teilnehmenden"; only files that are there."""
-    items = [i for b in survey.blocks for i in b.items if i.type == "file_upload"]
+    items = survey.elements("file_upload")
     out = []
     for r in responses:
         found = [(item, number, entry, export_name(item, r.pid, number, entry)) for item in items

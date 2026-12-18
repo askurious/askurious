@@ -693,7 +693,7 @@ def _like(source, head, text, lang):
 
 def _has_media(survey):
     """True if the survey shows a video or audio stimulus (items/stimulus.py): its playback is logged."""
-    return any(i.type == "media" for b in survey.blocks for i in b.items)
+    return survey.has_element("media")
 
 
 def _compact(part, lang):
@@ -709,6 +709,7 @@ def _compact(part, lang):
 @register
 class Consent(ItemType):
     key = "consent"
+    frame = True
     import_rules = {"duration": r_int(0, 10000, none=True), "min_age": r_int(0, 150, none=True), "open_data": r_flag,
                     "ethics": r_flag, "repository": r_text(200), "ethics_ref": r_text(200), "license": r_text(100), "special_categories": r_flag,
                     "researchers": r_list(50, r_text(40)), "contact_email": r_text(200), "funding": r_text(200),
@@ -1909,7 +1910,7 @@ class Consent(ItemType):
 
 
 def _has_ai_chat(survey):
-    return any(i.type == "ai_chat" for b in survey.blocks for i in b.items)
+    return survey.has_element("ai_chat")
 
 
 def _ai_chat_fact(survey):
@@ -2065,7 +2066,7 @@ def ensure_consent_block(survey, researcher=None):
     """
     from app.models import Block, Item
 
-    if any(i.type == "consent" for b in survey.blocks for i in b.items) or not survey.is_editable:
+    if survey.has_element("consent") or not survey.is_editable:
         return False
     from app import item_texts
 
@@ -2093,7 +2094,7 @@ def _has_linked(survey):
     those of other surveys, which the consent says."""
     from app import constructs
 
-    return any(constructs.is_linked_key(((i.config or {}).get("construct") or {}).get("key")) for b in survey.blocks for i in b.items)
+    return any(constructs.is_linked_key(((i.config or {}).get("construct") or {}).get("key")) for i in survey.elements())
 
 
 def _pooled(survey):
@@ -2108,7 +2109,7 @@ def _pooled(survey):
     from app.models import Construct
 
     # linked elements are not pooled, nor the RatSWD standard questions (constructs.pooled)
-    keys = tuple(k for b in survey.blocks for i in b.items if (k := constructs.toolbox_key(i)) and constructs.pooled(k))
+    keys = tuple(k for i in survey.elements() if (k := constructs.toolbox_key(i)) and constructs.pooled(k))
     if not keys:
         return []
     memo = g.setdefault("_pooled_constructs", {}) if has_request_context() else {}

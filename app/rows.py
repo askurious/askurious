@@ -225,7 +225,7 @@ def check(survey: Any) -> list[tuple[str, str, int, int]]:
     from app.conditions import number_problems
 
     out: list[tuple[str, str, int, int]] = []
-    items = {i.id: i for b in survey.blocks for i in b.items}
+    items = survey.elements_by_id()
     for block in survey.blocks:
         for item in block.items:
             found = rows_of(item)

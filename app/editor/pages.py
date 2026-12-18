@@ -94,7 +94,7 @@ def index(survey_id):
         take_over=diary.take_over_sources(survey, current_user) if diary.is_diary(survey) and survey.is_editable else [],
         comment_items=comment_items, comment_blocks=comment_blocks, team_notes=team_notes,
         # questions with "Nur zeigen, wenn …" (app/item_condition.py): {item id: the condition in words}
-        cond_items={i.id: item_condition.text(i, survey.default_language, shown=True) for b in survey.blocks for i in b.items
+        cond_items={i.id: item_condition.text(i, survey.default_language, shown=True) for i in survey.elements()
                     if item_condition.of(i)},
         # jumps of filter questions (app/item_jump.py): what they can leave out, and the filter questions themselves
         jump_labels=item_jump.labels(survey, survey.default_language),
@@ -121,7 +121,7 @@ def index(survey_id):
         blockload_info=__import__("app.blockload", fromlist=["check"]).check(survey) if getattr(survey, "block_load", False) else None,
         loop_info={b.id: loops.config(b) for b in survey.blocks if loops.node_of(b)},
         flow_ops=flow.OPS,
-        answer_items=[i for b in survey.blocks for i in b.items if i.kind.collects_answer],
+        answer_items=[i for i in survey.elements() if i.kind.collects_answer],
         # questions with real answers in a survey opened for editing: deleting them asks first (FUNC-05)
         answered=answer_lock.answered(survey), answer_lock=answer_lock,
         url_params=[p["name"] for p in __import__("app.panel.entry", fromlist=["config"]).config(survey)["params"]],

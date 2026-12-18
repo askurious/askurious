@@ -1488,7 +1488,7 @@ def omega_inputs(survey, f, item_ids):
 
 def scale_items(survey):
     """Ids of the questions that can have a scale (app/scales.py), for drawing without kept results."""
-    return {i.id for b in survey.blocks for i in b.items if i.kind.result_kind and scales.groups(i)}
+    return {i.id for i in survey.elements() if i.kind.result_kind and scales.groups(i)}
 
 
 def omega_intervals(survey, f, key, wanted=None):

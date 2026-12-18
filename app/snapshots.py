@@ -85,7 +85,7 @@ def save(survey):
     except transfer.ExportTooLarge:  # too large with them: the questionnaire without (the images stay with the survey)
         contents[packages.SURVEY] = transfer.dumps(survey, with_files=False)
     contents.update(packages.long_files(survey, include_incomplete=True, sources=export.SOURCES))
-    for item in (i for b in survey.blocks for i in b.items if i.kind.long_export):
+    for item in (i for i in survey.elements() if i.kind.long_export):
         contents[f"design_{item.code}.json"] = json.dumps(
             {"type": item.type, "code": item.code, "config": item.config,
              # as shown in each language, with the standard wordings (not stored, app/item_texts.py)

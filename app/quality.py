@@ -657,7 +657,7 @@ def attention_options():
 
 def survey_checks(survey):
     """{item id: {row id: scale point to choose}} of the attention checks of a questionnaire."""
-    return {i.id: checks_of(i) for b in survey.blocks for i in b.items if checks_of(i)}
+    return {i.id: checks_of(i) for i in survey.elements() if checks_of(i)}
 
 
 ATTENTION_KEY = "att@"  # in the view the conditions are tested with: [page index, rows, failed] per check (at())

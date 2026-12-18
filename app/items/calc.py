@@ -59,7 +59,7 @@ def number_sources(item: Any, lang: str | None = None) -> list[tuple[str, str]]:
     pos = piping._positions(survey)
     here = pos.get(item.id)
     in_loop = flow.loop_blocks(survey)
-    order = {i.id: n for n, i in enumerate(i for b in survey.blocks for i in b.items)}
+    order = {i.id: n for n, i in enumerate(survey.elements())}
     found: list[tuple[int, str, str]] = []  # (place in the questionnaire, ref, label)
     for block in survey.blocks:
         if block.id in in_loop:

@@ -7,7 +7,7 @@ MODEL_TYPES = ("conjoint", "acbc", "maxdiff", "paired", "cva")
 
 
 def _items(survey):
-    return [item for block in survey.blocks for item in block.items]
+    return survey.elements()
 
 
 def model_items(survey):

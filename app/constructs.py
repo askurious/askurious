@@ -166,7 +166,7 @@ def require_permission(key, survey=None, user=None, languages=None):
 
 
 def restricted_keys(survey):
-    return {toolbox_key(i) for b in survey.blocks for i in b.items if wording_withheld(i)}
+    return {toolbox_key(i) for i in survey.elements() if wording_withheld(i)}
 
 
 def require_public_material(survey):
@@ -913,7 +913,7 @@ def prefetch(survey):
 
     if not has_request_context():
         return
-    keys = {k for b in survey.blocks for i in b.items
+    keys = {k for i in survey.elements()
             if isinstance(k := ((i.config or {}).get("construct") or {}).get("key"), str)}
     kept = g.setdefault("_constructs_by_key", {})
     keys -= kept.keys()
@@ -1227,7 +1227,7 @@ def pool(key):
                 Response.status == Response.COMPLETED).order_by(Response.id)).all()
         meta = item.config["construct"]
         mods = modifications(item, c)
-        demo_items = {d.key: [i for b in survey.blocks for i in b.items
+        demo_items = {d.key: [i for i in survey.elements()
                               if ((i.config or {}).get("construct") or {}).get("key") == d.key] for d in demo}
         for r in fetched[survey.id]:
             if r.id in left_out[survey.id]:

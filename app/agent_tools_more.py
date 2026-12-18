@@ -551,7 +551,7 @@ def _label(agent, survey, row):
     key = row["key"]
     if agent.door == "mcp" and key.startswith("item:"):
         item_id = key[5:].split("@", 1)[0]
-        item = next((i for b in survey.blocks for i in b.items if str(i.id) == item_id), None)
+        item = next((i for i in survey.elements() if str(i.id) == item_id), None)
         if item is not None and api_queries.withheld_key(item):
             return item.code
     return row["label"]
