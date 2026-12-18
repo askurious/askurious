@@ -161,7 +161,7 @@ def test_scripts_get_their_texts_only_for_other_languages(app):
 
 def test_messages_of_elements_in_every_language():
     """Messages that were German or English only (2026-10-06): Spanish gets Spanish, du gets du, not German."""
-    from app.items.consent import pool_text
+    from app.consent_text import pool_text
     from app.participate import end_text
 
     assert pool_text("es", ["ATI"]).startswith("**Cuestionarios estandarizados**") and "(ATI)" in pool_text("es", ["ATI"])

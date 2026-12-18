@@ -137,7 +137,7 @@ def _save_facts(client):
 
 def _with_removed(item, body):
     """`body` naming the removed person first, as the text did while she was still ticked."""
-    from app.items.consent import run_by_sentence
+    from app.consent_text import run_by_sentence
 
     current = item.kind._people(item)
     return body.replace(run_by_sentence("de", current), run_by_sentence("de", f"{REMOVED}, {current}"))
@@ -182,7 +182,7 @@ def test_two_contact_paragraphs_get_responsible(app, client, survey):
 
 
 def test_own_text_with_the_standard_sentence_gets_the_new_names(app, client, survey):
-    from app.items.consent import run_by_sentence
+    from app.consent_text import run_by_sentence
 
     fill_consent(client)
     with app.app_context():
@@ -211,7 +211,7 @@ def test_own_text_without_the_sentence_stays(app, client, survey):
 def test_own_text_with_people_alone_under_contact(app, client, survey):
     """The text of the report (Ralf 2026-12-11): an introduction of its own, the people alone in a paragraph "Kontakt"
     at the end, the address added when shown. After saving: "Verantwortlich" with the ticked people, then "Kontakt"."""
-    from app.items.consent import run_by_sentence
+    from app.consent_text import run_by_sentence
 
     fill_consent(client)
     with app.app_context():
@@ -308,7 +308,7 @@ def test_institution_with_comma_and_full_stop(app, client, survey):
 
 
 def test_every_catalog_language_follows_the_ticks_once(app, client, survey):
-    from app.items.consent import run_by_sentence
+    from app.consent_text import run_by_sentence
 
     fill_consent(client)
     _name_me(app, "Dr. Anna Beispiel", "RWTH (HCIC)")
@@ -324,7 +324,7 @@ def test_every_catalog_language_follows_the_ticks_once(app, client, survey):
 def test_unknown_name_with_full_stop_stays_and_is_named(app, client, survey):
     """A removed person "Dr. …" without institution: where the sentence ends is not certain, so nothing is exchanged
     and the pre-launch check names it."""
-    from app.items.consent import run_by_sentence
+    from app.consent_text import run_by_sentence
 
     fill_consent(client)
     with app.app_context():
@@ -341,7 +341,7 @@ def test_unknown_name_with_full_stop_stays_and_is_named(app, client, survey):
 
 def test_own_words_after_a_plain_name_stay(app, client, survey):
     """"… verantwortet Anna Beispiel. Mehr dazu (siehe unten)." must not swallow the next sentence."""
-    from app.items.consent import run_by_sentence
+    from app.consent_text import run_by_sentence
 
     fill_consent(client)
     with app.app_context():
@@ -355,7 +355,7 @@ def test_own_words_after_a_plain_name_stay(app, client, survey):
 
 
 def test_sentence_before_the_contact_sentence_is_exchanged(app, client, survey):
-    from app.items.consent import run_by_sentence
+    from app.consent_text import run_by_sentence
 
     fill_consent(client)
     with app.app_context():

@@ -51,7 +51,7 @@ def consent_labels():
 
 
 def consent_default(key, lang, config):
-    from app.items.consent import default_confirmation
+    from app.consent_text import default_confirmation
 
     return default_confirmation(key, lang, config)
 

@@ -134,7 +134,7 @@ def test_many_points_and_preview_bar_on_phones():
 
 def test_consent_and_pages_name_the_step_the_same(app, client, survey):
     """W53: the standard button of the consent is "Weiter", as on every other page."""
-    from app.items.consent import DEFAULT_TEXTS
+    from app.consent_text import DEFAULT_TEXTS
 
     assert DEFAULT_TEXTS["de"]["agree"] == "Weiter" and DEFAULT_TEXTS["en"]["agree"] == "Next"
     assert "„Weiter“" in DEFAULT_TEXTS["de"]["agree_note"]

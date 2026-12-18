@@ -5,7 +5,7 @@ M5 extends this with the randomization planner (asset space, coverage per row).
 import re
 from dataclasses import dataclass
 
-from app import item_condition, item_jump, item_source, scale_default, text_tools
+from app import consent_text, item_condition, item_jump, item_source, scale_default, text_tools
 from app.digits import is_whole
 from app.lang import de_en
 from app.units import fixed
@@ -841,7 +841,7 @@ def _check_consent_records(c):
             # the deletion code is a promise, not something recorded: an own text should make it, and must not
             # still say that answers cannot be deleted
             if getattr(survey, "erase_code", False) and lang in ("de", "de-du", "en") and body and not any(
-                    w in body for w in __import__("app.items.consent", fromlist=["ERASE_WORDS"]).ERASE_WORDS):
+                    w in body for w in consent_text.ERASE_WORDS):
                 findings.append(Finding(
                     WARNING, de_en("Einwilligung in {lang}: Teilnehmende erhalten am Ende einen Löschcode für ihre "
                                    "Antworten, der Text nennt ihn nicht. Bitte im Einwilligungstext ergänzen oder die Einstellung "
