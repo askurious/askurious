@@ -8,11 +8,11 @@ from collections.abc import Collection, Iterable
 from app.lang import de_en
 
 ALIASES = {"de-informal": "de-du", "de-du": "de-du", "deu": "de", "ger": "de", "eng": "en", "spa": "es", "fre": "fr",
-           "fra": "fr", "ita": "it", "dut": "nl", "nld": "nl", "por": "pt", "pol": "pl", "tur": "tr", "rus": "ru",
+           "fra": "fr", "ita": "it", "dut": "nl", "nld": "nl", "por": "pt", "pol": "pl", "tur": "tr", "rus": "ru", "ukr": "uk",
            "chi": "zh-Hans", "zho": "zh-Hans", "zh-s": "zh-Hans", "zh-hans": "zh-Hans", "zh-cn": "zh-Hans", "zh": "zh-Hans",
            "ara": "ar", "es-es": "es", "pt-br": "pt", "en-gb": "en", "en-us": "en"}
 # the survey languages of Askurious (the keys of LANGUAGE_NAMES; tests/exports/test_survey_import.py keeps them equal)
-KNOWN = ("de", "de-du", "en", "es", "fr", "it", "nl", "pt", "pl", "tr", "ru", "zh-Hans", "ar")
+KNOWN = ("de", "de-du", "en", "es", "fr", "it", "nl", "pt", "pl", "tr", "ru", "uk", "zh-Hans", "ar")
 
 
 def one(code: str, known: Collection[str]) -> str | None:

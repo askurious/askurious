@@ -36,7 +36,7 @@ Do not name published scales, authors or references, and do not reuse wording of
 
 LANGUAGE = {"de": "German (formal address: Sie, Ihr, Ihnen)", "de-du": "German (informal address: du, dich, dein, in lower case)",
             "en": "English", "es": "Spanish", "fr": "French", "it": "Italian", "pl": "Polish",
-            "tr": "Turkish", "ru": "Russian", "zh-Hans": "Simplified Chinese", "nl": "Dutch",
+            "tr": "Turkish", "ru": "Russian", "uk": "Ukrainian", "zh-Hans": "Simplified Chinese", "nl": "Dutch",
             "pt": "European Portuguese", "ar": "Modern Standard Arabic (Western digits)"}
 
 
