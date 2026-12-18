@@ -72,7 +72,7 @@ def test_preview_bar_shows_one_side(client, survey):
     again = client.get("/surveys/1/editor/preview").data.decode()                # remembered
     assert "--bg: #141517" in again and "@media" not in again
     light = client.get("/surveys/1/editor/preview?lang=de&scheme=light", follow_redirects=True).data.decode()
-    assert "<style>body.participant" not in light and "@media" not in light
+    assert "\">body.participant" not in light and "@media" not in light
     back = client.get("/surveys/1/editor/preview?lang=de&scheme=auto", follow_redirects=True).data.decode()
     assert "@media (prefers-color-scheme: dark)" in back
     # participants are never affected by what a researcher chose in the preview

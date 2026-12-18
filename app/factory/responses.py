@@ -2,6 +2,8 @@
 security policy and the other headers, the session cookie, the feedback dialog.
 
 One step of create_app (app/__init__.py), which calls the steps in their order."""
+import secrets
+
 from flask import g, request
 
 from app.factory.routing import PARTICIPANT_BLUEPRINTS
@@ -31,6 +33,10 @@ def _tile_source(url):
         return ""
     host = ".".join("*" if "{" in label else label for label in parts.netloc.split("."))
     return f"{parts.scheme}://{host}"
+
+
+# stands in the policies for the nonce of each response (page_helpers.csp_nonce, which templates put on <style>)
+NONCE = "__CSP_NONCE__"
 
 
 def install(app):
@@ -77,11 +83,17 @@ def install(app):
     # address: tile URLs carry sub-domains), requests from scripts also to the place search. No plugins, no <base>
     # to another site, no framing by others. Scripts only as files from this site: no inline script and no
     # inline handler (onclick=...) in any template (tests/audits/test_review2_reste.py), so a script that got into a
-    # page does not run. Inline styles stay allowed (style="..." on many elements, the survey's theme).
+    # page does not run. Style attributes stay allowed, style elements only with the nonce of the response.
     content_policy = "; ".join([
         "default-src 'self'",
         "script-src 'self'",
+        # style attributes stay allowed (style="..." on many elements, positions and colours of the page); a style
+        # element only from this site or with the response's nonce (page_helpers.csp_nonce), so a <style> block
+        # that got into a page through text does not apply. "style-src" with 'unsafe-inline' is only what a browser
+        # without the two newer directives uses.
         "style-src 'self' 'unsafe-inline'",
+        "style-src-elem 'self' 'nonce-" + NONCE + "'",
+        "style-src-attr 'unsafe-inline'",
         "img-src 'self' data: blob: https:",
         "font-src 'self' data:",
         "media-src 'self' blob:",  # a voice message plays back in the browser before it is sent (items/voice.py)
@@ -105,8 +117,6 @@ def install(app):
     # status page of the brand (the dot in the footer); forms only to this site and where a sent form of theirs goes
     # on to: ORCID (sign-in, connecting an account), Zenodo (connecting an account) and the participants' address of the brand (a test run). Both
     # depend on the brand of the request (app/brand.py), so they are filled in per request (_researcher_policy).
-    # style-src keeps 'unsafe-inline': several hundred style="" attributes in the templates and the survey's theme
-    # set as inline styles; a nonce does not cover attributes, so this needs a rebuild of the templates first.
     researcher_policy = participant_policy.replace("form-action 'self' https:", "form-action 'self'{forms}").replace(
         "img-src 'self' data: blob:", "img-src 'self' data: blob:{images}", 1)
 
@@ -141,6 +151,8 @@ def install(app):
         # participants' pages (and the shared static files) keep "form-action 'self' https:": completion links of
         # panels and external sections send a participant on to any https address
         policy = participant_policy if side in (hosts.PARTICIPANT, hosts.SHARED) else _researcher_policy()
+        # the nonce the page's <style> elements carry (page_helpers.csp_nonce); a fresh one when the page used none
+        policy = policy.replace(NONCE, g.setdefault("csp_nonce", secrets.token_urlsafe(18)))
         if g.get("embeddable"):
             # a dashboard at its address for frames (boards.show_embedded): any site may frame this one page
             response.headers["Content-Security-Policy"] = policy.replace("frame-ancestors 'self'", "frame-ancestors *")

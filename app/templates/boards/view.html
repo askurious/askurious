@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='board.css') }}">
   {% set tab_icon = theme_icon(survey) %}
   {% if tab_icon %}<link rel="icon" type="{{ tab_icon.type }}" href="{{ url_for('media.serve', survey_uid=survey.uid, filename=tab_icon.file) }}">{% endif %}
-  {% set theme_style = theme_css(survey) %}{% if theme_style %}<style>{{ theme_style|safe }}</style>{% endif %}
+  {% set theme_style = theme_css(survey) %}{% if theme_style %}<style nonce="{{ csp_nonce() }}">{{ theme_style|safe }}</style>{% endif %}
 </head>
 <body class="participant board{% if hall %} board-hall{% endif %}">
   {% if state.mixed %}<p class="b-band">{{ ui("Dieses Dashboard enthält auch Test- oder Beispieldaten oder abgebrochene Teilnahmen.", "This dashboard also holds test or example data, or broken-off participations.") }}</p>{% endif %}

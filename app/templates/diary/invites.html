@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <title>{{ survey.title }} · {{ de_en("Einladungscodes", "Invitation codes") }}</title>
-<style>
+<style nonce="{{ csp_nonce() }}">
   body { font: 14px/1.4 system-ui, sans-serif; margin: 12mm; color: #000; background: #fff; }
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
   .card { border: 1px dashed #888; padding: 5mm; break-inside: avoid; text-align: center; }

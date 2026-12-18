@@ -66,7 +66,7 @@ def test_raster_logo_is_stored_small_and_shown_on_the_pages(client, survey):
     assert '<div class="p-logo p-logo-right"><img src="/media/' in page and logo["file"] in page
     assert 'alt="Institut für Beispiele" width="288" height="72"' in page     # 72 px high, proportions kept
     assert 'alt="Institute of Examples"' in client.get("/surveys/1/editor/preview?lang=en").data.decode()
-    assert "<style>body.participant" not in page                              # still the standard colours
+    assert "\">body.participant" not in page                              # still the standard colours
     assert "p-logo" not in client.get("/surveys/1/editor/items/2/frame?lang=de").data.decode()  # not in the element preview
     # the live preview takes position and size from the query
     sample = client.get("/surveys/1/design/sample?accent=%232a5db0&background=%23ffffff&text=%231d1d1b&surface=%23ffffff"

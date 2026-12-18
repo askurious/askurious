@@ -1847,7 +1847,12 @@ document.querySelectorAll("[data-person-add-panel]").forEach(function (panel) {
     var mine = ++seq;
     fetch(frame.dataset.liveUrl, { method: "POST", body: new FormData(form), headers: { "X-Requested-With": "fetch" } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then(function (html) { if (mine !== seq) return; stale(frame); if (html) frame.srcdoc = html; })
+      .then(function (html) {
+        if (mine !== seq) return;
+        stale(frame);
+        // a srcdoc page lives under this page's content policy: its <style> elements need this page's nonce
+        if (html) frame.srcdoc = html.replace(/<style nonce="[^"]*"/g, '<style nonce="' + (frame.dataset.styleNonce || "") + '"');
+      })
       .catch(function () {  // keep the last preview, but say it is not the current state of the form
         if (mine === seq) stale(frame, de_en("Die Vorschau ist nicht aktuell: Der Server hat nicht geantwortet.", "The preview is not current: the server did not answer."), refresh);
       });

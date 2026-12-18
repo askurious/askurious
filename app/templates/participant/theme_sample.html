@@ -3,7 +3,7 @@
 {% extends "participant/base.html" %}
 {% set de = lang in ("de", "de-du") %}
 {% block title %}{{ ui("Beispielseite", "Sample page") }}{% endblock %}
-{% block theme %}{% if sample_css %}<style>{{ sample_css|safe }}</style>{% endif %}{% endblock %}
+{% block theme %}{% if sample_css %}<style nonce="{{ csp_nonce() }}">{{ sample_css|safe }}</style>{% endif %}{% endblock %}
 {% block logo %}{% set logo = sample_logo %}{% include "participant/_logo.html" %}{% endblock %}
 {% block partners %}{% set partner_logos = theme_partners(survey) %}{% include "participant/_partners.html" %}{% endblock %}
 {% block content %}
