@@ -44,6 +44,7 @@
   "app.export_spss",
   "app.feature_list",
   "app.feedback_lock",
+  "app.flow_figure",
   "app.gabor_granger_analysis",
   "app.group_tests",
   "app.hb",
