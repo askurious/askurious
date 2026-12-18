@@ -41,7 +41,8 @@ def type_keys():
             for node in cls.body:
                 if (isinstance(node, ast.Assign) and len(node.targets) == 1
                         and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "key"
-                        and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)):
+                        and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
+                        and node.value.value):  # the base class: key = ""
                     keys.add(node.value.value)
     return keys
 
