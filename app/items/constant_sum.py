@@ -73,6 +73,7 @@ def even_split(total: int, n: int) -> list[int]:
 @register
 class ConstantSum(_Choice):
     key = "constant_sum"
+    paper = "answer"
     # the total and the unit the stored amounts are read in (audit 2026-10-12, N-6)
     read_keys = ("total", "total_from", "format", "currency")
     code_answer = False  # not a code to compare with: a condition only asks "answered or not" (X17)

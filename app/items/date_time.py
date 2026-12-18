@@ -228,6 +228,7 @@ def _periods(first: str, last: str, name: str) -> list[str] | list[None] | None:
 @register
 class DateTime(ItemType):
     key = "date_time"
+    paper = "answer"
     # fixed once real answers exist (audit 2026-10-10, N-3); "parts": a date would be read as a time (2026-10-12, N-7)
     read_keys = ("dont_know", "parts")
     import_rules = {"parts": r_one(*PARTS), "span": r_one(*SPANS), "year_min": r_int(MIN_YEAR, MAX_YEAR, none=True),

@@ -47,15 +47,6 @@ SIZE = 10.0
 # (languages()); Arabic not (see above)
 LANGUAGES = ("de", "de-du", "en", "es", "fr", "it", "nl", "pt", "pl", "tr", "ru", "uk")
 CJK_LANGUAGES = ("zh-Hans",)
-# answered on paper: boxes, writing fields or both; every other type is left out of the paper version
-ON_PAPER = ("single_choice", "multiple_choice", "federal_state", "likert", "semantic", "rating", "consent",
-            "text_input", "slider", "date_time", "postal_code", "ranking", "constant_sum", "psm", "cloze",
-            "conjoint", "maxdiff", "cva", "crosswise")
-# choice experiments go on paper with the design version each sheet drew (one page per task, as online); their
-# explanation page as text; the anchoring question of a MaxDiff stays online only. The ratings-based conjoint (CVA)
-# likewise, its scale as boxes (the slider 0 to 100 as a field to write the number in)
-TASKS = ("conjoint", "maxdiff", "cva")
-SHOWN = ("info", "image", "page_break", "calc")  # printed (texts, images) or nothing to print, nothing to answer
 B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 # type size on the sheet: "large" (the default, 12 instead of 10 pt) for readers of every age (tester, Ralf
 # 2026-10-11: "nicht so age-inclusive"); every size in this module is the normal one and is scaled where text is
@@ -1099,6 +1090,16 @@ RENDER = {"single_choice": _choice, "multiple_choice": _choice, "federal_state":
           "psm": _psm, "cloze": _cloze, "crosswise": _crosswise, "info": _info, "image": _image, "image_mark": _hotspot}
 
 
+def _cva_page(ctx, item, pos, row, spec):
+    """A page of the ratings-based conjoint: the offers to put in order, or one offer (or pair) to rate."""
+    return (_cva_ranking if spec.get("rank") else _cva_task)(ctx, item, pos, row, spec)
+
+
+# the pages of a choice task (ItemType.paper "task"), one per task of the sheet's design version; the anchoring
+# question of a MaxDiff stays online only
+TASK_PAGES = {"conjoint": _conjoint_task, "cva": _cva_page, "maxdiff": _maxdiff_task}
+
+
 def left_out(survey):
     """The questions of the survey that are not on paper: [(item, type label)]."""
     from app.lang import de_en
@@ -1106,11 +1107,8 @@ def left_out(survey):
     out = []
     for block in survey.blocks:
         for item in block.items:
-            if item.type in ON_PAPER or item.type in SHOWN or (item.type == "image_mark" and item.kind.on_areas(item)):
-                continue
-            if not item.kind.collects_answer and item.type not in ("sample_compare", "sample_map", "sample_crowd",
-                                                                    "score_band", "scale_profile", "topic_map",
-                                                                    "topic_profile", "iat_feedback"):
+            form = item.kind.on_paper(item)  # what goes on paper, the type says (ItemType.paper)
+            if form in ("answer", "task", "shown") or (form != "live" and not item.kind.collects_answer):
                 continue
             out.append((item, item.kind.label if isinstance(item.kind.label, str) else str(item.kind.label)))
     import random
@@ -1295,19 +1293,13 @@ def _build_sheet(survey, lang, layout, printed=None, before=()):
         if spec.get("task") is not None or spec.get("holdout") is not None or spec.get("warmup") is not None or spec.get("explain") or spec.get("anchor")                 or spec.get("rank"):
             # a page of a choice experiment (one task, its explanation, the anchoring question)
             item = items.get((spec.get("items") or [None])[0]) or db.session.get(Item, (spec.get("items") or [0])[0])
-            if item is None or item.type not in TASKS or spec.get("anchor"):
+            if item is None or item.kind.on_paper(item) != "task" or spec.get("anchor"):
                 continue
             number = ctx.number
             if spec.get("explain"):
                 units = _task_explain(ctx, item)
-            elif item.type == "conjoint":
-                units = _conjoint_task(ctx, item, pos, spec.get("row"), spec)
-            elif item.type == "cva" and spec.get("rank"):
-                units = _cva_ranking(ctx, item, pos, spec.get("row"), spec)
-            elif item.type == "cva":
-                units = _cva_task(ctx, item, pos, spec.get("row"), spec)
             else:
-                units = _maxdiff_task(ctx, item, pos, spec.get("row"), spec)
+                units = TASK_PAGES[item.type](ctx, item, pos, spec.get("row"), spec)
             if ctx.number > number:
                 ctx.printed.append((pos, spec.get("row"), item.id, number + 1))
             for unit in units:

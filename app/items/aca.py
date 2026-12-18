@@ -66,6 +66,7 @@ DUMMY_NOISE = 0.5
 @register
 class Aca(AttributeLevels, ItemType):
     key = "aca"
+    paper = "online"
     experimental = "aca"
     label = Both("Adaptive Conjoint (ACA)", "Adaptive conjoint (ACA)")
     short = Both("Stufen bewerten, dann Paare abwägen", "Rate levels, then weigh pairs")

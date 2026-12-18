@@ -230,6 +230,7 @@ def network(markers, threshold_m=DENSITY_M):
 @register
 class MapMarker(ItemType):
     key = "map_marker"
+    paper = "online"
     import_rules = {"min": r_int(0, MAX_SLOTS, none=True), "max": r_int(1, MAX_SLOTS), "zoom": r_int(1, 19),
                     "center": r_list(2, r_num(-180, 180), low=2), "search": r_flag, "color": r_colour, "shape": r_one(*SHAPES),
                     "result_view": r_one(*RESULT_VIEWS), "density_m": r_int(1, MAX_DENSITY_M),

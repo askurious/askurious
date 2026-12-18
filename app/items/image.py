@@ -41,6 +41,7 @@ def asset_key(variables: Mapping[str, Any], used: Iterable[str]) -> str:
 @register
 class Image(ItemType):
     key = "image"
+    paper = "shown"
     import_rules = {"source": r_one("upload", "ai"), "prompt": r_text(5000), "text_free": r_flag,
                     "size": r_one("1024x1024", "1536x1024", "1024x1536"),
                     "slide": r_flag}  # a page of a PDF in a live vote (app/live/ pdf_page)

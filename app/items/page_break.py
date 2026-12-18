@@ -12,6 +12,7 @@ from app.lang import Both
 @register
 class PageBreak(ItemType):
     key = "page_break"
+    paper = "shown"
     frame = True
     import_rules = {}
     label = Both("Seitenumbruch", "Page break")

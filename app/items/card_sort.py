@@ -56,6 +56,7 @@ def own_code(n: int) -> str:
 @register
 class CardSort(_Choice):
     key = "card_sort"
+    paper = "online"
     read_keys = ("mode", "max_own", "rank")  # own groups and ranks of earlier answers (audit 2026-10-10, N-3)
     code_answer = False  # not a code to compare with: a condition only asks "answered or not" (X17)
     label = Both("Kartensortierung", "Card sorting")

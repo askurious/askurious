@@ -187,6 +187,7 @@ def _places(number: float) -> int:
 @register
 class PriceSensitivity(ItemType):
     key = "psm"
+    paper = "answer"
     # the currency names every stored price; NMS switched off takes its columns out (audit 2026-10-12, M-3)
     read_keys = ("currency", "nms")
     import_rules = {"currency": r_one("", *units.CURRENCIES), "order": r_one(*ORDERS), "consistency": r_one(*CONSISTENCY),

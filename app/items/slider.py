@@ -70,6 +70,7 @@ def snap(v: float, lo: float, hi: float, step: float) -> float:
 @register
 class Slider(ItemType):
     key = "slider"
+    paper = "answer"
     scale_keys = ("min", "max")  # fixed once real answers exist (ItemType.answer_shape)
     read_keys = ("format", "currency")  # the unit of the stored values (audit 2026-10-12, M-3)
     import_rules = {"min": r_num(-1e9, 1e9), "max": r_num(-1e9, 1e9), "step": r_num(1e-6, 1e9), "format": r_one(*units.FORMATS),

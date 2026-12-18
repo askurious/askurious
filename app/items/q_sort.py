@@ -69,6 +69,7 @@ def quasi_normal(n: int, k: int) -> list[int] | None:
 @register
 class QSort(_Choice):
     key = "q_sort"
+    paper = "online"
     code_answer = False  # not a code to compare with: a condition only asks "answered or not" (X17)
     label = Both("Q-Sort", "Q sort")
     short = Both("Aussagen in ein Raster legen", "Lay statements into a grid")

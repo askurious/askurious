@@ -16,6 +16,7 @@ from app.ui_i18n import tr
 @register
 class SampleMap(SampleCompare):
     key = "sample_map"
+    paper = "live"
     import_rules = {"sources": SampleCompare.import_rules["sources"], "subscales": SampleCompare.import_rules["subscales"],
                     "show_own": r_flag, "lock_answers": r_flag, "count_running": r_flag}
     label = Both("2D-Streubild", "2D scatter")

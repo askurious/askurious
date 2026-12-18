@@ -50,6 +50,7 @@ def strength_of(d):
 @register
 class IatFeedback(SampleCompare):
     key = "iat_feedback"
+    paper = "live"
     label = Both("IAT-Ergebnis", "IAT result")
     short = Both("Eigenes IAT-Ergebnis in Worten", "Own IAT result in words")
     description = Both("Zeigt nach einem IAT das eigene Ergebnis in Worten, wie stark es ist, wo die "

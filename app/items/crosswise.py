@@ -87,6 +87,7 @@ def _num(value: Any) -> float | None:
 @register
 class Crosswise(ItemType):
     key = "crosswise"
+    paper = "answer"
     label = Both("Heikle Frage (Kreuzmodell)", "Sensitive question (crosswise model)")
     short = Both("Heikles anonym schätzen", "Estimate sensitive traits anonymously")
     description = Both("Heikle Frage mit dem Kreuzmodell: Teilnehmende sagen nur, ob beide oder keine von zwei Aussagen "
