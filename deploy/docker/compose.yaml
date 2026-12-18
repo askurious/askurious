@@ -470,7 +470,7 @@ services:
       SIDE: participant                      # answers only the participants' paths (app/hosts.py)
       # with the participants' own role: the start refuses any other (app/participant_grants.py, role_problem)
       PARTICIPANT_ROLE_CHECK: ${PARTICIPANT_DB_USER:+1}
-    command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "12", "--threads", "4",
+    command: ["gunicorn", "--no-control-socket", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "12", "--threads", "4",
               "--timeout", "60", "--graceful-timeout", "60", "--keep-alive", "75", "wsgi:application"]
 
   participant-b: *participant
@@ -504,7 +504,7 @@ services:
       DATABASE_URL: postgresql://${INTERVIEWER_DB_USER:-${DB_APP_USER:?DB_APP_USER missing in the .env (db-app-role.sh)}}:${INTERVIEWER_DB_PASSWORD:-${DB_APP_PASSWORD:?DB_APP_PASSWORD missing in the .env (db-app-role.sh)}}@db/askurious
       # with the interviewers' own role: the start refuses any other (app/interviewer_grants.py)
       INTERVIEWER_ROLE_CHECK: ${INTERVIEWER_DB_USER:+1}
-    command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "2", "--threads", "8",
+    command: ["gunicorn", "--no-control-socket", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "2", "--threads", "8",
               "--timeout", "300", "--graceful-timeout", "60", "--keep-alive", "75", "--max-requests", "1000",
               "--max-requests-jitter", "100", "wsgi:application"]
 
@@ -529,7 +529,7 @@ services:
       - ${HOME}/askurious-status:/stamps:ro
     # --max-requests: a worker that computed a large report keeps its high-water mark of memory; renewed after about a
     # thousand requests it gives it back (audit 2026-10-22, G-02)
-    command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "4", "--threads", "8",
+    command: ["gunicorn", "--no-control-socket", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "4", "--threads", "8",
               "--timeout", "300", "--graceful-timeout", "30", "--keep-alive", "75", "--max-requests", "1000",
               "--max-requests-jitter", "100", "wsgi:application"]
 
@@ -603,7 +603,7 @@ services:
       interval: 30s
     # gunicorn instead of werkzeug's development server (audit 2026-10-18, CFG-07): one worker, since the jobs live
     # in its memory, with threads for the questions while estimations run in its pool of processes
-    command: ["gunicorn", "--bind", "0.0.0.0:8090", "--workers", "1", "--worker-class", "gthread", "--threads", "8",
+    command: ["gunicorn", "--no-control-socket", "--bind", "0.0.0.0:8090", "--workers", "1", "--worker-class", "gthread", "--threads", "8",
               "--timeout", "120", "--graceful-timeout", "30", "app.compute_node:create()"]
     environment:
       COMPUTE_SECRET: ${COMPUTE_SECRET}
@@ -633,7 +633,7 @@ services:
     tmpfs:
       - /tmp:size=64m,mode=1777
     # one process, so one round of checks a minute (create() starts it), with a fixed number of threads for the pages
-    command: ["gunicorn", "--bind", "0.0.0.0:8070", "--workers", "1", "--worker-class", "gthread", "--threads", "8",
+    command: ["gunicorn", "--no-control-socket", "--bind", "0.0.0.0:8070", "--workers", "1", "--worker-class", "gthread", "--threads", "8",
               "--timeout", "30", "--graceful-timeout", "10", "app.status_node:create()"]
     environment:
       STATUS_BIND: 0.0.0.0:8070
@@ -803,7 +803,7 @@ services:
       MAIL_PASSWORD: ""
     volumes:
       - instance-brand:/app/instance
-    command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "6", "--threads", "4",
+    command: ["gunicorn", "--no-control-socket", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "6", "--threads", "4",
               "--timeout", "60", "--graceful-timeout", "60", "--keep-alive", "75", "wsgi:application"]
 
   brand-researcher: &brand-researcher
@@ -830,7 +830,7 @@ services:
     volumes:
       - instance-brand:/app/instance
       - ${HOME}/askurious-status:/stamps:ro
-    command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "2", "--threads", "8",
+    command: ["gunicorn", "--no-control-socket", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "2", "--threads", "8",
               "--timeout", "300", "--graceful-timeout", "30", "--keep-alive", "75", "wsgi:application"]
 
   brand-housekeeping:
@@ -877,7 +877,7 @@ services:
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8090), 3)"]
       interval: 30s
-    command: ["gunicorn", "--bind", "0.0.0.0:8090", "--workers", "1", "--worker-class", "gthread", "--threads", "8",
+    command: ["gunicorn", "--no-control-socket", "--bind", "0.0.0.0:8090", "--workers", "1", "--worker-class", "gthread", "--threads", "8",
               "--timeout", "120", "--graceful-timeout", "30", "app.compute_node:create()"]
     environment:
       COMPUTE_SECRET: ${BRAND_COMPUTE_SECRET:-}
