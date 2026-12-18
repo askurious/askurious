@@ -7,16 +7,12 @@ statistics of every scale (scales.item_analysis).
 The numbers are those of the results page (results.overview, app/scales.py): the survey's data pool without what
 the quality control marks. English: decimal point and no leading zero where a value cannot exceed 1 (alpha, omega,
 r); German: decimal comma with the zero."""
-import io
 from typing import Any
 
-from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
-from docx.shared import Cm, Pt
+from docx.shared import Pt
 
-from app import intervals, prca_view, simulator, turf_view
+from app import docx_kit, intervals, prca_view, simulator, turf_view
 
 TEXT: dict[str, dict[str, str]] = {
     "de": {"table": "Tabelle 1", "title": "Deskriptive Statistiken, Reliabilität und Interkorrelationen der Skalen",
@@ -100,19 +96,6 @@ def _with_ci(value: Any, ci: Any, lang: str) -> str:
     return f"{text} {fmt_ci(ci, lang)}" if value is not None and ci else text
 
 
-def _border(cell: Any, edges: tuple[str, ...]) -> None:
-    """Single lines on the given edges of a cell (APA tables have no vertical lines)."""
-    tc_pr = cell._tc.get_or_add_tcPr()
-    borders = OxmlElement("w:tcBorders")
-    for edge in edges:
-        el = OxmlElement(f"w:{edge}")
-        el.set(qn("w:val"), "single")
-        el.set(qn("w:sz"), "6")
-        el.set(qn("w:color"), "000000")
-        borders.append(el)
-    tc_pr.append(borders)
-
-
 def _write(cell: Any, text: str, italic: bool = False, right: bool = False) -> None:
     """Text into a cell; a line break in it ("\n") becomes one in the cell (a correlation over its interval)."""
     p = cell.paragraphs[0]
@@ -151,13 +134,7 @@ def build(survey: Any, data: dict[str, Any], lang: str | None = None, prca: Any 
                            if lang == "de" else "Statistics of person means. " + t["items_body"].replace("participants", "people"))
     rows, corr = ov["rows"], ov["corr"]
     corr_ci = ov.get("corr_ci") or [[None] * len(line) for line in corr]
-    doc = Document()
-    section = doc.sections[0]
-    section.page_width, section.page_height = Cm(21), Cm(29.7)
-    section.left_margin = section.right_margin = section.top_margin = section.bottom_margin = Cm(2.5)
-    normal = doc.styles["Normal"]
-    normal.font.name, normal.font.size = "Times New Roman", Pt(12)
-    normal.element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
+    doc = docx_kit.new_document("Times New Roman", 12, margins=2.5)
 
     following = 1
     if rows:
@@ -170,9 +147,7 @@ def build(survey: Any, data: dict[str, Any], lang: str | None = None, prca: Any 
     # the saved scenarios of the reach (app/turf_view.py), one table each
     following = _turf_tables(doc, data, lang, following)
     _prca_tables(doc, prca or [], lang, following)
-    out = io.BytesIO()
-    doc.save(out)
-    return out.getvalue()
+    return docx_kit.to_bytes(doc)
 
 
 def _turf_tables(doc: Any, data: dict[str, Any], lang: str, number_from: int) -> int:
@@ -191,13 +166,13 @@ def _turf_tables(doc: Any, data: dict[str, Any], lang: str, number_from: int) ->
         table = doc.add_table(rows=1 + len(rows), cols=len(head))
         for j, text in enumerate(head):
             _write(table.rows[0].cells[j], text, right=j > 1)
-            _border(table.rows[0].cells[j], ("top", "bottom"))
+            docx_kit.border(table.rows[0].cells[j], ("top", "bottom"))
         for i, row in enumerate(rows):
             for j, text in enumerate(row):
                 cell = table.rows[i + 1].cells[j]
                 _write(cell, text, right=j > 1)
                 if i == len(rows) - 1:
-                    _border(cell, ("bottom",))
+                    docx_kit.border(cell, ("bottom",))
         p = doc.add_paragraph()
         p.paragraph_format.space_before = Pt(6)
         p.add_run(t["note"]).italic = True
@@ -224,13 +199,13 @@ def _prca_tables(doc: Any, found: Any, lang: str, number_from: int) -> int:
         table = doc.add_table(rows=1 + len(rows), cols=len(head))
         for j, text in enumerate(head):
             _write(table.rows[0].cells[j], text, right=j in (1, 2))
-            _border(table.rows[0].cells[j], ("top", "bottom"))
+            docx_kit.border(table.rows[0].cells[j], ("top", "bottom"))
         for i, row in enumerate(rows):
             for j, text in enumerate(row):
                 cell = table.rows[i + 1].cells[j]
                 _write(cell, text, right=j in (1, 2))
                 if i == len(rows) - 1:
-                    _border(cell, ("bottom",))
+                    docx_kit.border(cell, ("bottom",))
         p = doc.add_paragraph()
         p.paragraph_format.space_before = Pt(6)
         p.add_run(t["note"]).italic = True
@@ -255,7 +230,7 @@ def _scales_table(doc: Any, data: dict[str, Any], rows: list[dict[str, Any]], co
     for j, name in enumerate(head):
         cell = table.rows[0].cells[j]
         _write(cell, name, italic=0 < j < 7, right=j > 0)
-        _border(cell, ("top", "bottom"))
+        docx_kit.border(cell, ("top", "bottom"))
     for i, row in enumerate(rows):
         label = row["label"] + (f": {row['sub']}" if row.get("sub") else "")
         # where not everybody saw every item, M and SD rest on more participants than α and ω: their n in brackets
@@ -280,7 +255,7 @@ def _scales_table(doc: Any, data: dict[str, Any], rows: list[dict[str, Any]], co
             cell = table.rows[i + 1].cells[j]
             _write(cell, text, right=j > 0)
             if i == m - 1:
-                _border(cell, ("bottom",))
+                docx_kit.border(cell, ("bottom",))
 
     ns = sorted({n for line in corr for _, n, _ in line})
     pairs = (t["pairs"].format(a=ns[0], b=ns[-1]) if len(ns) > 1 else t["pair"].format(a=ns[0])) if ns else "–"
@@ -324,7 +299,7 @@ def _item_table(doc: Any, rows: list[dict[str, Any]], t: dict[str, str], lang: s
     for j, name in enumerate(head):
         cell = table.rows[0].cells[j]
         _write(cell, name, italic=0 < j < 5 or j == 6, right=j > 0)
-        _border(cell, ("top", "bottom"))
+        docx_kit.border(cell, ("top", "bottom"))
     line, flagged = 1, False
     for i, row in enumerate(scales_with):
         label = row["label"] + (f": {row['sub']}" if row.get("sub") else "")
@@ -344,7 +319,7 @@ def _item_table(doc: Any, rows: list[dict[str, Any]], t: dict[str, str], lang: s
                 _write(table.rows[line].cells[j], text, right=j > 0)
             line += 1
     for cell in table.rows[line - 1].cells:
-        _border(cell, ("bottom",))
+        docx_kit.border(cell, ("bottom",))
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(6)
     p.add_run(t["note"]).italic = True

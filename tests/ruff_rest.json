@@ -662,8 +662,7 @@
   "SIM103": 1
  },
  "app/manuscript_tables.py": {
-  "B007": 1,
-  "SLF001": 1
+  "B007": 1
  },
  "app/maxdiff_analysis.py": {
   "B023": 2
@@ -802,7 +801,7 @@
   "SLF001": 4
  },
  "app/questionnaire_docx.py": {
-  "SLF001": 4
+  "SLF001": 3
  },
  "app/quota_views.py": {
   "SLF001": 3

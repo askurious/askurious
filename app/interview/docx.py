@@ -18,17 +18,15 @@ forms stay in the survey's default language; the frame of the documents the rese
 titles of the guide, the postscript's head) is in the language of the person who downloads (`ui`, app.lang.current()).
 What the interviewee reads and signs or fills in (the consent and the short questionnaire's frame) is in the survey's
 language where it is German or English, else in the downloader's."""
-import io
 
-from docx import Document
 from docx.enum.text import WD_BREAK
-from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
+from app import docx_kit
 from app.interview import base as interview
 from app.interview import gate as interview_gate
 from app.items.base import plain
-from app.questionnaire_docx import Ctx, _grid, _item, _note, _paragraphs, _shade, _widths
+from app.questionnaire_docx import Ctx, _grid, _item, _note, _paragraphs, _widths
 
 COLUMNS = ("Leitfrage / Erzählaufforderung", "Inhaltliche Aspekte (Check)", "Aufrechterhaltungsfragen", "Konkrete Fragen")
 COLUMNS_EN = ("Guide question / narrative prompt", "Content aspects (check)", "Maintenance questions", "Specific questions")
@@ -36,14 +34,7 @@ WIDTHS = (6.2, 4.0, 3.4, 3.4)  # cm, 17 between the margins
 
 
 def _document():
-    doc = Document()
-    section = doc.sections[0]
-    section.page_width, section.page_height = Cm(21), Cm(29.7)
-    section.left_margin = section.right_margin = section.top_margin = section.bottom_margin = Cm(2)
-    normal = doc.styles["Normal"]
-    normal.font.name, normal.font.size = "Arial", Pt(10)
-    normal.element.rPr.rFonts.set(qn("w:eastAsia"), "Arial")
-    return doc
+    return docx_kit.new_document("Arial", 10, margins=2)
 
 
 def _paper_ui(survey, ui):
@@ -118,7 +109,7 @@ def _guide_table(ctx, items, subs=frozenset(), leads=None):
         cell = table.cell(0, c)
         cell.text = ""
         cell.paragraphs[0].add_run(title).bold = True
-        _shade(cell, "EFEEE9")
+        docx_kit.shade(cell, "EFEEE9")
     for r, item in enumerate(rows, start=1):
         kind = item.kind
         first = table.cell(r, 0)
@@ -494,6 +485,4 @@ def build(survey, kind, ui=None, material_license=None):
         doc.add_heading("Material licence" if ui == "en" else "Materiallizenz", level=1)
         for paragraph in interview_versions.license_text(material_license, ui).split("\n\n"):
             doc.add_paragraph(paragraph)
-    out = io.BytesIO()
-    doc.save(out)
-    return out.getvalue()
+    return docx_kit.to_bytes(doc)

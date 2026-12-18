@@ -2,13 +2,9 @@
 multilevel concept 2026-10-17, E14): Table 1 the cross-lagged panel model, Table 2 the growth curves, Table 3 the
 measurement invariance over time; the numbers of the kept block (app/panel/models.py). German with the decimal comma,
 English without a leading zero where a value cannot exceed 1 (app/manuscript_tables.py)."""
-import io
 from typing import Any
 
-from docx import Document
-from docx.oxml.ns import qn
-from docx.shared import Cm, Pt
-
+from app import docx_kit
 from app.manuscript_tables import fmt
 from app.sem.docx import _note, _p, _table, _title
 
@@ -56,13 +52,7 @@ def build(result: dict[str, Any], lang: str = "de") -> bytes:
     """The tables as .docx bytes from the kept block."""
     lang = lang if lang in TEXT else "de"
     t = TEXT[lang]
-    doc = Document()
-    section = doc.sections[0]
-    section.page_width, section.page_height = Cm(21), Cm(29.7)
-    section.left_margin = section.right_margin = section.top_margin = section.bottom_margin = Cm(2.5)
-    normal = doc.styles["Normal"]
-    normal.font.name, normal.font.size = "Times New Roman", Pt(12)
-    normal.element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
+    doc = docx_kit.new_document("Times New Roman", 12, margins=2.5)
     number = 1
     waves = result.get("waves") or []
     c = result.get("cross") or {}
@@ -120,6 +110,4 @@ def build(result: dict[str, Any], lang: str = "de") -> bytes:
         _table(doc, [t["level"], "χ² (df)", "CFI", "RMSEA", "SRMR", "Δχ² (Δdf), p", "ΔCFI", t["holds"]], rows,
                italic={2, 3, 4, 6})
         _note(doc, t["i_body"], t)
-    out = io.BytesIO()
-    doc.save(out)
-    return out.getvalue()
+    return docx_kit.to_bytes(doc)

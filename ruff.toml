@@ -9,7 +9,7 @@ select = ["E9", "F", "B", "I", "BLE", "SIM", "SLF001"]
 
 [lint.flake8-self]
 # names with an underscore that belong to the public interface of their library
-extend-ignore-names = ["_get_current_object", "_asdict", "_replace", "_fields", "_make", "_meta", "_sa_instance_state"]
+extend-ignore-names = ["_get_current_object", "_asdict", "_replace", "_fields", "_make", "_meta", "_sa_instance_state", "_tc"]
 
 [lint.isort]
 known-first-party = ["app", "config", "tests"]

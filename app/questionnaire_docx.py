@@ -15,14 +15,12 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from app import storage
+from app import docx_kit, storage
 from app.items.base import PLACEHOLDER, dont_know, legal_flat, plain
 
 # Characters XML cannot hold. A manual line break pasted from Word arrives as \x0b, a text from a PDF may bring
@@ -52,6 +50,7 @@ GREY = RGBColor(0x66, 0x66, 0x5F)
 VERSIONS = ("print",)
 DATE_FORMS = {"year": "____", "month": "__ / ____", "date": "__.__.____", "time": "__:__", "datetime": "__.__.____  __:__"}
 WIDTH = 17.0  # cm between the margins
+HEAD_FILL = "EEF2F8"  # the shading of a table's head
 
 
 class Ctx:
@@ -140,14 +139,6 @@ def _widths(table: Any, widths: Iterable[float]) -> None:
             cell.width = Cm(width)
 
 
-def _shade(cell: Any, fill: str = "EEF2F8") -> None:
-    shading = OxmlElement("w:shd")
-    shading.set(qn("w:val"), "clear")
-    shading.set(qn("w:color"), "auto")
-    shading.set(qn("w:fill"), fill)
-    cell._tc.get_or_add_tcPr().append(shading)
-
-
 def _center(cell: Any, text: str, size: float = 10) -> None:
     cell.text = ""
     p = cell.paragraphs[0]
@@ -219,10 +210,10 @@ def _likert(ctx: Ctx, item: Any) -> None:
     _widths(table, [first] + [(WIDTH - first) / max(1, len(labels) + dk)] * (len(labels) + dk))
     for n, label in enumerate(labels, start=1):
         _center(tc[0][n], label, size=8)  # empty in the middle of a scale labelled at the ends only
-        _shade(tc[0][n])
+        docx_kit.shade(tc[0][n], HEAD_FILL)
     if dk:
         _center(tc[0][len(labels) + 1], _dk_label(ctx.lang), size=8)
-    _shade(tc[0][0])
+    docx_kit.shade(tc[0][0], HEAD_FILL)
     for r, s in enumerate(statements, start=1):
         cell = tc[r][0]
         cell.text = ""
@@ -244,7 +235,7 @@ def _side_by_side(ctx: Ctx, item: Any) -> None:
     tc = _matrix(table)
     first = 4.5
     _widths(table, [first] + [(WIDTH - first) / max(1, len(cols))] * len(cols))
-    _shade(tc[0][0])
+    docx_kit.shade(tc[0][0], HEAD_FILL)
     for n, col in enumerate(cols, start=1):
         head = tc[0][n]
         head.text = ""
@@ -255,7 +246,7 @@ def _side_by_side(ctx: Ctx, item: Any) -> None:
                 labels.append(_dk_label(ctx.lang))
             head.add_paragraph()
             _small(head.paragraphs[-1], " / ".join(labels))
-        _shade(head)
+        docx_kit.shade(head, HEAD_FILL)
     for r, s in enumerate(statements, start=1):
         cell = tc[r][0]
         cell.text = ""
@@ -359,7 +350,7 @@ def _warning(ctx: Ctx, item: Any) -> None:
     _grid(table)
     tc = _matrix(table)
     cell = tc[0][0]
-    _shade(cell, "F8D7D5")
+    docx_kit.shade(cell, "F8D7D5")
     cell.text = ""
     run = cell.paragraphs[0].add_run(ctx.say("„{label}“ lässt sich auf Papier nicht sinnvoll darstellen und fehlt "
                                              "hier; es wird nur online beantwortet.",
@@ -554,13 +545,7 @@ def build(survey: Any, version: str = "print", ui: str | None = None) -> bytes:
 
     ui = ui if ui in ui_lang.LANGUAGES else ui_lang.current()
     lang = survey.default_language
-    doc = Document()
-    section = doc.sections[0]
-    section.page_width, section.page_height = Cm(21), Cm(29.7)
-    section.left_margin = section.right_margin = section.top_margin = section.bottom_margin = Cm(2)
-    normal = doc.styles["Normal"]
-    normal.font.name, normal.font.size = "Arial", Pt(10)
-    normal.element.rPr.rFonts.set(qn("w:eastAsia"), "Arial")
+    doc = docx_kit.new_document("Arial", 10, margins=2)
     ctx = Ctx(doc, lang, "print", ui=ui)
 
     doc.add_heading(plain(survey.title_in(lang)), level=0)
@@ -568,6 +553,4 @@ def build(survey: Any, version: str = "print", ui: str | None = None) -> bytes:
                   "Questions marked * are required. ○ one answer, ☐ several answers possible."))
     for block in survey.blocks:
         _print_block(ctx, block)
-    out = io.BytesIO()
-    doc.save(out)
-    return out.getvalue()
+    return docx_kit.to_bytes(doc)
