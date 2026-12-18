@@ -8,11 +8,24 @@ from flask_login import current_user, login_required
 
 from app import column_letters, export, heavy, report_jobs_web, results_tables, weights
 from app import export_spss as spss_files  # the module (export_spss is the route below)
+from app.data_selection import Selection
 from app.extensions import db
 from app.items import get as item_kind
 from app.lang import de_en
 from app.surveys.base import bp, data_pool, get_survey, stored_pool
-from app.surveys.data import rds_body, with_scales, with_standard
+from app.surveys.data import with_scales, with_standard
+
+
+def _data_file(survey_id, name):
+    """The data set of the data pool as a file for a statistics program (export_spss.FORMATS), with the ticks of the
+    export page."""
+    from flask import Response as FlaskResponse
+
+    survey = get_survey(survey_id)
+    selection = Selection.of_pool(data_pool(survey), with_scales(), with_standard())
+    body, mimetype, name = spss_files.data_file(name, survey, selection)
+    return FlaskResponse(body, mimetype=mimetype, headers={"Content-Disposition": f'attachment; filename="{name}"',
+                                                           "Cache-Control": "no-store"})
 
 
 @bp.route("/<sid:survey_id>/export/spss.zip")
@@ -21,19 +34,7 @@ from app.surveys.data import rds_body, with_scales, with_standard
 @heavy.limited
 def export_spss(survey_id):
     """The data for SPSS: CSV plus a syntax file with variable and value labels (ZIP)."""
-    from flask import Response as FlaskResponse
-
-    from app import export
-
-    survey = get_survey(survey_id)
-    pool = data_pool(survey)
-    body = spss_files.spss_zip(survey, include_incomplete=pool["all"], sources=pool["sources"],
-                           speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
-                           standard=with_standard())
-    return FlaskResponse(body, mimetype="application/zip", headers={
-        "Content-Disposition": f'attachment; filename="{export.filename(survey, "spss")[:-4]}.zip"',
-        "Cache-Control": "no-store",
-    })
+    return _data_file(survey_id, "spss")
 
 
 @bp.route("/<sid:survey_id>/export/voice-messages.zip")
@@ -98,19 +99,7 @@ def export_comments_zip(survey_id):
 @heavy.limited
 def export_sav(survey_id):
     """The data as an SPSS system file (.sav) with variable and value labels and measurement levels."""
-    from flask import Response as FlaskResponse
-
-    from app import export
-
-    survey = get_survey(survey_id)
-    pool = data_pool(survey)
-    body = spss_files.spss_sav(survey, include_incomplete=pool["all"], sources=pool["sources"],
-                           speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
-                           standard=with_standard())
-    return FlaskResponse(body, mimetype="application/x-spss-sav", headers={
-        "Content-Disposition": f'attachment; filename="{export.filename(survey, "spss")[:-4]}.sav"',
-        "Cache-Control": "no-store",
-    })
+    return _data_file(survey_id, "sav")
 
 
 @bp.route("/<sid:survey_id>/export/data.omv")
@@ -119,19 +108,7 @@ def export_sav(survey_id):
 @heavy.limited
 def export_omv(survey_id):
     """The data as a jamovi file (.omv) with descriptions, levels and measurement levels."""
-    from flask import Response as FlaskResponse
-
-    from app import export
-
-    survey = get_survey(survey_id)
-    pool = data_pool(survey)
-    body = spss_files.jamovi_omv(survey, include_incomplete=pool["all"], sources=pool["sources"],
-                             speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
-                           standard=with_standard())
-    return FlaskResponse(body, mimetype="application/octet-stream", headers={
-        "Content-Disposition": f'attachment; filename="{export.filename(survey, "jamovi")[:-4]}.omv"',
-        "Cache-Control": "no-store",
-    })
+    return _data_file(survey_id, "omv")
 
 
 @bp.route("/<sid:survey_id>/export/data.rds")
@@ -140,16 +117,7 @@ def export_omv(survey_id):
 @heavy.limited
 def export_rds(survey_id):
     """The data as an R file (.rds): a data frame with descriptions and value labels."""
-    from flask import Response as FlaskResponse
-
-    from app import export
-
-    survey = get_survey(survey_id)
-    body = rds_body(survey, data_pool(survey), with_scales(), with_standard())
-    return FlaskResponse(body, mimetype="application/octet-stream", headers={
-        "Content-Disposition": f'attachment; filename="{export.filename(survey, "r")[:-4]}.rds"',
-        "Cache-Control": "no-store",
-    })
+    return _data_file(survey_id, "rds")
 
 
 @bp.route("/<sid:survey_id>/export/data.dta")
@@ -158,17 +126,7 @@ def export_rds(survey_id):
 @heavy.limited
 def export_dta(survey_id):
     """The data as a Stata file (.dta, Stata 14 and later) with variable labels, value labels and missing values."""
-    from flask import Response as FlaskResponse
-
-    survey = get_survey(survey_id)
-    pool = data_pool(survey)
-    body = spss_files.stata_dta(survey, include_incomplete=pool["all"], sources=pool["sources"],
-                                speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
-                                standard=with_standard())
-    return FlaskResponse(body, mimetype="application/x-stata-dta", headers={
-        "Content-Disposition": f'attachment; filename="{export.filename(survey, "stata")[:-4]}.dta"',
-        "Cache-Control": "no-store",
-    })
+    return _data_file(survey_id, "dta")
 
 
 @bp.route("/<sid:survey_id>/export/model.R")

@@ -10,6 +10,7 @@ from flask import Response as FlaskResponse
 
 from app import api_tokens, audit, brand, heavy, limits, oauth, results_pdf
 from app.api.registry import POOL, SEP, SURVEY_ID, Param, doc
+from app.data_selection import Selection
 from app.extensions import db
 from app.lang import de_en
 from app.models import Survey, utcnow
@@ -158,9 +159,7 @@ def _file(survey_id, kind):
         sep = "semicolon" if request.args.get("sep") == "semicolon" else "comma"
         what = "data" if kind == "csv" else "codebook"
         mimetype, name = "text/csv; charset=utf-8", export.filename(survey, what)
-        body = export.csv_file(survey, include_incomplete=pool["all"], separator=sep, sources=pool["sources"],
-                               speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=scales,
-                               standard=standard) if kind == "csv" else csv_body(survey, what, pool, sep, scales, standard)
+        body = export.csv_file(survey, separator=sep, **Selection.of_pool(pool, scales, standard).kwargs()) if kind == "csv" else csv_body(survey, what, pool, sep, scales, standard)
     api_tokens.used(row)
     db.session.commit()
     g.audit_survey = survey  # written down as surveys.export_csv and export_rds are, with the token's name

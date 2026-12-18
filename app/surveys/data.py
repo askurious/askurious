@@ -3,6 +3,7 @@ from flask import abort, current_app, flash, redirect, render_template, request,
 from flask_login import current_user, login_required
 
 from app import compare, heavy, report_jobs_web, weights
+from app.data_selection import Selection
 from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import bp, data_pool, get_survey, pool_counts
@@ -316,8 +317,7 @@ def rds_body(survey, pool, scales, standard=False):
     """The data as an R file (.rds) for a data pool: the button of the export page and a read token."""
     from app import export_spss
 
-    return export_spss.r_rds(survey, include_incomplete=pool["all"], sources=pool["sources"],
-                        speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=scales, standard=standard)
+    return export_spss.data_file("rds", survey, Selection.of_pool(pool, scales, standard))[0]
 
 
 def _codebook_ready(survey, kind=None, **_):
@@ -343,14 +343,11 @@ def export_csv(survey_id, kind):
     if kind == "data":
         from flask import send_file
 
+        selection = Selection.of_pool(pool, with_scales(), with_standard())
         if request.args.get("answers") == "labels":  # the answers as their labels (user test 2026-10-27, 12)
-            body = export.labelled_csv_file(survey, include_incomplete=pool["all"], separator=sep, sources=pool["sources"],
-                                            speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
-                                            standard=with_standard())
+            body = export.labelled_csv_file(survey, separator=sep, **selection.kwargs())
         else:
-            body = export.csv_file(survey, include_incomplete=pool["all"], separator=sep, sources=pool["sources"],
-                                   speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
-                                   standard=with_standard())
+            body = export.csv_file(survey, separator=sep, **selection.kwargs())
         # "text/csv": the response adds "; charset=utf-8" itself, given twice it stood twice (audit 2026-10-18, INJ-6)
         response = send_file(body, mimetype="text/csv", conditional=False, download_name=export.filename(survey, kind))
         response.headers["Content-Disposition"] = f'attachment; filename="{export.filename(survey, kind)}"'

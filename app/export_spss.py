@@ -4,10 +4,12 @@ import csv
 import io
 import math
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from app import brand, dta, export
+from app.data_selection import Selection
 
 Columns = Sequence[tuple[str, Any]]  # (column, label) of the export
 Rows = list[dict[str, Any]]  # the rows of the export, by column
@@ -488,3 +490,32 @@ def jamovi_omv(survey: Any, include_incomplete: bool = False, sources: Any = ("r
 from app.export_tables import file_format as _file_format  # noqa: E402
 
 _spss_dictionary = _file_format(_spss_dictionary)
+
+
+# --- the formats, by name ----------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DataFormat:
+    """A file of the data set for a statistics program: how it is made and how it is sent."""
+    build: Callable[..., bytes]  # (survey, **Selection.kwargs()) -> the file
+    mimetype: str
+    stem: str  # the kind of export.filename
+    ext: str
+
+
+# one entry per format the export page and the program access offer (design pattern review 2026-12-18, E7: a register
+# of formats instead of one route body each)
+FORMATS = {
+    "spss": DataFormat(spss_zip, "application/zip", "spss", "zip"),
+    "sav": DataFormat(spss_sav, "application/x-spss-sav", "spss", "sav"),
+    "omv": DataFormat(jamovi_omv, "application/octet-stream", "jamovi", "omv"),
+    "rds": DataFormat(r_rds, "application/octet-stream", "r", "rds"),
+    "dta": DataFormat(stata_dta, "application/x-stata-dta", "stata", "dta"),
+}
+
+
+def data_file(name: str, survey: Any, selection: Selection) -> tuple[bytes, str, str]:
+    """(file, mimetype, file name) of the data set in the format `name` (FORMATS)."""
+    form = FORMATS[name]
+    return form.build(survey, **selection.kwargs()), form.mimetype, f"{export.filename(survey, form.stem)[:-4]}.{form.ext}"

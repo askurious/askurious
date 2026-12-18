@@ -6,10 +6,11 @@ A large survey is computed as a job: the answer is 202 with "Prefer: respond-asy
 until the file is there), otherwise the request waits a while (app/report_jobs_web.py, api_response)."""
 from flask import jsonify, request
 
-from app import api_queries, export, export_spss
+from app import api_queries, export_spss
 from app.api import base as api
 from app.api.base import bp
 from app.api.registry import PAGING, POOL, SURVEY_ID, Mcp, Param, doc
+from app.data_selection import Selection
 from app.extensions import db
 
 
@@ -88,10 +89,7 @@ def data_sav(survey_id):
     if waiting is not None:
         return _send_back(waiting)
     pool = api.pool()
-    body = export_spss.spss_sav(found, include_incomplete=pool["all"], sources=pool["sources"],
-                                speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=pool["scales"],
-                                standard=pool["standard"])
-    return _send_back(api.file(body, "application/x-spss-sav", export.filename(found, "spss")[:-4] + ".sav"))
+    return _send_back(api.file(*export_spss.data_file("sav", found, Selection.of_pool(pool, pool["scales"], pool["standard"]))))
 
 
 @bp.get("/surveys/<sid:survey_id>/data.dta")
@@ -104,7 +102,4 @@ def data_dta(survey_id):
     if waiting is not None:
         return _send_back(waiting)
     pool = api.pool()
-    body = export_spss.stata_dta(found, include_incomplete=pool["all"], sources=pool["sources"],
-                                 speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=pool["scales"],
-                                 standard=pool["standard"])
-    return _send_back(api.file(body, "application/x-stata-dta", export.filename(found, "stata")[:-4] + ".dta"))
+    return _send_back(api.file(*export_spss.data_file("dta", found, Selection.of_pool(pool, pool["scales"], pool["standard"]))))
