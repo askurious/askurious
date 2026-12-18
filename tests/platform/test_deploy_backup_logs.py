@@ -477,7 +477,7 @@ def test_b11_deploy_checks_vulnerabilities_of_both_locks_before_the_upload():
         import check_vulnerabilities
     finally:
         sys.path.pop(0)
-    assert ("gunicorn", "23.0.0") in check_vulnerabilities.pins(os.path.join(DOCKER, "requirements-docker.lock"))
+    assert ("gunicorn", "27.0.1") in check_vulnerabilities.pins(os.path.join(DOCKER, "requirements-docker.lock"))
 
 
 
