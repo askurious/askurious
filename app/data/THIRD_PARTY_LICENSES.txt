@@ -72,7 +72,7 @@ lxml==6.2.1  BSD-3-Clause
 mako==1.4.3  MIT
 markupsafe==3.0.4  BSD-3-Clause
 numpy==2.5.5  BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
-openai==2.48.0  Apache-2.0
+openai==2.54.0  Apache-2.0
 packaging==26.4  Apache-2.0 OR BSD-2-Clause
 pillow==13.0.0  MIT-CMU
 psycopg==3.3.10  LGPL-3.0-only
