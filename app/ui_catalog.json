@@ -15900,15 +15900,55 @@
   "de-du": "Du nimmst mit einem persönlichen Code teil. Wir speichern, welcher Code zu deiner Teilnahme gehört, damit du sie mit dem Code wieder verbinden kannst, etwa auf einem neuen Telefon; das bisherige Telefon verliert dann den Zugang. Wer weiß, wem welcher Code gegeben wurde, kann deine Antworten dir zuordnen."
  },
  "In the browser you take part with, you can delete your answers yourself on the privacy page of this survey for up to 15 minutes after taking part. After that they can no longer be linked to you and therefore cannot be deleted individually.": {
+  "es": "En el navegador con el que participa puede eliminar usted mismo sus respuestas en la página de privacidad de esta encuesta hasta 15 minutos después de participar. Después ya no se pueden asociar a usted y, por tanto, no se pueden eliminar individualmente.",
+  "fr": "Dans le navigateur avec lequel vous participez, vous pouvez supprimer vous-même vos réponses sur la page de confidentialité de cette enquête jusqu'à 15 minutes après votre participation. Ensuite, elles ne peuvent plus vous être attribuées et ne peuvent donc plus être supprimées individuellement.",
+  "it": "Nel browser con cui partecipa può cancellare personalmente le Sue risposte dalla pagina sulla privacy di questo questionario fino a 15 minuti dopo la partecipazione. In seguito non possono più esserLe attribuite e quindi non possono più essere cancellate singolarmente.",
+  "pl": "W przeglądarce, w której bierze się udział, można samodzielnie usunąć swoje odpowiedzi na stronie prywatności tej ankiety do 15 minut po udziale. Później nie da się ich już przypisać do osoby i dlatego nie można ich usunąć pojedynczo.",
+  "ru": "В браузере, в котором вы участвуете, вы можете сами удалить свои ответы на странице конфиденциальности этого опроса в течение 15 минут после участия. После этого их уже нельзя связать с вами, и поэтому их нельзя удалить по отдельности.",
+  "tr": "Katıldığınız tarayıcıda, katılımdan sonraki 15 dakika içinde bu anketin gizlilik sayfasından yanıtlarınızı kendiniz silebilirsiniz. Bundan sonra yanıtlar sizinle ilişkilendirilemez ve bu nedenle tek tek silinemez.",
+  "zh-Hans": "在您参与时使用的浏览器中，您可以在参与后 15 分钟内通过本调查的隐私页面自行删除您的回答。此后这些回答将无法再与您关联，因此也无法再单独删除。",
+  "nl": "In de browser waarmee u deelneemt, kunt u uw antwoorden tot 15 minuten na deelname zelf verwijderen via de privacypagina van deze vragenlijst. Daarna kunnen ze niet meer aan u worden gekoppeld en dus niet meer afzonderlijk worden verwijderd.",
+  "pt": "No navegador com que participa, pode eliminar as suas respostas na página de privacidade deste questionário até 15 minutos após a participação. Depois disso, deixam de poder ser associadas a si e, por isso, não podem ser eliminadas individualmente.",
+  "ar": "في المتصفح الذي تشارك من خلاله، يمكنك حذف إجاباتك بنفسك عبر صفحة الخصوصية لهذا الاستبيان لمدة تصل إلى 15 دقيقة بعد المشاركة. بعد ذلك لا يمكن ربطها بك، ومن ثم لا يمكن حذفها بشكل فردي.",
   "de-du": "In dem Browser, in dem du teilnimmst, kannst du deine Antworten bis 15 Minuten nach der Teilnahme über die Datenschutzseite dieser Befragung selbst löschen. Danach lassen sie sich dir nicht mehr zuordnen und deshalb nicht mehr einzeln löschen."
  },
  "Without a code: in the browser in which you took part, this works for up to 15 minutes via “Delete answers” on the privacy page of the survey (link at the bottom of each of its pages). Otherwise contact the researchers of the survey.": {
+  "es": "Sin código: en el navegador con el que participó, puede hacerlo hasta 15 minutos después mediante «Eliminar respuestas» en la página de privacidad de la encuesta (enlace al pie de cada una de sus páginas). En otro caso, diríjase a los investigadores de la encuesta.",
+  "fr": "Sans code : dans le navigateur avec lequel vous avez participé, c’est possible pendant 15 minutes via « Supprimer les réponses » sur la page de confidentialité de l’enquête (lien en bas de chacune de ses pages). Sinon, adressez-vous aux chercheurs de l’enquête.",
+  "it": "Senza codice: nel browser con cui ha partecipato è possibile fino a 15 minuti dopo tramite «Elimina risposte» nella pagina sulla privacy del sondaggio (link in fondo a ciascuna delle sue pagine). Altrimenti si rivolga ai ricercatori del sondaggio.",
+  "pl": "Bez kodu: w przeglądarce, w której Państwo uczestniczyli, jest to możliwe do 15 minut później przez „Usuń odpowiedzi” na stronie prywatności ankiety (link na dole każdej jej strony). W innym przypadku prosimy zwrócić się do badaczy prowadzących ankietę.",
+  "ru": "Без кода: в браузере, в котором вы участвовали, это можно сделать в течение 15 минут через «Удалить ответы» на странице конфиденциальности опроса (ссылка внизу каждой его страницы). В остальных случаях обратитесь к исследователям, проводящим опрос.",
+  "tr": "Kod olmadan: katıldığınız tarayıcıda bu, anketin gizlilik sayfasındaki “Yanıtları sil” üzerinden 15 dakikaya kadar mümkündür (anketin her sayfasının altındaki bağlantı). Aksi halde anketi yürüten araştırmacılara başvurun.",
+  "zh-Hans": "没有删除码：在您参与时使用的浏览器中，可在 15 分钟内通过问卷隐私页面上的“删除回答”进行删除（链接位于问卷每一页的底部）。否则请联系问卷的研究人员。",
+  "nl": "Zonder code: in de browser waarmee u hebt deelgenomen, kan dit tot 15 minuten daarna via „Antwoorden verwijderen” op de privacypagina van de vragenlijst (link onderaan elk van de pagina’s). Neem anders contact op met de onderzoekers van de vragenlijst.",
+  "pt": "Sem código: no navegador com que participou, é possível até 15 minutos depois através de “Eliminar respostas” na página de privacidade do questionário (ligação no fundo de cada uma das suas páginas). Caso contrário, contacte os investigadores do questionário.",
+  "ar": "بدون رمز: في المتصفح الذي شاركت به يمكن ذلك حتى 15 دقيقة بعد المشاركة عبر «حذف الإجابات» في صفحة الخصوصية الخاصة بالاستبيان (الرابط أسفل كل صفحة من صفحاته). وإلا فتواصل مع الباحثين المسؤولين عن الاستبيان.",
   "de-du": "Ohne Code: Im Browser, in dem du teilgenommen hast, geht das bis 15 Minuten danach über „Antworten löschen“ auf der Datenschutzseite der Befragung (Link unten auf jeder ihrer Seiten). Sonst wende dich an die Forschenden der Befragung."
  },
  "You can delete your answers yourself, without giving reasons: in the browser you took part with, as long as it remembers your participation (15 minutes).": {
+  "es": "Puede eliminar sus respuestas usted mismo, sin indicar motivos: en el navegador con el que participó, mientras este recuerde su participación (15 minutos).",
+  "fr": "Vous pouvez supprimer vous-même vos réponses, sans donner de raison : dans le navigateur avec lequel vous avez participé, tant qu’il garde votre participation en mémoire (15 minutes).",
+  "it": "Può eliminare da sé le sue risposte, senza indicare motivi: nel browser con cui ha partecipato, finché questo ricorda la sua partecipazione (15 minuti).",
+  "pl": "Mogą Państwo samodzielnie usunąć swoje odpowiedzi, bez podawania przyczyn: w przeglądarce, w której brali Państwo udział, dopóki pamięta ona ten udział (15 minut).",
+  "ru": "Вы можете сами удалить свои ответы без объяснения причин: в браузере, в котором вы участвовали, пока он помнит ваше участие (15 минут).",
+  "tr": "Yanıtlarınızı gerekçe göstermeden kendiniz silebilirsiniz: katıldığınız tarayıcıda, tarayıcı katılımınızı hatırladığı sürece (15 dakika).",
+  "zh-Hans": "您可以自行删除自己的回答，无需说明理由：在您参与时使用的浏览器中，只要它仍记得您的参与（15 分钟）。",
+  "nl": "U kunt uw antwoorden zelf verwijderen, zonder opgave van redenen: in de browser waarmee u hebt deelgenomen, zolang deze uw deelname onthoudt (15 minuten).",
+  "pt": "Pode eliminar as suas respostas, sem indicar motivos: no navegador com que participou, enquanto este se lembrar da sua participação (15 minutos).",
+  "ar": "يمكنك حذف إجاباتك بنفسك دون إبداء أسباب: في المتصفح الذي شاركت من خلاله، ما دام يتذكر مشاركتك (15 دقيقة).",
   "de-du": "Du kannst deine Antworten selbst löschen, ohne Angabe von Gründen: In dem Browser, in dem du teilgenommen hast, solange er sich an deine Teilnahme erinnert (15 Minuten)."
  },
  "You can delete your answers yourself, without giving reasons: in the browser you took part with, while answering and up to 15 minutes after completing it.": {
+  "es": "Puede eliminar sus respuestas usted mismo, sin indicar motivos: en el navegador con el que participó, mientras responde y hasta 15 minutos después de terminar.",
+  "fr": "Vous pouvez supprimer vous-même vos réponses, sans donner de raison : dans le navigateur avec lequel vous avez participé, pendant que vous répondez et jusqu’à 15 minutes après la fin.",
+  "it": "Può eliminare da sé le sue risposte, senza indicare motivi: nel browser con cui ha partecipato, durante la compilazione e fino a 15 minuti dopo averla conclusa.",
+  "pl": "Mogą Państwo samodzielnie usunąć swoje odpowiedzi, bez podawania przyczyn: w przeglądarce, w której brali Państwo udział, w trakcie wypełniania i do 15 minut po jego zakończeniu.",
+  "ru": "Вы можете сами удалить свои ответы без объяснения причин: в браузере, в котором вы участвовали, во время заполнения и в течение 15 минут после его окончания.",
+  "tr": "Yanıtlarınızı gerekçe göstermeden kendiniz silebilirsiniz: katıldığınız tarayıcıda, yanıtlarken ve bitirdikten sonraki 15 dakikaya kadar.",
+  "zh-Hans": "您可以自行删除自己的回答，无需说明理由：在您参与时使用的浏览器中，作答期间以及完成后 15 分钟内均可。",
+  "nl": "U kunt uw antwoorden zelf verwijderen, zonder opgave van redenen: in de browser waarmee u hebt deelgenomen, tijdens het invullen en tot 15 minuten na afloop.",
+  "pt": "Pode eliminar as suas respostas, sem indicar motivos: no navegador com que participou, durante o preenchimento e até 15 minutos depois de o concluir.",
+  "ar": "يمكنك حذف إجاباتك بنفسك دون إبداء أسباب: في المتصفح الذي شاركت من خلاله، أثناء الإجابة وحتى 15 دقيقة بعد الانتهاء منها.",
   "de-du": "Du kannst deine Antworten selbst löschen, ohne Angabe von Gründen: In dem Browser, in dem du teilgenommen hast, während der Teilnahme und bis 15 Minuten nach ihrem Ende."
  },
  "Offline page receipts are kept for 30 days. Answers needing review are retained under the study’s retention rules and excluded from regular analyses.": {
