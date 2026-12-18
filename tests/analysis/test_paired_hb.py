@@ -6,6 +6,7 @@ import io
 import numpy as np
 import pytest
 
+from app import estimate_store
 from app.extensions import db
 from app.models import Item, Response, Survey
 from tests.analysis.test_paired import setup
@@ -36,7 +37,7 @@ def test_hb_button_estimate_results_and_export(app, client, survey):
         from app import paired_hb
 
         item = db.session.get(Item, 2)
-        res = paired_hb.load(item)
+        res = estimate_store.load(item)
         assert res["type"] == "paired" and 20 <= len(res["pids"]) <= 30 and res["pool"]["sources"] == ["dummy"]
         assert np.allclose(np.array(res["prob"]).sum(axis=1), 100, atol=0.05)
         assert np.allclose(np.array(res["util"]).mean(axis=1), 0, atol=1e-3)

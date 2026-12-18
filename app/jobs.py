@@ -6,7 +6,7 @@ marker), the input and the data pool.
 - start: claim the marker (one run at a time), then the Rechenknecht (app/compute.py), else a process of its own at
   low priority (app/estimate.py), else a thread here; background=False computes in the request (HB_SYNC, tests).
 - read: the marker, brought up to date from the Rechenknecht when the job runs there (compute.follow).
-- settle: a running marker without a sign of life for maxdiff_hb.STALE_HEARTBEAT seconds is aborted, unless the
+- settle: a running marker without a sign of life for estimate_store.STALE_HEARTBEAT seconds is aborted, unless the
   estimation process named in its job file still lives (C1); an aborted run whose process left its job file is
   computed once more in a thread (estimate.rescue).
 - forget: the job files of a survey's folder (the job files of the process, the markers, the partial file of a latent
@@ -18,7 +18,7 @@ import os
 import threading
 from datetime import datetime
 
-from app import storage
+from app import estimate_store, locks, storage
 from app.digits import is_whole
 
 # the kinds a person starts by a button; the omega bootstrap starts by itself with the results page and is not counted
@@ -37,7 +37,7 @@ DEAD_AFTER = 3600  # seconds without a sign of life after which a living process
 def start(app, kind, paths, inp, pool, background=True, name="hb"):
     """Claim the marker and start the estimation: True if started (or computed, background=False), False if one runs
     already."""
-    from app import compute, estimate, limits, maxdiff_hb
+    from app import compute, estimate, limits
 
     user_id = _starter(kind)
     if user_id is not None:
@@ -50,7 +50,7 @@ def start(app, kind, paths, inp, pool, background=True, name="hb"):
         if not limits.allow_estimate(user_id):
             raise EstimateLimit()
     try:
-        claimed = maxdiff_hb.claim(paths, inp, pool)  # one run at a time, also for two clicks at once (W-9)
+        claimed = claim(paths, inp, pool)  # one run at a time, also for two clicks at once (W-9)
     except BaseException:
         if user_id is not None:
             limits.refund_estimate(user_id)
@@ -61,13 +61,13 @@ def start(app, kind, paths, inp, pool, background=True, name="hb"):
         return False
     run = compute.runner(kind)
     if not background:
-        maxdiff_hb._estimate_and_store(app, paths, inp, pool, run)
+        estimate_store.estimate_and_store(app, paths, inp, pool, run)
         return True
     if compute.submit(app, kind, paths, inp, pool):  # on the Rechenknecht, if one is set up
         return True
     if estimate.start(app, kind, paths, inp, pool):  # a process of its own at low priority
         return True
-    threading.Thread(target=maxdiff_hb._estimate_and_store, args=(app, paths, inp, pool, run), daemon=True,
+    threading.Thread(target=estimate_store.estimate_and_store, args=(app, paths, inp, pool, run), daemon=True,
                      name=name).start()
     return True
 
@@ -87,9 +87,7 @@ def _starter(kind):
 
 def read(paths):
     """The marker (None if there is none), followed on the Rechenknecht when the job runs there."""
-    from app import maxdiff_hb
-
-    marker = maxdiff_hb._read(paths[1])
+    marker = estimate_store.read(paths[1])
     if marker and marker.get("remote"):
         from app import compute
 
@@ -99,19 +97,15 @@ def read(paths):
 
 def silence(marker):
     """Seconds since the last sign of life of a marker."""
-    from app import maxdiff_hb
-
-    return (maxdiff_hb._now() - datetime.fromisoformat(marker.get("beat") or marker["started"])).total_seconds()
+    return (estimate_store.now() - datetime.fromisoformat(marker.get("beat") or marker["started"])).total_seconds()
 
 
 def stale(paths, marker):
     """Is this running marker silent for longer than STALE_HEARTBEAT, with no living estimation process behind it?"""
-    from app import maxdiff_hb
-
     if not marker or marker.get("state") != "running":
         return False
     quiet = silence(marker)
-    return quiet > maxdiff_hb.STALE_HEARTBEAT and not (quiet <= DEAD_AFTER and holder_alive(paths))
+    return quiet > estimate_store.STALE_HEARTBEAT and not (quiet <= DEAD_AFTER and holder_alive(paths))
 
 
 def settle(paths, marker):
@@ -128,6 +122,32 @@ def marker(paths):
     """read and settle: the marker of a running, failed or aborted estimation, None if there is none."""
     m = read(paths)
     return settle(paths, m) if m else None
+
+
+def running(item):
+    """The marker of a running (or failed) estimation, None if there is none. state: running | aborted | error.
+    A run on the Rechenknecht is followed, a silent one whose process died is computed once more (settle)."""
+    return marker(estimate_store.paths(item))
+
+
+def claim(paths, inp, pool):
+    """Write the marker of a new run unless one is running: True if this request may start it. A lock of
+    app/locks.py around reading and writing the marker keeps two clicks at the same moment from starting two runs
+    (audit 2026-10-05, W-9); the lock of a process that was killed is freed with it."""
+    storage.makedirs(os.path.dirname(paths[1]), exist_ok=True)
+    lock = locks.take("estimation:" + locks.named(paths[1]), wait=0)
+    if lock is None:
+        return False
+    try:
+        present = estimate_store.read(paths[1])
+        if present and present.get("state") == "running" and not stale(paths, present):
+            return False  # still beating, or its process still lives (C1)
+        now = estimate_store.now().isoformat()
+        estimate_store.write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.0,
+                                        "key": inp["key"], "pool": pool})
+        return True
+    finally:
+        lock.release()
 
 
 # --- is the estimation process still there? ----------------------------------------------------------------------
@@ -149,9 +169,7 @@ def holder_alive(paths):
     """Does an estimation process that took this job still live? The process writes who it is into its job file
     (identity): a number that lives but belongs to another process (started at another time, on another host or
     since another boot, e.g. after the container was started anew) counts as dead (audit 2026-10-10, W-2)."""
-    from app import maxdiff_hb
-
-    return any(pid_alive(pid, (maxdiff_hb._read(path) or {}).get("holder")) for path, pid in running_files(paths))
+    return any(pid_alive(pid, (estimate_store.read(path) or {}).get("holder")) for path, pid in running_files(paths))
 
 
 def identity(pid=None):
@@ -251,9 +269,7 @@ def is_job_file(name):
 def forget(folder, prefix="item_"):
     """Stop the runs of this folder (hb/<uid>/) whose file names start with prefix: their markers, job files and partial
     files go, and the Rechenknecht's index of their jobs (hb/_remote/, compute._folder). A run that finds its marker
-    gone stops and writes no result (maxdiff_hb._estimate_and_store, compute.deliver)."""
-    from app import maxdiff_hb
-
+    gone stops and writes no result (estimate_store.estimate_and_store, compute.deliver)."""
     if storage.isdir(folder):
         for name in storage.listdir(folder):
             if name.startswith(prefix) and is_job_file(name):
@@ -263,7 +279,7 @@ def forget(folder, prefix="item_"):
         inside = os.path.normcase(os.path.abspath(folder)) + os.sep
         for name in storage.listdir(remote):
             path = os.path.join(remote, name)
-            index = maxdiff_hb._read(path) if name.endswith(".json") else None
+            index = estimate_store.read(path) if name.endswith(".json") else None
             target = (index or {}).get("paths") or [""]
             if os.path.normcase(os.path.abspath(target[0])).startswith(inside) \
                     and os.path.basename(target[0]).startswith(prefix):

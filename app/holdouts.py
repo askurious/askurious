@@ -29,7 +29,7 @@ from typing import Any, cast
 
 import numpy as np
 
-from app import intervals
+from app import estimate_store, intervals
 from app.choice_predict import (
     draw_shares,
     draw_utilities,
@@ -400,7 +400,7 @@ def cbc_view(item: Any, table: Table, entry: Any) -> Result | None:
     hb = (entry or {}).get("hb") or {}
     if not active or hb.get("state") != "current":
         return None
-    result = conjoint_hb.load(item)
+    result = estimate_store.load(item)
     if not result:
         return None
     kind = item.kind
@@ -450,7 +450,7 @@ def maxdiff_view(item: Any, table: Table, entry: Mapping[str, Any] | None) -> Re
     hb = (entry or {}).get("hb") or {}
     if not active or hb.get("state") != "current":
         return None
-    result = maxdiff_hb.load(item)
+    result = estimate_store.load(item)
     if not result:
         return None
     col = {i: j for j, i in enumerate(result["est"])}

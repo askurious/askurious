@@ -11,7 +11,7 @@ import re
 from contextvars import ContextVar
 from datetime import datetime, timezone
 
-from app import constructs, dta, item_condition, item_jump, storage, theme, units
+from app import constructs, dta, estimate_store, item_condition, item_jump, storage, theme, units
 from app import rows as row_logic
 from app.extensions import db
 from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS
@@ -766,7 +766,7 @@ def model_state(survey, sources=None):
     is estimated again), "other" (current, but for a pool with none of the export's sources, see _hb). A latent class
     result that shows one segment has no columns and is not listed."""
 
-    from app import maxdiff_hb, segments
+    from app import segments
 
     def state(result):
         if not result:
@@ -777,7 +777,7 @@ def model_state(survey, sources=None):
     out = []
     for item in _items(survey):
         module = hb_module(item)
-        if module and storage.exists(maxdiff_hb._paths(item)[0]):
+        if module and storage.exists(estimate_store.paths(item)[0]):
             out.append({"code": item.code, "model": "hb", "state": state(module.current(item))})
         if item.type in segments.TYPES and storage.exists(segments._paths(item)[0]):
             result = segments.current(item)

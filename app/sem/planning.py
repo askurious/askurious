@@ -5,7 +5,7 @@ import json
 import os
 import threading
 
-from app import storage
+from app import estimate_store, jobs, storage
 from app.sem import base as sem
 from app.sem.model import build, method_of
 
@@ -192,8 +192,6 @@ def power_input(survey):
 def power_state(survey):
     """{"state": "none" | "running" | "error" | "done", "progress", "result": {"n", "reps", "failed", "power": {number:
     share}}} of the simulation that belongs to the plan as it is now; None when there is nothing to simulate."""
-    from app import jobs, maxdiff_hb
-
     inp = power_input(survey)
     if inp is None:
         return None
@@ -206,7 +204,7 @@ def power_state(survey):
             return {"state": "running", "progress": marker.get("progress") or 0.0, "n": inp["n"]}
         if marker.get("state") in ("error", "aborted"):
             return {"state": "error", "n": inp["n"]}
-    stored = maxdiff_hb._read(paths[0])
+    stored = estimate_store.read(paths[0])
     if stored and stored.get("key") == inp["key"] and stored.get("power"):
         return {"state": "done", "n": inp["n"], "result": {"n": stored["n"], "reps": stored["reps"],
                                                            "failed": stored["failed"],
@@ -217,8 +215,6 @@ def power_state(survey):
 def start_power(survey, background=True):
     """Start the simulation: "started", "running", "current" or "nothing"."""
     from flask import current_app
-
-    from app import jobs
 
     inp = power_input(survey)
     if inp is None:

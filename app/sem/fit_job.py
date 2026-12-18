@@ -3,7 +3,7 @@ thread "Rechenknecht"): with FIML, ordinal data, groups, a competing model and t
 held the whole results page for up to minutes. The page prepares the model and the numbers (sem_model.prepare, with
 the database), this runs sem_model.numbers in the estimation process at low priority (app/estimate.py) or on the
 Rechenknecht (app/compute.py), with the same marker, places and progress as HB and the bootstraps
-(maxdiff_hb._estimate_and_store); the page takes the result over (surveys.results._sem_result). No database and no
+(estimate_store.estimate_and_store); the page takes the result over (surveys.results._sem_result). No database and no
 participation numbers: the ids of the construct scores stay with the page.
 
 The estimates have tuples and tuple keys (paths (a, b)); JSON has neither, so they travel tagged (pack, unpack)."""

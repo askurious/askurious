@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from werkzeug.datastructures import MultiDict
 
+from app import estimate_store
 from app.extensions import db
 from app.items.personal_code import DEFAULT_PARTS
 from app.models import AccessLog, Response, Survey, User
@@ -340,18 +341,17 @@ def test_models_run_as_a_job(app, client, survey, monkeypatch):
     sent = json.loads(json.dumps(inp))  # plain JSON: no participation numbers, no codes
     assert "pid" not in json.dumps(sent) and set(sent["scores"]) == {"zuf"}
     with app.app_context():
-        from app import maxdiff_hb
 
         os_path = paths[1]
-        maxdiff_hb._write(os_path, {"state": "running", "started": maxdiff_hb._now().isoformat(),
-                                    "beat": maxdiff_hb._now().isoformat(), "progress": 0.5, "key": inp["key"]})
+        estimate_store.write(os_path, {"state": "running", "started": estimate_store.now().isoformat(),
+                                    "beat": estimate_store.now().isoformat(), "progress": 0.5, "key": inp["key"]})
     page = client.get("/surveys/1/results/longitudinal?go=1").data.decode()
     assert "Längsschnitt wird gerechnet" in page and "results/panel/status" in page
     assert client.get("/surveys/1/results/panel/status").get_json()["state"] == "running"
     result = panel_job.run(sent)
     with app.app_context():
-        maxdiff_hb._remove(paths[1])
-        maxdiff_hb._write(paths[0], json.loads(json.dumps(result)))
+        estimate_store.remove(paths[1])
+        estimate_store.write(paths[0], json.loads(json.dumps(result)))
         s = db.session.get(Survey, 1)
         user = db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X"))
         direct = panel_models.compute(user, s)

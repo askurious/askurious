@@ -747,7 +747,7 @@ CAP_KINDS = {"starts": ("SURVEY_START_LIMIT", "SURVEY_START_WINDOW", "neue Teiln
 
 
 def _notes_folder(survey):
-    return storage.results(survey.uid)  # see maxdiff_hb.folder
+    return storage.results(survey.uid)  # see estimate_store.folder
 
 
 def cap_text(kind, limit, window=None, run=None):

@@ -16,7 +16,7 @@ from datetime import datetime
 
 from flask import current_app
 
-from app import storage
+from app import estimate_store, storage
 
 # an estimation: its file name says what is computed (the names the callers of jobs.start give their paths)
 ESTIMATION_PARTS = (("sem_power", "power"), ("sem", "sem"), ("panel", "panel"), (".lc.", "segments"),
@@ -29,9 +29,8 @@ NOT_SURVEYS = ("_remote", "_heavy", "_slots")
 
 
 def _read(path):
-    from app import maxdiff_hb
 
-    return maxdiff_hb._read(path)
+    return estimate_store.read(path)
 
 
 def _folders():
@@ -63,11 +62,9 @@ def estimation_kind(name):
 
 def estimations(now=None):
     """The estimations with a marker "running": [{"uid", "kind", "seconds", "silent", "progress", "remote", "stuck"}].
-    stuck: no sign of life for maxdiff_hb.STALE_HEARTBEAT seconds (the page of the analysis will take it as broken
+    stuck: no sign of life for estimate_store.STALE_HEARTBEAT seconds (the page of the analysis will take it as broken
     off the next time it is opened, jobs.settle)."""
-    from app import maxdiff_hb
-
-    now = now or maxdiff_hb._now()
+    now = now or estimate_store.now()
     rows = []
     for uid, folder in _folders():
         try:
@@ -83,7 +80,7 @@ def estimations(now=None):
             silent = _seconds_since(marker.get("beat") or marker.get("started"), now)
             rows.append({"uid": uid, "kind": estimation_kind(name), "seconds": _seconds_since(marker.get("started"), now),
                          "silent": silent, "progress": marker.get("progress"), "remote": bool(marker.get("remote")),
-                         "stuck": silent is None or silent > maxdiff_hb.STALE_HEARTBEAT})
+                         "stuck": silent is None or silent > estimate_store.STALE_HEARTBEAT})
     return rows
 
 

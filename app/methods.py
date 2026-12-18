@@ -4,7 +4,7 @@ never individual answers."""
 import re
 from datetime import datetime, timedelta
 
-from app import brand, export, storage, units
+from app import brand, estimate_store, export, storage, units
 from app import constructs as constructs_mod
 from app.choice_model import T_UNTIL
 from app.extensions import db
@@ -136,7 +136,7 @@ def _choice(survey, table):
                 entry.update(screens=c.get("screens"), per_screen=c.get("per_screen"), tour_max=c.get("tour_max"))
         entry["robust"] = len(answered) > params  # as choice_model: the sandwich needs more persons than parameters
         module = export.hb_module(item)
-        hb = module.load(item) if module else None
+        hb = estimate_store.load(item) if module else None
         entry["hb"] = ({"n": len(hb.get("pids") or []), "burn": hb["settings"]["burn"], "draws": hb["settings"]["draws"],
                         "date": f"{local(datetime.fromisoformat(hb['created'])):%d.%m.%Y}",
                         "rhat_max": hb.get("rhat_max"), "ess_min": hb.get("ess_min"), "kept": hb.get("kept"),
@@ -781,7 +781,7 @@ def facts_key(survey, speeder, sources):
     used = [{a.key: getattr(c, a.key) for a in inspect(c).mapper.column_attrs} | {"items": [i.id for i in items]}
             for c, items in export.used_constructs(survey)]
     stored = []
-    folder = storage.results(survey.uid)  # see maxdiff_hb.folder
+    folder = storage.results(survey.uid)  # see estimate_store.folder
     try:
         for name in sorted(storage.listdir(folder)):
             if not name.endswith((".bin", ".tmp")):  # the kept results themselves are no source of the facts

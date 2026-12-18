@@ -34,10 +34,10 @@ from datetime import datetime
 
 import numpy as np
 
-from app import hb, hb_chains, hb_convergence, maxdiff_hb, storage
+from app import estimate_store, hb, hb_chains, hb_convergence, hb_prior, jobs, maxdiff_hb, results_store, storage
 from app.choice_model import ChoiceSet, Coding, charts, once, price_unit, responses_for, undetermined
 from app.lang import de_en
-from app.maxdiff_hb import RLH_FACTOR, load, pool_table, rlh_chart, running, settings  # noqa: F401 (shared)
+from app.maxdiff_hb import RLH_FACTOR, rlh_chart, settings  # noqa: F401 (shared)
 from app.simulator import without_sim
 from app.units import fixed, number, page_lang
 
@@ -100,7 +100,7 @@ def model_input(item, table, config=None):
     base = once(table, ("hb_input", item.id), lambda: _base_input(item, table))
     if base is None:
         return None
-    cfg = maxdiff_hb.with_prior(config or settings(), item)
+    cfg = hb_prior.with_prior(config or settings(), item)
     digest = hashlib.sha1(_dumped(base["dumped"], cfg).encode()).hexdigest()
     return {**base["inp"], "key": digest, "settings": cfg}
 
@@ -244,7 +244,7 @@ def run(inp, progress=None):
     r = hb_chains.estimate(person_sets, k + (len(extra["fixed"]) if pairs else 0), chains=hb_chains.chains_of(cfg),
                            burn=cfg["burn"], draws=cfg["draws"], thin=cfg["thin"], seed=cfg["seed"],
                            prior_cov=_prior(coding), summary=summary, progress=progress, spread=spread,
-                           **maxdiff_hb.prior_args(cfg, _prior_groups(coding)), **extra)
+                           **hb_prior.prior_args(cfg, _prior_groups(coding)), **extra)
     beta = r["beta"]
     S = r["summaries"]
     # all parameters of mu (and the fixed interactions) and the means the page shows (part-worths, constant, price)
@@ -391,17 +391,15 @@ def start(item, table, pool, background=True, config=None):
     """As maxdiff_hb.start: "started", "running", "current" or "nodata"."""
     from flask import current_app
 
-    from app import jobs
-
     app = current_app._get_current_object()
     inp = model_input(item, table, config)
     if inp is None:
         return "nodata"
-    stored = load(item)
+    stored = estimate_store.load(item)
     if stored and stored.get("key") == inp["key"]:
-        maxdiff_hb.restamp(maxdiff_hb._paths(item)[0], stored, pool)
+        results_store.restamp(estimate_store.paths(item)[0], stored, pool)
         return "current"
-    if not jobs.start(app, "conjoint_hb", maxdiff_hb._paths(item), inp, pool, background, name=f"hb-item-{item.id}"):
+    if not jobs.start(app, "conjoint_hb", estimate_store.paths(item), inp, pool, background, name=f"hb-item-{item.id}"):
         return "running"
     return "started"
 
@@ -410,7 +408,7 @@ def current(item):
     """The stored result if it still fits the data of its own data pool, else None (cached per request)."""
     from flask import g, has_request_context
 
-    path = maxdiff_hb._paths(item)[0]
+    path = estimate_store.paths(item)[0]
     try:
         stamp = storage.getmtime(path)
     except OSError:
@@ -418,8 +416,8 @@ def current(item):
     cache = g.setdefault("_hb_current", {}) if has_request_context() else {}
     if (item.id, stamp) in cache:
         return cache[(item.id, stamp)]
-    result = maxdiff_hb._read(path)
-    if result and not (result.get("format") == FORMAT and result.get("type") == item.type and maxdiff_hb.fits(
+    result = estimate_store.read(path)
+    if result and not (result.get("format") == FORMAT and result.get("type") == item.type and results_store.fits(
             item, path, result, lambda table: model_input(item, table, result.get("settings")))):
         result = None
     cache[(item.id, stamp)] = result
@@ -540,12 +538,12 @@ def describe(result, survey=None, lang=None):
         coding = ("screening against the threshold, tournament tasks" if result["type"] == "acbc" else "choice tasks")
         return (f"Hierarchical Bayes (HB-MNL, {coding}, effects coding), estimated on {to_local(when):%Y-%m-%d %H:%M}; "
                 f"{len(result['pids'])} people ({basis}); {hb_chains.length_text(s, 'en')}, "
-                f"thinning {s['thin']}, seed {s['seed']}{maxdiff_hb.prior_text(s, 'en')}; posterior mean per person"
+                f"thinning {s['thin']}, seed {s['seed']}{hb_prior.prior_text(s, 'en')}; posterior mean per person"
                 f"{hb_convergence.describe(result, 'en')}")
     coding = ("Screening gegen die Schwelle, Turnieraufgaben" if result["type"] == "acbc" else "Auswahlaufgaben")
     return (f"Hierarchical Bayes (HB-MNL, {coding}, Effektkodierung), geschätzt am {to_local(when):%d.%m.%Y %H:%M}; "
             f"{len(result['pids'])} Personen ({basis}); {hb_chains.length_text(s, 'de')}, "
-            f"Thinning {s['thin']}, Seed {s['seed']}{maxdiff_hb.prior_text(s, 'de')}; Posterior-Mittel je Person"
+            f"Thinning {s['thin']}, Seed {s['seed']}{hb_prior.prior_text(s, 'de')}; Posterior-Mittel je Person"
             f"{hb_convergence.describe(result, 'de')}")
 
 
@@ -604,7 +602,7 @@ def view(item, table, lang):
     """Status and, with a stored result, the view model for the results page."""
     stored = _stored(item)
     inp = model_input(item, table, stored.get("settings") if stored else None)
-    out = {"available": inp is not None, "marker": running(item), "result": None, "state": None, "stale_created": None,
+    out = {"available": inp is not None, "marker": jobs.running(item), "result": None, "state": None, "stale_created": None,
            "min_persons": hb.MIN_PERSONS, "input_key": inp["key"] if inp else None,
            "data_key": inp["data_key"] if inp else None, "seen_key": stored.get("key") if stored else None}
     return _state(item, out, stored, lang)
@@ -613,7 +611,7 @@ def view(item, table, lang):
 def revisit(item, before, lang):
     """As maxdiff_hb.revisit: the view anew from the stored estimate and the marker, the answers as remembered."""
     stored = _stored(item)
-    out = {**before, "marker": running(item), "result": None, "state": None, "stale_created": None,
+    out = {**before, "marker": jobs.running(item), "result": None, "state": None, "stale_created": None,
            "unknown": bool(stored and stored.get("key") not in (before.get("seen_key"), before.get("input_key")))}
     if out["unknown"] and before.get("data_key") and stored.get("data_key") == before["data_key"]:
         # the same answers, only other settings (a longer run): current without reading the answers again
@@ -622,7 +620,7 @@ def revisit(item, before, lang):
 
 
 def _stored(item):
-    stored = load(item)
+    stored = estimate_store.load(item)
     return None if stored and (stored.get("format") != FORMAT or stored.get("type") != item.type) else stored
 
 

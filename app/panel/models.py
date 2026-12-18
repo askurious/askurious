@@ -32,7 +32,7 @@ from datetime import datetime
 
 import numpy as np
 
-from app import storage
+from app import estimate_store, jobs, storage
 from app.lang import de_en
 from app.panel.tables import LEVELS, _node, cross_table, growth_table, invariance_table  # noqa: F401 (tests use them here)
 from app.sem import base as sem
@@ -686,8 +686,6 @@ def _paths(survey, app=None):
 
 def state(survey, k):
     """{"state": "none" | "running" | "error", "progress", "queued", "message"} of the job for the fingerprint k."""
-    from app import jobs
-
     paths = _paths(survey)
     marker = jobs.read(paths)
     if marker and marker.get("key") == k:
@@ -703,13 +701,13 @@ def state(survey, k):
 def _taken_over(user, survey, k):
     """((result, at) or None, job state or None): a finished job of this fingerprint goes into the kept results
     (results_store, as the button did before) and its file away; else the state of a running or failed one."""
-    from app import maxdiff_hb, results_store
+    from app import results_store
 
     paths = _paths(survey)
-    stored = maxdiff_hb._read(paths[0])
+    stored = estimate_store.read(paths[0])
     if stored and stored.get("key") == k and isinstance(stored.get("result"), dict):
         results_store.save(survey, k, stored["result"], None, name="panel", basis=lambda: key(user, survey))
-        maxdiff_hb._remove(paths[0])
+        estimate_store.remove(paths[0])
         return results_store.load(survey, k, None, name="panel"), None
     found = state(survey, k)
     return None, (found if found["state"] != "none" else None)
@@ -721,7 +719,7 @@ def start(user, survey, background=True):
     estimate: the note why is kept at once)."""
     from flask import current_app
 
-    from app import jobs, results_store
+    from app import results_store
 
     k = key(user, survey)
     inp = gather(user, survey)
@@ -831,7 +829,7 @@ def power_input(survey):
 
 def power_state(survey):
     """As sem_planning.power_state, for the hypotheses over time: {"state", "progress", "n", "waves", "result"}."""
-    from app import jobs, maxdiff_hb, waves
+    from app import waves
 
     inp = power_input(survey)
     if inp is None:
@@ -852,7 +850,7 @@ def power_state(survey):
             return {"state": "running", "progress": marker.get("progress") or 0.0, **base}
         if marker.get("state") in ("error", "aborted"):
             return {"state": "error", **base}
-    stored = maxdiff_hb._read(paths[0])
+    stored = estimate_store.read(paths[0])
     if stored and stored.get("key") == inp["key"] and stored.get("power"):
         return {"state": "done", **base, "result": {"n": stored["n"], "reps": stored["reps"], "failed": stored["failed"],
                                                     "kind": stored.get("kind"),
@@ -864,8 +862,6 @@ def start_power(survey, background=True):
     """"started", "running", "current", "nothing" (as sem_planning.start_power) or "too_large" (the expected effects break
     the planning assumptions, panel_power.too_large)."""
     from flask import current_app
-
-    from app import jobs
 
     inp = power_input(survey)
     if inp is None:

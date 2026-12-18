@@ -27,8 +27,8 @@ from datetime import datetime
 
 import numpy as np
 
+from app import estimate_store, jobs, maxdiff_hb, results_store, storage
 from app import latent_class as lc
-from app import maxdiff_hb, storage
 from app.digits import is_whole
 from app.lang import de_en
 from app.units import fixed, number, page_lang
@@ -304,15 +304,15 @@ def run(inp, progress=None):
     cfg = inp["settings"]
     part = inp.get("partial")
     finished = []
-    stored = maxdiff_hb._read(part) if part else None
+    stored = estimate_store.read(part) if part else None
     if stored and stored.get("key") == inp["key"]:
         finished = [_unpack(s) for s in stored.get("solutions") or []]
 
     def keep(sol):
         if part and storage.isdir(os.path.dirname(part)):  # not into a folder removed meanwhile (C3)
-            done = maxdiff_hb._read(part) or {}
+            done = estimate_store.read(part) or {}
             rows = [x for x in (done.get("solutions") or []) if done.get("key") == inp["key"] and x["K"] < sol["K"]]
-            maxdiff_hb._write(part, {"key": inp["key"], "solutions": rows + [_pack(sol)]})
+            estimate_store.write(part, {"key": inp["key"], "solutions": rows + [_pack(sol)]})
 
     r = lc.estimate(person_sets, k, P, base=base, kmax=min(cfg["kmax"], lc.k_max(len(person_sets), k)),
                     starts=cfg["starts"], seed=cfg["seed"], progress=progress, finished=finished, on_solution=keep,
@@ -346,15 +346,15 @@ def _run_cva(inp, progress=None):
     cfg = inp["settings"]
     part = inp.get("partial")
     finished = []
-    stored = maxdiff_hb._read(part) if part else None
+    stored = estimate_store.read(part) if part else None
     if stored and stored.get("key") == inp["key"]:
         finished = [_unpack(s) for s in stored.get("solutions") or []]
 
     def keep(sol):
         if part and storage.isdir(os.path.dirname(part)):  # not into a folder removed meanwhile (C3)
-            done = maxdiff_hb._read(part) or {}
+            done = estimate_store.read(part) or {}
             rows = [x for x in (done.get("solutions") or []) if done.get("key") == inp["key"] and x["K"] < sol["K"]]
-            maxdiff_hb._write(part, {"key": inp["key"], "solutions": rows + [_pack(sol)]})
+            estimate_store.write(part, {"key": inp["key"], "solutions": rows + [_pack(sol)]})
 
     k = lr.n_params(len(inp["persons"][0]["X"][0]))
     r = lr.estimate(inp["persons"], kmax=min(cfg["kmax"], lc.k_max(len(inp["persons"]), k)), starts=cfg["starts"],
@@ -452,24 +452,22 @@ def _unpack(row):
 # --- storage, start -----------------------------------------------------------------------------------------------
 
 def _paths(item, app=None):
-    d = maxdiff_hb.folder(item, app)
+    d = estimate_store.folder(item, app)
     return os.path.join(d, f"item_{item.id}.lc.json"), os.path.join(d, f"item_{item.id}.lc.run.json")
 
 
 def load(item):
-    return maxdiff_hb._read(_paths(item)[0])
+    return estimate_store.read(_paths(item)[0])
 
 
 def running(item):
-    """As maxdiff_hb.running (app/jobs.py)."""
-    from app import jobs
-
+    """As jobs.running (app/jobs.py)."""
     return jobs.marker(_paths(item))
 
 
 def pending(item, key):
     """The K already done by an interrupted run for these answers and settings (resumed by start), else 0."""
-    part = maxdiff_hb._read(_part_path(_paths(item)))
+    part = estimate_store.read(_part_path(_paths(item)))
     return len(part.get("solutions") or []) if part and part.get("key") == key else 0
 
 
@@ -477,15 +475,13 @@ def start(item, table, pool, background=True, config=None):
     """As maxdiff_hb.start: "started", "running", "current" or "nodata"."""
     from flask import current_app
 
-    from app import jobs
-
     app = current_app._get_current_object()
     inp = model_input(item, table, config)
     if inp is None:
         return "nodata"
     stored = _stored(item)
     if stored and stored.get("key") == inp["key"]:
-        maxdiff_hb.restamp(_paths(item)[0], stored, pool)
+        results_store.restamp(_paths(item)[0], stored, pool)
         return "current"
     paths = _paths(item)
     inp["partial"] = _part_path(paths)
@@ -512,7 +508,7 @@ def current(item):
     if (item.id, stamp) in cache:
         return cache[(item.id, stamp)]
     result = _stored(item)
-    if result and not maxdiff_hb.fits(item, path, result, lambda table: model_input(item, table, result.get("settings"))):
+    if result and not results_store.fits(item, path, result, lambda table: model_input(item, table, result.get("settings"))):
         result = None
     cache[(item.id, stamp)] = result
     return result

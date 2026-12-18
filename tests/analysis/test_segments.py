@@ -8,6 +8,7 @@ import zlib
 import numpy as np
 import pytest
 
+from app import estimate_store, results_store
 from app.choice_model import ChoiceSet, Coding
 from app.extensions import db
 from app.models import Item, Survey
@@ -208,10 +209,10 @@ def test_cbc_segments_need_enough_persons_and_go_stale(app, client, survey):
 def test_interrupted_run_resumes_from_the_finished_solutions(app, client, survey):
     cbc_with_segments(app, client, n=80)
     with app.app_context():
-        from app import export, latent_class, maxdiff_hb, segments
+        from app import export, latent_class, segments
 
         item = db.session.get(Item, 2)
-        table = maxdiff_hb.pool_table(db.session.get(Survey, 1), {"sources": ["real"], "drop": True})
+        table = results_store.pool_table(db.session.get(Survey, 1), {"sources": ["real"], "drop": True})
         inp = segments.model_input(item, table)
         paths = segments._paths(item)
         inp["partial"] = segments._part_path(paths)
@@ -358,11 +359,11 @@ def test_profiles_hit_rates_and_hb_means(app, client, survey, monkeypatch):
     client.post("/surveys/1/results/hb/2", data={"source": "real"})
     client.post("/surveys/1/results/lc/2", data={"source": "real"})
     with app.app_context():
-        from app import holdouts, maxdiff_hb, segments
+        from app import holdouts, segments
 
         item = db.session.get(Item, 2)
         stored = segments.load(item)
-        table = maxdiff_hb.pool_table(db.session.get(Survey, 1), {"sources": ["real"], "drop": True})
+        table = results_store.pool_table(db.session.get(Survey, 1), {"sources": ["real"], "drop": True})
         # a holdout of a humanoid and an animal-like robot: segment 0 takes the first, segment 1 the second
         monkeypatch.setattr(holdouts, "cbc_active", lambda it: [(0, [[0, 1, 0], [2, 1, 0], [1, 1, 1]])])
         rows = [{"pid": pid, "cbc_ho1": 1 if truth[pid] == 0 else 2} for pid in stored["pids"]]
@@ -807,12 +808,12 @@ def test_profile_shows_bch_values_the_other_answer_and_merged_cells(app, client,
     _profile_answers(app, truth, rest)
     client.post("/surveys/1/results/lc/2", data={"source": "real"})
     with app.app_context():
-        from app import maxdiff_hb, segments
         from app import results as res
+        from app import segments
 
         item = db.session.get(Item, 2)
         stored = segments.load(item)
-        table = maxdiff_hb.pool_table(db.session.get(Survey, 1), {"sources": ["real"], "drop": True})
+        table = results_store.pool_table(db.session.get(Survey, 1), {"sources": ["real"], "drop": True})
         view = segments.view(item, table, "de")
         page = res.compute(db.session.get(Survey, 1), ("real",), False, True)
         segments.enrich(item, view, page["items"], table)
@@ -864,12 +865,12 @@ def test_covariate_reference_is_the_first_answer_somebody_gave(app, client, surv
         item3.config = {**item3.config, "options": [{"id": "o0", "code": "9"}] + options}  # a first option nobody gave
         flag_modified(item3, "config")
         db.session.commit()
-        from app import compare, maxdiff_hb, segments
+        from app import compare, segments
 
         item = db.session.get(Item, 2)
         item.config = {**item.config, "lc": {"covariates": [3]}}
         db.session.commit()
-        table = maxdiff_hb.pool_table(db.session.get(Survey, 1), {"sources": ["real"], "drop": True})
+        table = results_store.pool_table(db.session.get(Survey, 1), {"sources": ["real"], "drop": True})
         pids = [r["pid"] for r in table if r.get("pid")]
         Z, meta = segments.covariate_design(item, table, pids)
         Z = np.array(Z)
@@ -929,8 +930,8 @@ def test_simulator_without_hb_mixes_the_segments_and_word_keeps_the_segment(app,
     client.post("/surveys/1/results/sim/2/save", data=form)
     client.post("/surveys/1/results/sim/2/save", data=dict(scenario, sim_seg="6", sim_name="Weg"))
     with app.app_context():
-        from app import conjoint_hb, segments, simulator
         from app import results as res
+        from app import segments, simulator
 
         item = db.session.get(Item, 2)
         page = res.compute(db.session.get(Survey, 1), ("real",), False, True)
@@ -948,7 +949,7 @@ def test_simulator_without_hb_mixes_the_segments_and_word_keeps_the_segment(app,
         assert {r["label"]["name"]: r["sop"] for r in mine[4]} == on_page        # the numbers of the page
         assert mine[6]["state"] == "weighted" and mine[6]["name"] == "Segment 2"
         gone = next(x for x in tables if x[1] == "Weg")
-        assert gone[6]["state"] == "gone" and gone[3] == len(conjoint_hb.load(item)["pids"])
+        assert gone[6]["state"] == "gone" and gone[3] == len(estimate_store.load(item)["pids"])
     from docx import Document
 
     doc = Document(io.BytesIO(client.get("/surveys/1/results/scales.docx?lang=de").data))

@@ -17,7 +17,7 @@ database change). The key is a hash over the design, the included persons' answe
 result whose key differs from the current data is stale. A marker file shows a running estimation; it
 carries a heartbeat, so a run killed with its process is shown as aborted after a while.
 Settings from the app config: HB_BURN, HB_DRAWS, HB_THIN, HB_SEED; HB_SYNC runs in the request (tests). The prior on
-the spread between persons is chosen per question on the results page (item.config["hb_prior"], PRIOR_KEY): the fixed
+the spread between persons is chosen per question on the results page (item.config["hb_prior"], hb_prior.PRIOR_KEY): the fixed
 inverse Wishart (default, nothing stored), the hierarchical prior of Huang & Wand (2013), "hw", or the wide one (scale
 df x prior_cov, Rossi et al., 2005), "wide" (app/hb.py). Only then the settings carry "prior", so the key of a result
 with the default stays what it was.
@@ -25,15 +25,11 @@ with the default stays what it was.
 import functools
 import hashlib
 import json
-import os
-import threading
-import time
-import traceback
-from datetime import datetime, timezone
+from datetime import datetime
 
 import numpy as np
 
-from app import hb, hb_chains, hb_convergence, storage
+from app import estimate_store, hb, hb_chains, hb_convergence, hb_prior, jobs, results_store, storage
 from app.lang import de_en
 from app.maxdiff_analysis import (
     anchor_sets,
@@ -51,67 +47,10 @@ from app.units import fixed
 FORMAT = 5  # 2: proper prior on mu, separated statements named; 3: log-likelihood trace, split-R-hat and ESS;
             # 4: the sampler of the audit of 2026-10-05 (W-2), kept draws per person for the simulator (W-1), convergence
             # also of the shown mean scores; 5: every monitored quantity needs finite convergence diagnostics
-STALE_HEARTBEAT = 300   # seconds without a sign of life: the run is taken as aborted
 RLH_FACTOR = 1.2        # RLH below this times the chance level: possibly random clicking (Festlegung von Askurious)
 TOP = 3                 # "in the personal top 3"
 MAX_DOTS = 400          # above this many persons the distribution chart shows boxes only
 
-
-PRIOR_KEY = "hb_prior"  # item.config: "iw" (fixed) or "hw" (hierarchical); absent for the default (a setting of the
-#                         results page, simulator.RESULT_KEYS: no part of the questionnaire, its design or the other models)
-# The default since 2026-11-24 (Ralf): the wide prior, so that a first estimate matches what the usual HB programs give
-# by default. Before it was the fixed one ("iw"): its results carry no "prior" in their settings and go stale for a
-# question that keeps the default (a new key), so they are estimated anew under the wide prior.
-DEFAULT_PRIOR = "wide"
-PRIOR_TYPES = ("maxdiff", "conjoint", "acbc", "paired")  # HB by app/hb.py with the choice of the prior (not the CVA)
-
-
-def prior_of(item):
-    """The prior on Sigma chosen for the question: "iw", "hw" or "wide" (DEFAULT_PRIOR)."""
-    chosen = (item.config or {}).get(PRIOR_KEY)
-    return chosen if chosen in hb.PRIORS else DEFAULT_PRIOR
-
-
-def choose_prior(item, value):
-    """Store the prior chosen on the results page (one of hb.PRIORS; anything else changes nothing): True if it
-    changed."""
-    if value not in hb.PRIORS or value == prior_of(item):
-        return False
-    config = {k: v for k, v in (item.config or {}).items() if k != PRIOR_KEY}
-    item.config = config if value == DEFAULT_PRIOR else {**config, PRIOR_KEY: value}
-    return True
-
-
-def with_prior(cfg, item):
-    """The HB settings cfg with the question's prior: "prior" for "hw" and "wide"; none for the fixed prior, as in
-    every result estimated with it before the option, whose settings and key thus stay what they were. Other
-    settings (the latent classes, {"lc": True}) are left alone."""
-    if "burn" not in cfg:
-        return cfg
-    cfg = {k: v for k, v in cfg.items() if k != "prior"}
-    chosen = prior_of(item)
-    return cfg if chosen == "iw" else {**cfg, "prior": chosen}
-
-
-def prior_args(cfg, groups):
-    """The keyword arguments of hb.estimate for the prior in the settings cfg: none for the default."""
-    if cfg.get("prior") == "hw":
-        return {"prior": "hw", "prior_groups": groups}
-    return {"prior": "wide"} if cfg.get("prior") == "wide" else {}
-
-
-def prior_text(cfg, lang):
-    """The part of the codebook line on the prior of the settings cfg (none there: the fixed prior)."""
-    chosen = (cfg or {}).get("prior")
-    if chosen == "hw":
-        return (", hierarchical prior on the spread (Huang & Wand, 2013)" if lang == "en"
-                else ", hierarchische Priori der Streuung (Huang & Wand, 2013)")
-    if chosen == "wide":
-        return (", wide prior on the spread (scale = degrees of freedom × prior covariance; Rossi et al., 2005)"
-                if lang == "en" else
-                ", weite Priori der Streuung (Skala = Freiheitsgrade × Priori-Kovarianz; Rossi et al., 2005)")
-    return (", fixed prior on the spread (its expectation the prior covariance)" if lang == "en"
-            else ", feste Priori der Streuung (Erwartungswert = Priori-Kovarianz)")
 
 
 def settings(app=None):
@@ -163,7 +102,7 @@ def _prepare(item, table, config=None):
     if len(persons) < hb.MIN_PERSONS:
         return None, None
     set_size = len(versions[0][0]) if versions and versions[0] else c.get("set_size") or 4
-    cfg = with_prior(config or settings(), item)
+    cfg = hb_prior.with_prior(config or settings(), item)
     data = {"format": FORMAT, "design": (c.get("design") or {}).get("sig"), "versions": versions, "n": n_items,
             "persons": persons}
     digest = hashlib.sha1(json.dumps({**data, "settings": cfg}, sort_keys=True).encode()).hexdigest()
@@ -241,7 +180,7 @@ def run(inp, progress=None):
     r = hb_chains.estimate(person_sets, k, chains=hb_chains.chains_of(cfg), burn=cfg["burn"], draws=cfg["draws"],
                            thin=cfg["thin"], seed=cfg["seed"], prior_cov=prior,
                            summary=functools.partial(_mean_over_persons, stat=scores), person_stat=scores,
-                           progress=progress, **prior_args(cfg, [np.arange(k)]),
+                           progress=progress, **hb_prior.prior_args(cfg, [np.arange(k)]),
                            # spread between persons in the scale the page shows: the variance of the zero-centred
                            # utilities, not of the differences to the reference (about twice as large; audit 2026-10-05,
                            # H-3)
@@ -311,276 +250,6 @@ def draw_thresholds(result):
     return B @ t_vec
 
 
-# --- storage ------------------------------------------------------------------------------------------
-
-def folder(item, app=None):
-    return storage.results(item.block.survey.uid, app=app)  # removed with the survey (lifecycle.delete)
-
-
-def _paths(item, app=None):
-    d = folder(item, app)
-    paths = os.path.join(d, f"item_{item.id}.json"), os.path.join(d, f"item_{item.id}.run.json")
-    _adopt_old_result(item, paths[0], app)
-    return paths
-
-
-def _adopt_old_result(item, path, app=None):
-    """Results used to lie under the survey's number. Move this question's result to the survey's own folder,
-    unless it is older than the survey: then a deleted survey with the same number left it."""
-
-    survey = item.block.survey
-    old = storage.results(f"survey_{survey.id}", f"item_{item.id}.json", app=app)
-    try:
-        if storage.exists(path) or not storage.isfile(old):
-            return
-        if datetime.fromtimestamp(storage.getmtime(old), timezone.utc).replace(tzinfo=None) >= survey.created_at:
-            storage.makedirs(os.path.dirname(path), exist_ok=True)
-            storage.replace(old, path)
-    except OSError:
-        pass
-
-
-def _write(path, data, make=True):
-    """Write the JSON file at once for every reader; make=False: not into a folder that is gone (a run whose survey
-    was deleted meanwhile, C3), FileNotFoundError then."""
-    if make:
-        storage.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
-    with storage.open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    storage.replace(tmp, path)  # readers never see half a file
-
-
-def _read(path):
-    try:
-        with storage.open(path, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return None
-
-
-def load(item):
-    """The stored result of the question, read once per request (performance audit 2026-10-06, P6: the results page
-    asked for it up to five times, at 6 MB of JSON with 5000 persons). Keyed by the file's time and size, so a result
-    written in between (HB_SYNC) is read anew. Shared within the request: callers must not change it."""
-    from flask import g, has_request_context
-
-    path = _paths(item)[0]
-    if not has_request_context():
-        return _read(path)
-    try:
-        st = storage.stat(path)
-    except OSError:
-        return None
-    cache = g.setdefault("_hb_load", {})
-    key = (path, st.st_mtime_ns, st.st_size)
-    if key not in cache:
-        cache[key] = _read(path)
-    return cache[key]
-
-
-def _now():
-    return datetime.now(timezone.utc)
-
-
-def running(item):
-    """The marker of a running (or failed) estimation, None if there is none. state: running | aborted | error.
-    A run on the Rechenknecht is followed, a silent one whose process died is computed once more (app/jobs.py)."""
-    from app import jobs
-
-    return jobs.marker(_paths(item))
-
-
-SLOT_POLL = 1  # seconds between two looks for a free place while an estimation waits
-
-
-def _slot_folder(app):
-    return storage.results("_slots", app=app)
-
-
-def _take_slot(app):
-    """A free place among the HB_PARALLEL estimations of the whole server (security audit 2026-10-04, H3), or None:
-    every one keeps a processor core busy for up to minutes, and the web requests of all surveys run in the same
-    processes. The places are the files hb/_slots/<n>.lock under an exclusive lock of the operating system, so they
-    count over every server process (gunicorn runs several; a semaphore of one process let each of them start
-    HB_PARALLEL; audit 2026-10-06, P7), and a process that dies gives its place back by itself. HB, LC and the
-    conjoint estimation share them. Returns the open file that holds the place (_free_slot)."""
-    limit = max(1, int(app.config.get("HB_PARALLEL", 2) or 1))
-    folder = _slot_folder(app)
-    storage.makedirs(folder, exist_ok=True)
-    for n in range(limit):
-        f = storage.open(os.path.join(folder, f"{n}.lock"), "a+b")
-        if _lock_file(f):
-            return f
-        f.close()
-    return None
-
-
-def _lock_file(f):
-    """An exclusive lock on the file without waiting: True if this open file holds it now. Two files opened
-    separately exclude each other also within one process (flock, and LockFile on Windows)."""
-    try:
-        if os.name == "nt":
-            import msvcrt
-
-            f.seek(0)
-            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-
-            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return True
-    except OSError:
-        return False
-
-
-def _free_slot(f):
-    try:
-        if os.name == "nt":
-            import msvcrt
-
-            f.seek(0)
-            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
-    except OSError:
-        pass
-    finally:
-        f.close()  # closing also ends a flock
-
-
-BEAT_EVERY = 30  # seconds: the sign of life of a run between two progress steps (C1: long steps without a tick, a
-#                  process at nice 19 on busy cores)
-
-
-class Cancelled(Exception):
-    """The run's marker is gone (a cleanup stopped it: erasure, retention, the survey deleted) or belongs to another
-    run: it stops and writes nothing (code review 2026-10-07, C3)."""
-
-
-def _estimate_and_store(app, item_ref, inp, pool, runner=None):
-    """runner: the estimation function of another model with the same storage (app/conjoint_hb.py).
-    The run marks the marker as its own (a token); every later write checks it is still its own and the folder still
-    there, and the result is written only then (C3). A thread beats every BEAT_EVERY seconds (C1)."""
-    import secrets
-
-    result_path, marker_path = item_ref
-    token = secrets.token_hex(8)
-    marker = {"state": "running", "started": _now().isoformat(), "beat": _now().isoformat(), "progress": 0.0,
-              "key": inp["key"], "pool": pool, "run": token}
-    lock = threading.Lock()
-    state = {"taken": False, "done": False}
-
-    def own():
-        current = _read(marker_path)
-        if current is None:
-            return storage.exists(marker_path)  # there but not readable this moment: still taken as its own
-        return current.get("run") == token or (not state["taken"] and "run" not in current)
-
-    def put(**changes):
-        with lock:
-            if state["done"]:
-                return
-            if not own():
-                raise Cancelled()
-            marker.update(changes)
-            try:
-                _write(marker_path, marker, make=False)
-            except FileNotFoundError as e:
-                raise Cancelled() from e
-            state["taken"] = True
-
-    def progress(fraction):
-        put(progress=round(fraction, 3), beat=_now().isoformat())
-
-    stop = threading.Event()
-
-    def heartbeat():
-        while not stop.wait(BEAT_EVERY):
-            try:
-                put(beat=_now().isoformat())
-            except Cancelled:
-                return
-            except OSError:
-                pass
-
-    slot = None
-    try:
-        put()  # this run takes the marker that claim (or a rescue) wrote
-        slot = _take_slot(app)
-        if slot is None:
-            put(queued=True)  # the page says so at once
-            beat = time.monotonic()
-            while slot is None:  # waiting for a free place, with a sign of life (STALE_HEARTBEAT)
-                time.sleep(SLOT_POLL)
-                slot = _take_slot(app)
-                if slot is None and time.monotonic() - beat >= 10:
-                    beat = time.monotonic()
-                    put(beat=_now().isoformat())
-            marker.pop("queued", None)
-            put(beat=_now().isoformat())
-        threading.Thread(target=heartbeat, daemon=True, name="hb-beat").start()
-        result = (runner or run)(inp, progress)
-        result.update(pool=pool, created=_now().isoformat())
-        with lock:
-            state["done"] = True
-            if not own():
-                raise Cancelled()
-            try:
-                _write(result_path, result, make=False)  # not into a folder a cleanup removed meanwhile
-            except FileNotFoundError as e:
-                raise Cancelled() from e
-    except Cancelled:
-        app.logger.info("Estimation stopped: its marker was removed or taken by another run")
-        return
-    except Exception as e:  # shown on the results page instead of a silent death of the thread
-        app.logger.error("HB estimation failed: %s", traceback.format_exc())
-        with lock:
-            state["done"] = True
-            if own():
-                try:
-                    _write(marker_path, {**marker, "state": "error", "message": f"{type(e).__name__}: {e}"},
-                           make=False)
-                except OSError:
-                    pass
-        return
-    finally:
-        stop.set()
-        if slot is not None:
-            _free_slot(slot)
-    _remove(marker_path)  # done; a marker already gone is no error (C4)
-
-
-def _remove(path):
-    try:
-        storage.remove(path)
-    except OSError:
-        pass
-
-
-def claim(paths, inp, pool):
-    """Write the marker of a new run unless one is running: True if this request may start it. A lock of
-    app/locks.py around reading and writing the marker keeps two clicks at the same moment from starting two runs
-    (audit 2026-10-05, W-9); the lock of a process that was killed is freed with it."""
-    from app import locks
-
-    storage.makedirs(os.path.dirname(paths[1]), exist_ok=True)
-    lock = locks.take("estimation:" + locks.named(paths[1]), wait=0)
-    if lock is None:
-        return False
-    try:
-        marker = _read(paths[1])
-        if marker and marker.get("state") == "running":
-            from app import jobs
-
-            if not jobs.stale(paths, marker):  # still beating, or its process still lives (C1)
-                return False
-        now = _now().isoformat()
-        _write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.0, "key": inp["key"],
-                          "pool": pool})
-        return True
-    finally:
-        lock.release()
-
-
 def start(item, table, pool, background=True, config=None):
     """Start an estimation for the persons in table (the filtered results table); pool (sources, all,
     drop, speeder) is stored with the result so the export can check it later; config: other settings than
@@ -593,131 +262,13 @@ def start(item, table, pool, background=True, config=None):
     inp, disconnected = _prepare(item, table, config)
     if inp is None:
         return "disconnected" if disconnected else "nodata"
-    stored = load(item)
+    stored = estimate_store.load(item)
     if stored and stored.get("key") == inp["key"]:
-        restamp(_paths(item)[0], stored, pool)
+        results_store.restamp(estimate_store.paths(item)[0], stored, pool)
         return "current"
-    from app import jobs
-
-    if not jobs.start(app, "maxdiff_hb", _paths(item), inp, pool, background, name=f"hb-item-{item.id}"):
+    if not jobs.start(app, "maxdiff_hb", estimate_store.paths(item), inp, pool, background, name=f"hb-item-{item.id}"):
         return "running"
     return "started"
-
-
-# --- current result for the export -------------------------------------------------------------------
-
-def pool_table(survey, pool):
-    """The results table for a stored data pool (as results.compute builds it), without HB columns. Built once per
-    request and pool (performance audit 2026-10-06, P6): the check of every stored estimate (current) reads it."""
-    from flask import g, has_request_context
-
-    from app import export
-
-    cache = g.setdefault("_hb_pool_table", {}) if has_request_context() else {}
-    key = (survey.id, json.dumps(pool, sort_keys=True, default=str))
-    if key in cache:
-        return cache[key]
-    sources = pool.get("sources") or ["real"]
-    table = export.rows(survey, pool.get("all", False), sources, pool.get("speeder", export.DEFAULT_SPEEDER_PCT),
-                        True, speed_sources=sources, with_hb=False, with_quality=False)
-    cache[key] = table.keep(lambda r: r.get("qc_marked") != 1) if pool.get("drop") else table
-    return cache[key]
-
-
-_FITS = {}  # the verdicts of fits(), per process
-_FITS_MAX = 512
-
-
-def _pool_part(pool):
-    """The data pool of an estimate as the fingerprint reads it."""
-    from app import export
-
-    return {"sources": pool.get("sources") or ["real"], "all": bool(pool.get("all", False)),
-            "drop": bool(pool.get("drop")), "speeder": pool.get("speeder", export.DEFAULT_SPEEDER_PCT)}
-
-
-def data_fingerprint(survey, pool):
-    """results_store.parts of the pool, (data, setup), once per request and pool."""
-    from flask import g, has_request_context
-
-    from app import results_store
-
-    part = _pool_part(pool)
-    cache = g.setdefault("_hb_fingerprint", {}) if has_request_context() else {}
-    key = (survey.id, json.dumps(part, sort_keys=True, default=str))
-    if key not in cache:
-        cache[key] = results_store.parts(survey, part)
-    return cache[key]
-
-
-def stamp(survey, pool):
-    """The pool of a new estimate with the fingerprint of its data (performance audit 2026-10-09b, V1), taken before
-    its table is built: stored with the result, so fits() compares it with the current one instead of building the
-    table. Data that change while the table is read give a newer fingerprint than the stored one, never an older
-    one. "setup" (quality rules, speeder rule, questionnaire) and the version of the program go with it: when one
-    of them changed (a display setting, a holdout, a new check of the model input), it is checked as before."""
-    from app import results_store
-
-    data, setup = data_fingerprint(survey, pool)
-    return {**pool, "fingerprint": data, "setup": setup, "program": results_store.program()}
-
-
-_STAMP = ("fingerprint", "setup", "program")
-
-
-def restamp(path, stored, pool):
-    """A stored estimate that still fits (start() found the same model input) takes the fingerprint of the new
-    pool, if it is the same pool, so the exports read it as current again."""
-    old = stored.get("pool") or {}
-    new = {k: pool.get(k) for k in _STAMP}
-    if new["fingerprint"] and any(old.get(k) != v for k, v in new.items()) and _pool_part(old) == _pool_part(pool):
-        try:
-            _write(path, {**stored, "pool": {**old, **new}}, make=False)
-        except OSError:
-            pass
-
-
-def fits(item, path, result, build):
-    """Whether a stored estimate (HB or latent classes) still fits the data of its own data pool: build(table) is
-    the model input for the pool's results table (pool_table), None if there is none; it fits if its key is the
-    stored one. Building that table takes seconds with thousands of participations, and the codebook, the data page
-    and every export asked again on each request (performance audit 2026-10-09, N-6). So the verdict is kept per
-    process under everything the table rests on: the fingerprint of the kept results for this pool
-    (results_store.fingerprint: every participation of the pool with all that is stored about it, the
-    questionnaire, quality rules and speeder threshold, the program) and the file of the estimate (time, size).
-    The same fingerprint, the same table, the same verdict; any new or changed participation asks again.
-    An estimate started since the performance audit 2026-10-09b (V1) keeps the fingerprint of its data (stamp):
-    under the same program and setup it fits while the data are the same, and new or changed data make it stale;
-    nothing is rebuilt for the check. After a new version of the program or a change of the setup (quality rules,
-    questionnaire) it is checked as above."""
-    from app import export, lang, results_store
-
-    settings_now = result.get("settings") or {}
-    if "burn" in settings_now and item.type in PRIOR_TYPES and settings_now.get("prior", "iw") != prior_of(item):
-        return False  # another prior chosen since (PRIOR_KEY): no part of the data fingerprint, so checked here
-    pool = result.get("pool") or {}
-    if pool.get("fingerprint") and pool.get("program") == results_store.program():
-        # stored when it was estimated (stamp), by this version of the program: with the same setup, the same data
-        # fit and other data do not, without reading them
-        data, setup = data_fingerprint(item.survey, pool)
-        if pool.get("setup") == setup:
-            return pool["fingerprint"] == data
-    try:
-        st = storage.stat(path)
-        key = (item.id, path, st.st_mtime_ns, st.st_size, lang.current(), results_store.fingerprint(item.survey, {
-            "sources": pool.get("sources") or ["real"], "all": bool(pool.get("all", False)),
-            "drop": bool(pool.get("drop")), "speeder": pool.get("speeder", export.DEFAULT_SPEEDER_PCT)}))
-    except OSError:
-        key = None
-    if key is not None and key in _FITS:
-        return _FITS[key]
-    inp = build(pool_table(item.survey, pool))
-    verdict = inp is not None and inp["key"] == result.get("key")
-    if key is not None:
-        if len(_FITS) >= _FITS_MAX:
-            _FITS.clear()
-        _FITS[key] = verdict
-    return verdict
 
 
 def current(item):
@@ -725,7 +276,7 @@ def current(item):
     fits is kept per process for the same data, see fits)."""
     from flask import g, has_request_context
 
-    path = _paths(item)[0]
+    path = estimate_store.paths(item)[0]
     try:
         stamp = storage.getmtime(path)
     except OSError:
@@ -734,8 +285,8 @@ def current(item):
     cache = g.setdefault("_hb_current", {}) if has_request_context() else {}
     if (item.id, stamp) in cache:
         return cache[(item.id, stamp)]
-    result = _read(path)
-    if result and not fits(item, path, result, lambda table: model_input(item, table, result.get("settings"))):
+    result = estimate_store.read(path)
+    if result and not results_store.fits(item, path, result, lambda table: model_input(item, table, result.get("settings"))):
         result = None
     cache[(item.id, stamp)] = result
     return result
@@ -814,11 +365,11 @@ def describe(result, survey=None, lang=None):
     if reader(lang) == "en":
         return (f"Hierarchical Bayes (HB-MNL, sequential best-worst coding{', with anchor question' if result.get('anchored') else ''}), "
                 f"estimated on {to_local(when):%Y-%m-%d %H:%M}; {len(result['pids'])} people ({basis}); "
-                f"{hb_chains.length_text(s, 'en')}, thinning {s['thin']}, seed {s['seed']}{prior_text(s, 'en')}; "
+                f"{hb_chains.length_text(s, 'en')}, thinning {s['thin']}, seed {s['seed']}{hb_prior.prior_text(s, 'en')}; "
                 f"posterior mean per person{hb_convergence.describe(result, 'en')}")
     return (f"Hierarchical Bayes (HB-MNL, sequenzielle Best-Worst-Kodierung{', mit Ankerfrage' if result.get('anchored') else ''}), "
             f"geschätzt am {to_local(when):%d.%m.%Y %H:%M}; {len(result['pids'])} Personen ({basis}); "
-            f"{hb_chains.length_text(s, 'de')}, Thinning {s['thin']}, Seed {s['seed']}{prior_text(s, 'de')}; "
+            f"{hb_chains.length_text(s, 'de')}, Thinning {s['thin']}, Seed {s['seed']}{hb_prior.prior_text(s, 'de')}; "
             f"Posterior-Mittel je Person{hb_convergence.describe(result, 'de')}")
 
 
@@ -855,10 +406,10 @@ def created_local(result):
 
 def view(item, table, labels):
     """Status and, with a stored result, the view model for the results page."""
-    stored = load(item)
+    stored = estimate_store.load(item)
     # stale means other data: compared with the settings the stored result was made with
     inp, disconnected = _prepare(item, table, stored.get("settings") if stored else None)
-    marker = running(item)
+    marker = jobs.running(item)
     out = {"available": inp is not None, "disconnected": disconnected, "marker": marker, "result": None, "state": None,
            "stale_created": None,
            "min_persons": hb.MIN_PERSONS, "input_key": inp["key"] if inp else None,
@@ -872,8 +423,8 @@ def revisit(item, before, labels):
     runs or ends without computing everything again (Ralf, 2026-10-03). "unknown": an estimate made with other
     settings since whose key the answers alone can tell; not so for "Neu schätzen mit doppelter Länge" on the same
     answers (data_key, Ralf, 2026-10-04)."""
-    stored = load(item)
-    out = {**before, "marker": running(item), "result": None, "state": None, "stale_created": None,
+    stored = estimate_store.load(item)
+    out = {**before, "marker": jobs.running(item), "result": None, "state": None, "stale_created": None,
            "unknown": bool(stored and stored.get("key") not in (before.get("seen_key"), before.get("input_key")))}
     if out["unknown"] and before.get("data_key") and stored.get("data_key") == before["data_key"]:
         # the same answers, only other settings (a longer run): current without reading the answers again

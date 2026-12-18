@@ -2,7 +2,7 @@
 can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, current_app, jsonify, request
 
-from app import compute
+from app import compute, estimate_store
 from app.extensions import csrf
 
 bp = Blueprint("compute", __name__, url_prefix="/rechenknecht")
@@ -29,13 +29,12 @@ def _message():
 @bp.route("/stand", methods=["POST"])
 @csrf.exempt
 def progress():
-    from app import maxdiff_hb
 
     data = _message()
-    index = maxdiff_hb._read(compute._index(current_app, data["job"]))
+    index = estimate_store.read(compute._index(current_app, data["job"]))
     if not index:
         return jsonify(ok=False), 404
-    marker = maxdiff_hb._read(index["paths"][1]) or {}
+    marker = estimate_store.read(index["paths"][1]) or {}
     # the time the message was signed at: one signed before the last one taken is not taken again, in whichever
     # process it arrives (the nonces of verify are kept per process), so a recorded message cannot set the bar back
     sent = int(request.headers.get("X-Compute-Time") or 0)
@@ -45,7 +44,7 @@ def progress():
         except (TypeError, ValueError):
             fraction = 0.0
         marker.update(progress=round(fraction, 3), beat=compute._now().isoformat(), sent=sent)
-        maxdiff_hb._write(index["paths"][1], marker)
+        estimate_store.write(index["paths"][1], marker)
     return jsonify(ok=True)
 
 

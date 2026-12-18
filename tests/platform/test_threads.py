@@ -36,7 +36,7 @@ KEPT = {
     "app.background_jobs": (1, "the second worker of the container \"jobs\": a process of its own that only carries out "
                                "the jobs of the table background_job"),
     "app.estimate": (1, "runs in the estimation process, not in a web process"),
-    "app.maxdiff_hb": (1, "the sign of life of a running estimation"),
+    "app.estimate_store": (1, "the sign of life of a running estimation"),
     "app.compute": (1, "the estimation on this server when the Rechenknecht cannot be reached; rescued as in app.jobs"),
     "app.compute_node": (1, "the Rechenknecht: a process of its own that only computes"),
     "app.status_node": (1, "the status page: a process of its own that only checks"),

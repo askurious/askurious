@@ -1,6 +1,7 @@
 """Analysis: the tests of the earlier audit and review files about this area (sorted by area,
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
+from app import estimate_store, results_store
 from tests.helpers.audit_audit13_rest import Survey, add, db, np  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_d import _no_failures_from_other_tests  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_f import (  # noqa: F401
@@ -198,26 +199,26 @@ def test_p1_kept_files_are_removed_with_the_results(app, client, survey):
 def test_p6_stored_hb_result_and_pool_table_read_once(app, client, survey, monkeypatch):
     _likert(app, client, _scale_rows(n=12))
     reads, tables = [], []
-    read = maxdiff_hb._read
-    monkeypatch.setattr(maxdiff_hb, "_read", lambda path: reads.append(path) or read(path))
+    read = estimate_store.read
+    monkeypatch.setattr(estimate_store, "read", lambda path: reads.append(path) or read(path))
     rows = export.rows
     monkeypatch.setattr(export, "rows", lambda *a, **k: tables.append(1) or rows(*a, **k))
     with app.test_request_context():
         item = db.session.get(Item, 2)
-        path = maxdiff_hb._paths(item)[0]
+        path = estimate_store.paths(item)[0]
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        maxdiff_hb._write(path, {"key": "a"})
-        assert maxdiff_hb.load(item) == {"key": "a"} and maxdiff_hb.load(item) == {"key": "a"} and len(reads) == 1
-        maxdiff_hb._write(path, {"key": "bb"})                               # written anew (HB_SYNC): read anew
-        assert maxdiff_hb.load(item) == {"key": "bb"} and len(reads) == 2
+        estimate_store.write(path, {"key": "a"})
+        assert estimate_store.load(item) == {"key": "a"} and estimate_store.load(item) == {"key": "a"} and len(reads) == 1
+        estimate_store.write(path, {"key": "bb"})                               # written anew (HB_SYNC): read anew
+        assert estimate_store.load(item) == {"key": "bb"} and len(reads) == 2
         pool = {"sources": ["real"], "all": False, "speeder": 50, "drop": True}
-        first = maxdiff_hb.pool_table(item.survey, pool)
-        assert maxdiff_hb.pool_table(item.survey, dict(pool)) is first and len(tables) == 1
-        maxdiff_hb.pool_table(item.survey, {**pool, "drop": False})
+        first = results_store.pool_table(item.survey, pool)
+        assert results_store.pool_table(item.survey, dict(pool)) is first and len(tables) == 1
+        results_store.pool_table(item.survey, {**pool, "drop": False})
         assert len(tables) == 2
     with app.app_context():                                                 # outside a request: no memo
         item = db.session.get(Item, 2)
-        maxdiff_hb.load(item), maxdiff_hb.load(item)
+        estimate_store.load(item), estimate_store.load(item)
         assert len(reads) == 4
 
 
@@ -278,27 +279,27 @@ def test_p9_psm_curves_show_at_most_300_prices(app, client, survey):
 
 def test_the_places_of_estimations_count_over_processes(app, tmp_path):
     app.config["HB_PARALLEL"] = 1
-    slot = maxdiff_hb._take_slot(app)
-    assert slot is not None and maxdiff_hb._take_slot(app) is None                     # also a second thread
-    maxdiff_hb._free_slot(slot)
-    lock = os.path.join(maxdiff_hb._slot_folder(app), "0.lock")
+    slot = estimate_store.take_slot(app)
+    assert slot is not None and estimate_store.take_slot(app) is None                     # also a second thread
+    estimate_store.free_slot(slot)
+    lock = os.path.join(estimate_store.slot_folder(app), "0.lock")
     holder = subprocess.Popen([sys.executable, "-c", (
-        "import sys, time; sys.path.insert(0, sys.argv[2]); from app import maxdiff_hb; "
-        "f = open(sys.argv[1], 'a+b'); assert maxdiff_hb._lock_file(f); print('held', flush=True); time.sleep(30)"),
+        "import sys, time; sys.path.insert(0, sys.argv[2]); from app import estimate_store; "
+        "f = open(sys.argv[1], 'a+b'); assert estimate_store.lock_file(f); print('held', flush=True); time.sleep(30)"),
         lock, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))], stdout=subprocess.PIPE, text=True)
     try:
         assert holder.stdout.readline().strip() == "held"
-        assert maxdiff_hb._take_slot(app) is None                                       # another server process has it
+        assert estimate_store.take_slot(app) is None                                       # another server process has it
     finally:
         holder.kill()
         holder.wait(10)
     for _ in range(50):  # Windows lets go of the dead process's lock a moment later
-        slot = maxdiff_hb._take_slot(app)
+        slot = estimate_store.take_slot(app)
         if slot is not None:
             break
         time.sleep(0.1)
     assert slot is not None                                                             # a dead process gives it back
-    maxdiff_hb._free_slot(slot)
+    estimate_store.free_slot(slot)
 
 
 # --- from tests/audits/test_audit_2026_10_12_a.py: Audit Daten und Berechnungen 2026-10-12, package A (crashes and wrong figures): S-1, S-3, W-1, M-1, SEM-1, SEM-2, ---
@@ -587,21 +588,21 @@ def test_r1_forget_files_removes_every_kept_result(app, survey):
 
 def test_silent_run_of_a_living_process_is_not_rescued(app, paths, monkeypatch):
     started = []
-    monkeypatch.setattr(maxdiff_hb, "_estimate_and_store", lambda *a, **k: started.append(a))
+    monkeypatch.setattr(estimate_store, "estimate_and_store", lambda *a, **k: started.append(a))
     _stale_marker(paths)
     _job_file(app, paths, os.getpid())  # the process that took the job lives (this one)
     with app.app_context():
         marker = jobs.marker(paths)
         assert marker["state"] == "running" and not started
-        assert maxdiff_hb.claim(paths, {"key": "k2"}, {}) is False          # no second run next to the living one
+        assert jobs.claim(paths, {"key": "k2"}, {}) is False          # no second run next to the living one
         # silent for longer than DEAD_AFTER: the number may belong to another process by now
         _stale_marker(paths, jobs.DEAD_AFTER + 5)
-        assert jobs.stale(paths, maxdiff_hb._read(paths[1]))
+        assert jobs.stale(paths, estimate_store.read(paths[1]))
 
 
 def test_silent_run_of_a_dead_process_is_rescued(app, paths, monkeypatch):
     started = []
-    monkeypatch.setattr(maxdiff_hb, "_estimate_and_store", lambda *a, **k: started.append(a))
+    monkeypatch.setattr(estimate_store, "estimate_and_store", lambda *a, **k: started.append(a))
     _stale_marker(paths)
     _job_file(app, paths, _dead_pid())
     with app.app_context():
@@ -613,8 +614,8 @@ def test_silent_run_of_a_dead_process_is_rescued(app, paths, monkeypatch):
 
 
 def test_run_beats_between_its_progress_steps(app, paths, monkeypatch):
-    monkeypatch.setattr(maxdiff_hb, "BEAT_EVERY", 0.05)
-    maxdiff_hb._write(paths[1], {"state": "running"})
+    monkeypatch.setattr(estimate_store, "BEAT_EVERY", 0.05)
+    estimate_store.write(paths[1], {"state": "running"})
     seen = []
 
     def beat():
@@ -622,7 +623,7 @@ def test_run_beats_between_its_progress_steps(app, paths, monkeypatch):
         (_read gives None), so read again; a file that stays unreadable fails here after 10 s (2026-11-26)."""
         until = time.monotonic() + 10
         while True:
-            state = maxdiff_hb._read(paths[1])
+            state = estimate_store.read(paths[1])
             if state is not None or time.monotonic() >= until:
                 return state["beat"]
             time.sleep(0.01)
@@ -637,40 +638,40 @@ def test_run_beats_between_its_progress_steps(app, paths, monkeypatch):
         seen.append((first, beat()))
         return {"key": inp["key"]}
 
-    maxdiff_hb._estimate_and_store(app, paths, {"key": "k"}, {}, quiet)
+    estimate_store.estimate_and_store(app, paths, {"key": "k"}, {}, quiet)
     assert seen[0][1] > seen[0][0]
-    assert maxdiff_hb._read(paths[0])["key"] == "k" and not os.path.exists(paths[1])
+    assert estimate_store.read(paths[0])["key"] == "k" and not os.path.exists(paths[1])
 
 
 def test_estimate_main_beats_and_finishes(app, paths, monkeypatch):
     """The process's code path (estimate.main) runs the same store with its own token."""
     monkeypatch.setattr(compute, "runner", lambda kind: lambda inp, progress: {"key": inp["key"]})
-    maxdiff_hb._write(paths[1], {"state": "running"})
+    estimate_store.write(paths[1], {"state": "running"})
     job = estimate.job_path(paths)
-    maxdiff_hb._write(job, {"kind": "maxdiff_hb", "paths": list(paths), "inp": {"key": "k"}, "pool": {},
+    estimate_store.write(job, {"kind": "maxdiff_hb", "paths": list(paths), "inp": {"key": "k"}, "pool": {},
                             "upload": app.config["UPLOAD_FOLDER"]})
     monkeypatch.setattr(estimate, "lower_priority", lambda: False)
     estimate.main([job])
-    assert maxdiff_hb._read(paths[0])["key"] == "k" and not os.path.exists(paths[1])
+    assert estimate_store.read(paths[0])["key"] == "k" and not os.path.exists(paths[1])
     assert not [n for n in os.listdir(os.path.dirname(job)) if ".job.json" in n]
 
 
 def test_result_not_written_after_folder_was_removed(app, paths):
     import shutil
 
-    maxdiff_hb._write(paths[1], {"state": "running"})
+    estimate_store.write(paths[1], {"state": "running"})
 
     def runner(inp, progress):
         progress(0.5)
         shutil.rmtree(os.path.dirname(paths[0]))  # survey deleted, retention, erasure meanwhile
         return {"key": inp["key"], "pids": inp["pids"]}
 
-    maxdiff_hb._estimate_and_store(app, paths, {"key": "k", "pids": ["p-deleted"]}, {}, runner)
+    estimate_store.estimate_and_store(app, paths, {"key": "k", "pids": ["p-deleted"]}, {}, runner)
     assert not os.path.exists(os.path.dirname(paths[0]))                    # not made anew
 
 
 def test_run_stops_when_its_marker_is_removed(app, paths):
-    maxdiff_hb._write(paths[1], {"state": "running"})
+    estimate_store.write(paths[1], {"state": "running"})
     steps = []
 
     def runner(inp, progress):
@@ -681,36 +682,36 @@ def test_run_stops_when_its_marker_is_removed(app, paths):
             steps.append(n)
         return {"key": inp["key"]}
 
-    maxdiff_hb._estimate_and_store(app, paths, {"key": "k"}, {}, runner)
+    estimate_store.estimate_and_store(app, paths, {"key": "k"}, {}, runner)
     assert steps == [] and not os.path.exists(paths[0]) and not os.path.exists(paths[1])  # stopped, no error marker
 
 
 def test_superseded_run_writes_nothing(app, paths):
     """Another run took the marker (a new claim after it went silent): the old one stops."""
-    maxdiff_hb._write(paths[1], {"state": "running"})
+    estimate_store.write(paths[1], {"state": "running"})
 
     def runner(inp, progress):
         progress(0.2)
-        maxdiff_hb._write(paths[1], {"state": "running", "run": "another", "key": "k2"})
+        estimate_store.write(paths[1], {"state": "running", "run": "another", "key": "k2"})
         return {"key": inp["key"]}
 
-    maxdiff_hb._estimate_and_store(app, paths, {"key": "k"}, {}, runner)
-    assert not os.path.exists(paths[0]) and maxdiff_hb._read(paths[1])["run"] == "another"
+    estimate_store.estimate_and_store(app, paths, {"key": "k"}, {}, runner)
+    assert not os.path.exists(paths[0]) and estimate_store.read(paths[1])["run"] == "another"
 
 
 def test_marker_gone_after_the_result_is_no_error(app, paths, monkeypatch):
     """C4: the result is stored; the marker removed meanwhile does not turn it into an error."""
-    maxdiff_hb._write(paths[1], {"state": "running"})
-    write = maxdiff_hb._write
+    estimate_store.write(paths[1], {"state": "running"})
+    write = estimate_store.write
 
     def and_gone(path, data, make=True):
         write(path, data, make)
         if path == paths[0]:
             os.remove(paths[1])
 
-    monkeypatch.setattr(maxdiff_hb, "_write", and_gone)
-    maxdiff_hb._estimate_and_store(app, paths, {"key": "k"}, {}, lambda inp, progress: {"key": "k"})
-    assert maxdiff_hb._read(paths[0])["key"] == "k" and not os.path.exists(paths[1])
+    monkeypatch.setattr(estimate_store, "write", and_gone)
+    estimate_store.estimate_and_store(app, paths, {"key": "k"}, {}, lambda inp, progress: {"key": "k"})
+    assert estimate_store.read(paths[0])["key"] == "k" and not os.path.exists(paths[1])
 
 
 def test_forget_removes_job_files_and_remote_index(app, paths):
@@ -720,8 +721,8 @@ def test_forget_removes_job_files_and_remote_index(app, paths):
         with open(os.path.join(folder, name), "w") as f:
             f.write("{}")
     remote = os.path.join(app.config["UPLOAD_FOLDER"], "hb", "_remote")
-    maxdiff_hb._write(os.path.join(remote, "A" * 24 + ".json"), {"paths": list(paths)})
-    maxdiff_hb._write(os.path.join(remote, "B" * 24 + ".json"), {"paths": ["/elsewhere/item_1.json", "x"]})
+    estimate_store.write(os.path.join(remote, "A" * 24 + ".json"), {"paths": list(paths)})
+    estimate_store.write(os.path.join(remote, "B" * 24 + ".json"), {"paths": ["/elsewhere/item_1.json", "x"]})
     jobs.forget(folder)
     assert sorted(os.listdir(folder)) == ["item_1.json", "results.bin"]     # the results are the cleanups' own part
     assert os.listdir(remote) == ["B" * 24 + ".json"]
@@ -730,9 +731,9 @@ def test_forget_removes_job_files_and_remote_index(app, paths):
 def test_rechenknecht_result_after_a_cleanup_is_dropped(app, paths):
     job = "J" * 24
     with app.app_context():
-        maxdiff_hb._write(compute._index(app, job), {"kind": "maxdiff_hb", "paths": list(paths), "pool": {},
+        estimate_store.write(compute._index(app, job), {"kind": "maxdiff_hb", "paths": list(paths), "pool": {},
                                                      "real": ["p1"], "inp": {"key": "k"}})
-        maxdiff_hb._write(paths[1], {"state": "running", "remote": job, "key": "k"})
+        estimate_store.write(paths[1], {"state": "running", "remote": job, "key": "k"})
         os.remove(paths[1])  # jobs.forget removed the marker; the index was left (another server process, say)
         assert compute.deliver(app, job, result={"key": "k", "pids": [1]}) is True
     assert not os.path.exists(paths[0])
@@ -747,7 +748,7 @@ def test_sem_bootstrap_state_follows_the_rechenknecht(app, client, survey, monke
         s = db.session.get(Survey, 1)
         paths = sem_bootstrap._paths(s)
         now = datetime.now(timezone.utc).isoformat()
-        maxdiff_hb._write(paths[1], {"state": "running", "started": now, "beat": now, "key": "b", "remote": "x" * 24})
+        estimate_store.write(paths[1], {"state": "running", "started": now, "beat": now, "key": "b", "remote": "x" * 24})
         assert sem_bootstrap.boot_state(s, {"boot_key": "b"}) == {"state": "none"}
     assert followed
 
@@ -756,9 +757,9 @@ def test_jobs_start_one_run_at_a_time(app, paths, monkeypatch):
     monkeypatch.setattr(compute, "runner", lambda kind: lambda inp, progress: {"key": inp["key"]})
     with app.app_context():
         assert jobs.start(app, "maxdiff_hb", paths, {"key": "k"}, {}, background=False) is True
-        assert maxdiff_hb._read(paths[0])["key"] == "k"
+        assert estimate_store.read(paths[0])["key"] == "k"
         now = datetime.now(timezone.utc).isoformat()
-        maxdiff_hb._write(paths[1], {"state": "running", "started": now, "beat": now, "key": "k"})
+        estimate_store.write(paths[1], {"state": "running", "started": now, "beat": now, "key": "k"})
         assert jobs.start(app, "maxdiff_hb", paths, {"key": "k2"}, {}, background=False) is False
 
 

@@ -6,7 +6,7 @@ import json
 import os
 from datetime import timedelta
 
-from app import background, maxdiff_hb
+from app import background, estimate_store
 from app.extensions import db
 from app.models import MailOutbox, Survey, utcnow
 
@@ -24,8 +24,8 @@ def _uid(app):
 
 
 def test_running_estimations_are_read_from_their_markers(app, client, survey):
-    uid, now = _uid(app), maxdiff_hb._now()
-    fresh, old = now.isoformat(), (now - timedelta(seconds=maxdiff_hb.STALE_HEARTBEAT + 60)).isoformat()
+    uid, now = _uid(app), estimate_store.now()
+    fresh, old = now.isoformat(), (now - timedelta(seconds=estimate_store.STALE_HEARTBEAT + 60)).isoformat()
     _marker(app, uid, "item_3.run.json", state="running", started=old, beat=fresh, progress=0.4)
     _marker(app, uid, "sem.run.json", state="running", started=old, beat=old, progress=0.1)        # went silent
     _marker(app, uid, "item_4.lc.run.json", state="failed", started=old, beat=old)                 # not running
@@ -34,7 +34,7 @@ def test_running_estimations_are_read_from_their_markers(app, client, survey):
         rows = {r["kind"]: r for r in background.estimations()}
     assert set(rows) == {"hb", "sem", "panel"}
     assert rows["hb"]["stuck"] is False and rows["sem"]["stuck"] is True and rows["panel"]["remote"] is True
-    assert rows["hb"]["seconds"] >= maxdiff_hb.STALE_HEARTBEAT and rows["hb"]["silent"] < 60
+    assert rows["hb"]["seconds"] >= estimate_store.STALE_HEARTBEAT and rows["hb"]["silent"] < 60
     assert [background.estimation_kind(n) for n in ("item_1.ww.run.json", "sem_power.panel.run.json", "omega-a.run.json",
                                                     "sem_fit.run.json")] == ["interactions", "power", "omega", "sem"]
 
@@ -66,8 +66,8 @@ def test_waiting_mails_are_counted_not_shown(app, client, survey):
 
 
 def test_the_page_names_the_survey_and_what_is_computed(app, client, survey):
-    uid, now = _uid(app), maxdiff_hb._now()
-    old = (now - timedelta(seconds=maxdiff_hb.STALE_HEARTBEAT + 60)).isoformat()
+    uid, now = _uid(app), estimate_store.now()
+    old = (now - timedelta(seconds=estimate_store.STALE_HEARTBEAT + 60)).isoformat()
     _marker(app, uid, "sem.run.json", state="running", started=old, beat=old, progress=0.25)
     _marker(app, "gone-folder", "item_1.run.json", state="running", started=now.isoformat(), beat=now.isoformat())
     page = client.get("/admin/background")
@@ -84,7 +84,7 @@ def test_the_page_names_the_survey_and_what_is_computed(app, client, survey):
 
 
 def test_a_hidden_survey_is_counted_and_not_named(app, client, survey):
-    uid, now = _uid(app), maxdiff_hb._now().isoformat()
+    uid, now = _uid(app), estimate_store.now().isoformat()
     with app.app_context():
         row = db.session.get(Survey, 1)
         row.admin_hidden, title = True, row.title
@@ -130,7 +130,7 @@ def test_running_transcriptions_are_read_from_the_row_of_the_interview(app, clie
 
 def test_a_survey_whose_uid_begins_with_an_underscore_is_listed(app, client, survey):
     """One uid in 64 begins with "_" (token_urlsafe); only the folders of the mechanics are left out, by name."""
-    now = maxdiff_hb._now().isoformat()
+    now = estimate_store.now().isoformat()
     with app.app_context():
         db.session.get(Survey, 1).uid = "_Fpp64M0K_TC"
         db.session.commit()

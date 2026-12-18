@@ -10,7 +10,7 @@ import re
 import numpy as np
 import pytest
 
-from app import holdouts
+from app import estimate_store, holdouts
 from app.choice_predict import concept_utility, shares
 from app.extensions import db
 from app.models import Item, Response, Survey
@@ -226,7 +226,7 @@ def test_cbc_hit_rate_from_hb_and_logit(app, client, survey):
         from app import conjoint_hb, results
 
         item = db.session.get(Item, 2)
-        res = conjoint_hb.load(item)
+        res = estimate_store.load(item)
         assert res and conjoint_hb.current(item) is not None
         # holdout answers and holdout settings are not part of what HB was estimated from
         item.config = {**item.config, "holdouts": [{"id": "hx1", "alts": [alts[1], alts[0], alts[2]]}]}

@@ -5,7 +5,7 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-from app import estimate, jobs, maxdiff_hb
+from app import estimate, estimate_store, jobs
 from app.extensions import db
 from app.models import Item
 from tests.analysis.test_maxdiff_hb import with_dummies
@@ -13,12 +13,12 @@ from tests.analysis.test_maxdiff_hb import with_dummies
 
 def _paths(app, item_id=2):
     with app.app_context():
-        return maxdiff_hb._paths(db.session.get(Item, item_id))
+        return estimate_store.paths(db.session.get(Item, item_id))
 
 
 def _stored(app):
     with app.app_context():
-        return maxdiff_hb.load(db.session.get(Item, 2))
+        return estimate_store.load(db.session.get(Item, 2))
 
 
 def _wait(cond, seconds=180):
@@ -36,12 +36,12 @@ def _join(prefix):
             t.join(120)
 
 
-def _silent(app, seconds=maxdiff_hb.STALE_HEARTBEAT + 60):
+def _silent(app, seconds=estimate_store.STALE_HEARTBEAT + 60):
     path = _paths(app)[1]
-    marker = maxdiff_hb._read(path)
+    marker = estimate_store.read(path)
     then = (datetime.now(timezone.utc) - timedelta(seconds=seconds)).isoformat()
     marker.update(beat=then, started=then)
-    maxdiff_hb._write(path, marker)
+    estimate_store.write(path, marker)
 
 
 def test_estimation_runs_in_a_process_of_its_own(app, client, survey):
@@ -94,7 +94,7 @@ def test_aborted_without_job_stays_aborted(app, client, survey):
     with_dummies(app, client, n=12)
     path = _paths(app)[1]
     now = datetime.now(timezone.utc).isoformat()
-    maxdiff_hb._write(path, {"state": "running", "started": now, "beat": now, "progress": 0.2})
+    estimate_store.write(path, {"state": "running", "started": now, "beat": now, "progress": 0.2})
     _silent(app)
     assert client.get("/surveys/1/results/hb/2/status").get_json()["state"] == "aborted"
 

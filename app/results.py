@@ -28,7 +28,21 @@ import re
 import statistics
 import threading
 
-from app import constructs, efa, export, intervals, listexp, price_compare, psm_analysis, rrt, scales, storage, units
+from app import (
+    constructs,
+    efa,
+    estimate_store,
+    export,
+    intervals,
+    jobs,
+    listexp,
+    price_compare,
+    psm_analysis,
+    rrt,
+    scales,
+    storage,
+    units,
+)
 from app import rows as row_logic
 from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS, MAX_NUMBER, plain
 from app.lang import de_en
@@ -1530,7 +1544,7 @@ def omega_part_state(survey, f, key, wanted=None):
 
     from flask import current_app
 
-    from app import estimate, jobs, maxdiff_hb, results_store
+    from app import estimate, results_store
 
     app = current_app._get_current_object()
     if not app.config.get("OMEGA_BACKGROUND") or not key:
@@ -1545,7 +1559,7 @@ def omega_part_state(survey, f, key, wanted=None):
     folder = storage.results(survey.uid, app=app)
     paths = os.path.join(folder, f"omega-{job}.json"), os.path.join(folder, f"omega-{job}.run.json")
     marker = jobs.read(paths)  # on the Rechenknecht: a finished result is fetched here
-    done = maxdiff_hb._read(paths[0])
+    done = estimate_store.read(paths[0])
     if done and done.get("key") == job:  # the bootstrap is through: kept with the others, its file gone
         found.update(done["found"])
         results_store.save(survey, key, found, f, name="omega", basis=key)
@@ -1561,7 +1575,7 @@ def omega_part_state(survey, f, key, wanted=None):
     inp = {"key": job, "scales": omega_inputs(survey, f, ids)}
     pool = {"omega": key}
     jobs.start(app, "omega", paths, inp, pool, name=f"omega-{survey.id}")  # False: one runs already
-    return {}, maxdiff_hb._read(paths[1]) or {"state": "running", "progress": 0.0}
+    return {}, estimate_store.read(paths[1]) or {"state": "running", "progress": 0.0}
 
 
 def fill_omega(survey, data, f, key, items=None):

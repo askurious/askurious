@@ -6,6 +6,7 @@ import random
 import numpy as np
 import pytest
 
+from app import estimate_store
 from app.extensions import db
 from app.models import Item, Survey
 from tests.analysis.test_cva import TRUE, setup
@@ -58,7 +59,7 @@ def test_button_estimate_results_simulator_export_and_methods(app, client, surve
         from app import cva_hb
 
         item = db.session.get(Item, 2)
-        res = cva_hb.load(item)
+        res = estimate_store.load(item)
         assert res["type"] == "cva" and 15 <= len(res["pids"]) <= 25 and cva_hb.current(item) is not None
     rows = list(csv.DictReader(io.StringIO(client.get("/surveys/1/export/data.csv?source=dummy").data.decode("utf-8-sig"))))
     assert rows[0]["wo_hb_miete_1"] != "" and rows[0]["wo_hb_r2"] != "" and rows[0]["wo_hb_constant"] != ""

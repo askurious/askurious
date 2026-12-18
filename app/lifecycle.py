@@ -12,7 +12,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
-from app import storage, tool_downloads, tool_usage
+from app import estimate_store, jobs, storage, tool_downloads, tool_usage
 from app.extensions import db
 from app.lang import de_en
 from app.models import DurationCount, Response, Survey, utcnow
@@ -575,11 +575,11 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
         raise LifecycleError(de_en("Nur Entwürfe ohne echte Teilnahmen lassen sich löschen. Andere Befragungen können "
                                    "archiviert werden.", "Only drafts without real participations can be deleted. Other surveys "
                                    "can be archived."))
-    from app import maxdiff_hb, snapshots
+    from app import snapshots
 
     snapshots.listing(survey)  # both bring files from the time of folders by number into the survey's own folders
     for item in (i for b in survey.blocks for i in b.items if i.kind and i.kind.long_export):
-        maxdiff_hb._paths(item)
+        estimate_store.paths(item)
     folders = survey_folders(survey.uid)
     from app import contact
     from app.interview import search as interview_search
@@ -653,7 +653,7 @@ def remove_folders(folders):
 
     from flask import current_app
 
-    from app import jobs, report_jobs
+    from app import report_jobs
 
     clean = True
     for folder in folders:

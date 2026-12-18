@@ -19,9 +19,9 @@ import json
 
 import numpy as np
 
-from app import hb, hb_chains, hb_convergence, maxdiff_hb, storage
+from app import estimate_store, hb, hb_chains, hb_convergence, hb_prior, jobs, maxdiff_hb, results_store, storage
 from app.lang import de_en
-from app.maxdiff_hb import FORMAT, _matrices, created_local, load, pool_table, restamp, running, settings, stamp  # noqa: F401
+from app.maxdiff_hb import FORMAT, _matrices, created_local, settings  # noqa: F401 (shared)
 from app.units import fixed
 
 
@@ -44,7 +44,7 @@ def _prepare(item, table, config=None):
     est = blocks[0] if blocks else []
     if len(est) < 2 or len(rows) < hb.MIN_PERSONS:
         return None, None
-    cfg = maxdiff_hb.with_prior(config or settings(), item)
+    cfg = hb_prior.with_prior(config or settings(), item)
     data = {"format": FORMAT, "type": "paired", "design": (item.config.get("design") or {}).get("sig"), "n": n,
             "cats": cats, "persons": [{"pid": pid, "a": [list(x) for x in answered]} for pid, _, answered in rows]}
     digest = hashlib.sha1(json.dumps({**data, "settings": cfg}, sort_keys=True).encode()).hexdigest()
@@ -93,7 +93,7 @@ def run(inp, progress=None):
     r = hb_chains.estimate(person_sets, k, chains=hb_chains.chains_of(cfg), burn=cfg["burn"], draws=cfg["draws"],
                            thin=cfg["thin"], seed=cfg["seed"], prior_cov=prior,
                            summary=functools.partial(maxdiff_hb._mean_over_persons, stat=values), person_stat=values,
-                           progress=progress, **maxdiff_hb.prior_args(cfg, groups),
+                           progress=progress, **hb_prior.prior_args(cfg, groups),
                            spread=functools.partial(maxdiff_hb.zero_centred_spread, M=M))
     beta = r["beta"]
     util = beta @ M.T
@@ -126,9 +126,9 @@ def run(inp, progress=None):
 # --- status, view and the current result (as maxdiff_hb, with this input) -----------------------------------------
 
 def view(item, table, labels):
-    stored = load(item)
+    stored = estimate_store.load(item)
     inp, disconnected = _prepare(item, table, stored.get("settings") if stored else None)
-    out = {"available": inp is not None, "disconnected": disconnected, "marker": running(item), "result": None,
+    out = {"available": inp is not None, "disconnected": disconnected, "marker": jobs.running(item), "result": None,
            "state": None, "stale_created": None, "min_persons": hb.MIN_PERSONS,
            "input_key": inp["key"] if inp else None, "data_key": inp["data_key"] if inp else None,
            "seen_key": stored.get("key") if stored else None}
@@ -136,8 +136,8 @@ def view(item, table, labels):
 
 
 def revisit(item, before, labels):
-    stored = load(item)
-    out = {**before, "marker": running(item), "result": None, "state": None, "stale_created": None,
+    stored = estimate_store.load(item)
+    out = {**before, "marker": jobs.running(item), "result": None, "state": None, "stale_created": None,
            "unknown": bool(stored and stored.get("key") not in (before.get("seen_key"), before.get("input_key")))}
     if out["unknown"] and before.get("data_key") and stored.get("data_key") == before["data_key"]:
         out["unknown"], out["input_key"] = False, stored["key"]
@@ -174,7 +174,7 @@ def current(item):
 
     from flask import g, has_request_context
 
-    path = maxdiff_hb._paths(item)[0]
+    path = estimate_store.paths(item)[0]
     try:
         stamp_ = storage.getmtime(path)
     except OSError:
@@ -182,8 +182,8 @@ def current(item):
     cache = g.setdefault("_hb_current", {}) if has_request_context() else {}
     if (item.id, stamp_) in cache:
         return cache[(item.id, stamp_)]
-    result = maxdiff_hb._read(path)
-    if result and (result.get("type") != "paired" or not maxdiff_hb.fits(
+    result = estimate_store.read(path)
+    if result and (result.get("type") != "paired" or not results_store.fits(
             item, path, result, lambda table: model_input(item, table, result.get("settings")))):
         result = None
     cache[(item.id, stamp_)] = result
@@ -194,17 +194,15 @@ def start(item, table, pool, background=True, config=None):
     """As maxdiff_hb.start: "started", "running", "current", "disconnected" or "nodata"."""
     from flask import current_app
 
-    from app import jobs
-
     app = current_app._get_current_object()
     inp, disconnected = _prepare(item, table, config)
     if inp is None:
         return "disconnected" if disconnected else "nodata"
-    stored = load(item)
+    stored = estimate_store.load(item)
     if stored and stored.get("key") == inp["key"]:
-        restamp(maxdiff_hb._paths(item)[0], stored, pool)
+        results_store.restamp(estimate_store.paths(item)[0], stored, pool)
         return "current"
-    if not jobs.start(app, "paired_hb", maxdiff_hb._paths(item), inp, pool, background, name=f"hb-item-{item.id}"):
+    if not jobs.start(app, "paired_hb", estimate_store.paths(item), inp, pool, background, name=f"hb-item-{item.id}"):
         return "running"
     return "started"
 
@@ -245,11 +243,11 @@ def describe(result, survey=None, lang=None):
     if reader(lang) == "en":
         return (f"Hierarchical Bayes (Bradley-Terry, adjacent categories, with position effect), estimated on "
                 f"{when:%Y-%m-%d %H:%M}; {len(result['pids'])} people ({basis}); {hb_chains.length_text(s, 'en')}, "
-                f"thinning {s['thin']}, seed {s['seed']}{maxdiff_hb.prior_text(s, 'en')}; posterior mean per person"
+                f"thinning {s['thin']}, seed {s['seed']}{hb_prior.prior_text(s, 'en')}; posterior mean per person"
                 f"{hb_convergence.describe(result, 'en')}")
     return (f"Hierarchical Bayes (Bradley-Terry, benachbarte Kategorien, mit Positionseffekt), geschätzt am "
             f"{when:%d.%m.%Y %H:%M}; {len(result['pids'])} Personen ({basis}); {hb_chains.length_text(s, 'de')}, "
-            f"Thinning {s['thin']}, Seed {s['seed']}{maxdiff_hb.prior_text(s, 'de')}; Posterior-Mittel je Person"
+            f"Thinning {s['thin']}, Seed {s['seed']}{hb_prior.prior_text(s, 'de')}; Posterior-Mittel je Person"
             f"{hb_convergence.describe(result, 'de')}")
 
 

@@ -1,6 +1,6 @@
 """Performance audit 2026-10-09, package P7: the HB check kept per data state (N-6), the data page without it,
 the scale profile's sample worked out once per kept answers (N-5), no survey lock without targets (N-10)."""
-from app import balance, export, lifecycle, maxdiff_hb
+from app import balance, export, lifecycle, maxdiff_hb, results_store
 from app.extensions import db
 from app.models import Item, Survey
 from tests.analysis.test_maxdiff_hb import with_dummies
@@ -22,10 +22,10 @@ def test_derived_is_built_once_for_the_same_lists(app):
 def test_hb_check_is_kept_while_the_data_stay(app, client, survey, monkeypatch):
     with_dummies(app, client, n=20)
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50"})
-    maxdiff_hb._FITS.clear()
+    results_store._FITS.clear()
     built = []
-    original = maxdiff_hb.pool_table
-    monkeypatch.setattr(maxdiff_hb, "pool_table", lambda *a: built.append(1) or original(*a))
+    original = results_store.pool_table
+    monkeypatch.setattr(results_store, "pool_table", lambda *a: built.append(1) or original(*a))
     with app.app_context():
         from app import dummy
 

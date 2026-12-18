@@ -24,6 +24,7 @@ from app import (
     conjoint_hb,
     crosstab_book,
     edit_guard,
+    estimate_store,
     export,
     hypotheses,
     lang,
@@ -648,7 +649,7 @@ def _hb_entry(item, lang):
 def _hb_models(survey):
     lang = survey.default_language
     return [_hb_entry(item, lang) for block in survey.blocks for item in block.items
-            if export.hb_module(item) is not None and maxdiff_hb.load(item) is not None]
+            if export.hb_module(item) is not None and estimate_store.load(item) is not None]
 
 
 def _sem_model(survey):

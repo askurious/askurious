@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, column_letters, compare, heavy, report_jobs_web, results_tables, undo
+from app import autosave, column_letters, compare, estimate_store, heavy, jobs, report_jobs_web, results_tables, undo
 from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
@@ -464,19 +464,19 @@ def _sem_job(survey, f, key, sem_key, table):
     """(the model, None) once the job "sem_fit" of this fingerprint has ended (taken into the kept results) or when
     there is nothing to estimate; else (None, its state) after starting it. The part read from the survey waits in
     the kept results ("sem_prep"), so participation numbers never go to the job."""
-    from app import jobs, maxdiff_hb, results_store
+    from app import results_store
     from app.sem import bootstrap as sem_bootstrap
     from app.sem import fit_job as sem_fit_job
     from app.sem import model as sem_model
 
     paths = sem_bootstrap.fit_paths(survey)
-    stored = maxdiff_hb._read(paths[0])
+    stored = estimate_store.read(paths[0])
     if stored and stored.get("key") == sem_key:
         prep = results_store.load(survey, sem_key, f, name="sem_prep")
         if prep is not None:
             found = sem_model.finish(prep[0], sem_fit_job.unpack(stored["found"]))
             results_store.save(survey, sem_key, found, f, name="sem", basis=key)
-            maxdiff_hb._remove(paths[0])
+            estimate_store.remove(paths[0])
             return found, None
     state = sem_bootstrap.fit_state(survey, sem_key)
     if state["state"] == "running":

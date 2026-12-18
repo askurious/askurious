@@ -18,10 +18,10 @@ machine) instead of starting a thread here:
   body, X-Compute-Signature) is sent and accepted only with COMPUTE_SIGNATURE_V1=1, for an outside Rechenknecht of
   an older version; off by default since 2026-10-22 (audit E-02; BETRIEB.md).
 - The Rechenknecht reports progress and the result to /rechenknecht/stand and /rechenknecht/ergebnis (bp). The
-  result is written exactly as a thread here writes it (maxdiff_hb._estimate_and_store): page, export and
+  result is written exactly as a thread here writes it (estimate_store.estimate_and_store): page, export and
   convergence check see no difference.
 - As a net, the status requests of the results page ask the Rechenknecht when nothing was heard for QUIET seconds
-  (follow, from maxdiff_hb.running and segments.running) and fetch a finished result.
+  (follow, from jobs.running and segments.running) and fetch a finished result.
 - Fallback: not reachable, a different code version (version: the estimation code's content) or the job lost there
   (restart): the estimation runs here as before, in a thread with the server's places (HB_PARALLEL). Without
   COMPUTE_URL nothing changes.
@@ -41,7 +41,7 @@ from datetime import datetime, timezone
 
 from flask import current_app
 
-from app import storage
+from app import estimate_store, storage
 
 # kind -> module with run(inp, progress); the kind travels with the job, the module is imported on both machines
 KINDS = {"maxdiff_hb": "app.maxdiff_hb", "conjoint_hb": "app.conjoint_hb",
@@ -63,7 +63,7 @@ MAX_AGE = 300        # seconds a signed message stays valid (clocks of both mach
 SEND_TIMEOUT = 15    # seconds for sending a job
 QUIET = 60           # seconds without a sign from the Rechenknecht before the status request asks it
 ASK_EVERY = 30       # seconds between two such questions
-GIVE_UP = 240        # seconds without any sign: computed here (below maxdiff_hb.STALE_HEARTBEAT)
+GIVE_UP = 240        # seconds without any sign: computed here (below estimate_store.STALE_HEARTBEAT)
 JOB = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
 _version = None
@@ -287,14 +287,12 @@ def _index(app, job):
 def submit(app, kind, paths, inp, pool):
     """Send the estimation to the Rechenknecht: True if it took it (the marker then names the job), False if it is
     not set up, not reachable or has another code version: then the caller computes here as before."""
-    from app import maxdiff_hb
-
     if not enabled(app):
         return False
     job = secrets.token_urlsafe(18)
     sent, real = pseudonym(inp)
     index = _index(app, job)
-    maxdiff_hb._write(index, {"kind": kind, "paths": list(paths), "pool": pool, "real": real, "inp": inp,
+    estimate_store.write(index, {"kind": kind, "paths": list(paths), "pool": pool, "real": real, "inp": inp,
                               "created": _now().isoformat()})
     try:
         r = send(app.config["COMPUTE_URL"], "/auftrag", {"job": job, "kind": kind, "version": version(), "inp": sent},
@@ -309,7 +307,7 @@ def submit(app, kind, paths, inp, pool):
         _remove(index)
         return False
     now = _now().isoformat()
-    maxdiff_hb._write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.0, "key": inp["key"],
+    estimate_store.write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.0, "key": inp["key"],
                                  "pool": pool, "remote": job})
     return True
 
@@ -323,15 +321,13 @@ def _remove(path):
 
 def _take(app, job):
     """The index of the job, taken by this caller alone (a callback and a status request may come at once), or None."""
-    from app import maxdiff_hb
-
     index = _index(app, job)
     taken = f"{index}.{os.getpid()}.{threading.get_ident()}.taken"
     try:
         storage.rename(index, taken)
     except OSError:
         return None
-    data = maxdiff_hb._read(taken)
+    data = estimate_store.read(taken)
     _remove(taken)
     return data
 
@@ -339,9 +335,7 @@ def _take(app, job):
 def deliver(app, job, result=None, error=None):
     """Store the result (or the error) of a job as a thread here would; False for a job this server does not know
     (or one delivered already) and for a result that does not belong to its input."""
-    from app import maxdiff_hb
-
-    index = maxdiff_hb._read(_index(app, job))
+    index = estimate_store.read(_index(app, job))
     if not index:
         return False
     if result is not None and (not isinstance(result, dict) or result.get("key") != index["inp"]["key"]):
@@ -350,18 +344,18 @@ def deliver(app, job, result=None, error=None):
     if not index:
         return False
     result_path, marker_path = index["paths"]
-    marker = maxdiff_hb._read(marker_path) or {}
+    marker = estimate_store.read(marker_path) or {}
     if marker.get("remote") != job:  # stopped by a cleanup (erasure, retention, survey deleted) or another run took
         return True                  # over: nothing is written (code review 2026-10-07, C3)
     try:
         if result is not None:
             result = restore(result, index["real"])
             result.update(pool=index["pool"], created=_now().isoformat())
-            maxdiff_hb._write(result_path, result, make=False)  # not into a folder removed meanwhile
+            estimate_store.write(result_path, result, make=False)  # not into a folder removed meanwhile
             _remove(marker_path)
         else:
             app.logger.error("HB estimation on the Rechenknecht failed: %s", error)
-            maxdiff_hb._write(marker_path, {**marker, "state": "error", "message": str(error)[:500]}, make=False)
+            estimate_store.write(marker_path, {**marker, "state": "error", "message": str(error)[:500]}, make=False)
     except FileNotFoundError:
         pass
     return True
@@ -369,9 +363,7 @@ def deliver(app, job, result=None, error=None):
 
 def _local(app, index):
     """Compute a taken job here, as start() does without a Rechenknecht."""
-    from app import maxdiff_hb
-
-    threading.Thread(target=maxdiff_hb._estimate_and_store,
+    threading.Thread(target=estimate_store.estimate_and_store,
                      args=(app, tuple(index["paths"]), index["inp"], index["pool"], runner(index["kind"])),
                      daemon=True, name="hb-local").start()
 
@@ -379,8 +371,6 @@ def _local(app, index):
 def follow(paths, marker):
     """The marker of a job on the Rechenknecht, brought up to date when nothing was heard for QUIET seconds: a
     finished result fetched (then None), a lost or unreachable job computed here. Called from running()."""
-    from app import maxdiff_hb
-
     app = current_app._get_current_object()
     job = marker.get("remote")
     if marker.get("state") != "running" or not job or not JOB.match(job):
@@ -402,13 +392,13 @@ def follow(paths, marker):
             app.logger.warning("Rechenknecht not reachable: %s", e)
     if state and state.get("state") == "done":
         deliver(app, job, result=state.get("result"))
-        return maxdiff_hb._read(paths[1])
+        return estimate_store.read(paths[1])
     if state and state.get("state") == "error":
         deliver(app, job, error=state.get("message"))
-        return maxdiff_hb._read(paths[1])
+        return estimate_store.read(paths[1])
     if state and state.get("state") in ("queued", "running"):
         marker.update(beat=now.isoformat(), asked=now.isoformat())
-        maxdiff_hb._write(paths[1], marker)
+        estimate_store.write(paths[1], marker)
         return marker
     if (state and state.get("state") == "lost") or quiet >= GIVE_UP:
         index = _take(app, job)
@@ -416,11 +406,11 @@ def follow(paths, marker):
             app.logger.warning("Rechenknecht lost job %s or went silent: computed here", job)
             marker.pop("remote", None)
             marker.update(beat=now.isoformat(), progress=0.0)
-            maxdiff_hb._write(paths[1], marker)
+            estimate_store.write(paths[1], marker)
             _local(app, index)
-        return maxdiff_hb._read(paths[1])
+        return estimate_store.read(paths[1])
     marker["asked"] = now.isoformat()
-    maxdiff_hb._write(paths[1], marker)
+    estimate_store.write(paths[1], marker)
     return marker
 
 

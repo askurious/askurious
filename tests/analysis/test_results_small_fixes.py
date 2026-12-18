@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from werkzeug.datastructures import MultiDict
 
-from app import export, methods, progress, quality, results, runtime
+from app import estimate_store, export, jobs, methods, progress, quality, results, runtime
 from app.extensions import db
 from app.models import Item, Response, Survey, SurveyMember, utcnow
 from tests.conftest import CONSENT_OK, add, fill_consent
@@ -150,7 +150,7 @@ def test_attention_check_on_the_open_page_counts_once_the_page_was_sent(app, cli
 
 
 def test_results_stay_kept_next_to_a_failed_estimation(app, client, survey, monkeypatch):
-    from app import dummy, maxdiff_hb
+    from app import dummy
     from tests.analysis.test_maxdiff import setup
 
     calls = []
@@ -162,10 +162,10 @@ def test_results_stay_kept_next_to_a_failed_estimation(app, client, survey, monk
         db.session.execute(db.update(Response).values(source="real", is_preview=False))
         db.session.commit()
         item = db.session.scalar(db.select(Item).filter_by(type="maxdiff"))
-        _, marker = maxdiff_hb._paths(item)
+        _, marker = estimate_store.paths(item)
         item_id = item.id
-        started = maxdiff_hb._now().isoformat()
-        maxdiff_hb._write(marker, {"state": "error", "started": started, "message": "ValueError: kaputt"})
+        started = estimate_store.now().isoformat()
+        estimate_store.write(marker, {"state": "error", "started": started, "message": "ValueError: kaputt"})
 
     def page():  # the results page, then the page of the analysis, which shows the estimation (from the kept results)
         return (client.get("/surveys/1/results").data.decode()
@@ -176,16 +176,16 @@ def test_results_stay_kept_next_to_a_failed_estimation(app, client, survey, monk
     # (results.refresh_estimates, Ralf 2026-10-03: a click on the HB estimation must not compute the page again)
     assert KEPT in page() and "kaputt" in page() and len(calls) == 1
     with app.app_context():
-        maxdiff_hb._write(marker, {"state": "error", "started": started, "message": "ValueError: anders"})
+        estimate_store.write(marker, {"state": "error", "started": started, "message": "ValueError: anders"})
     assert KEPT in page() and "anders" in page() and len(calls) == 1
     with app.app_context():                                                       # one that died: no heartbeat for long
-        old = (maxdiff_hb._now() - timedelta(seconds=maxdiff_hb.STALE_HEARTBEAT + 60)).isoformat()
-        maxdiff_hb._write(marker, {"state": "running", "started": old, "beat": old, "progress": 0.3})
-        assert maxdiff_hb.running(item)["state"] == "aborted"
+        old = (estimate_store.now() - timedelta(seconds=estimate_store.STALE_HEARTBEAT + 60)).isoformat()
+        estimate_store.write(marker, {"state": "running", "started": old, "beat": old, "progress": 0.3})
+        assert jobs.running(item)["state"] == "aborted"
     assert KEPT in page() and len(calls) == 1
     with app.app_context():                                                       # really running: still kept, its bar shows
-        now = maxdiff_hb._now().isoformat()
-        maxdiff_hb._write(marker, {"state": "running", "started": now, "beat": now, "progress": 0.3})
+        now = estimate_store.now().isoformat()
+        estimate_store.write(marker, {"state": "running", "started": now, "beat": now, "progress": 0.3})
     html = page()
     assert KEPT in html and "data-hb-running" in html and len(calls) == 1
 

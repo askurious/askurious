@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pytest
 
+from app import estimate_store, jobs
 from app.extensions import db
 from app.models import Item, Survey
 from tests.analysis.test_maxdiff import setup
@@ -163,7 +164,7 @@ def test_results_button_estimate_and_export(app, client, survey):
         from app import maxdiff_hb
 
         item = db.session.get(Item, 2)
-        res = maxdiff_hb.load(item)
+        res = estimate_store.load(item)
         # as the results page: without what quality control marks (Q-9), whatever the form sends
         assert res["settings"] == {"burn": 200, "draws": 200, "thin": 2, "seed": 1, "chains": 4, "prior": "wide"} \
             and res["pool"]["drop"]  # the wide prior is the default (2026-11-24)
@@ -242,16 +243,15 @@ def test_background_thread_and_markers(app, client, survey):
     html = client.get("/surveys/1/results/analysis/2?source=dummy").data.decode()
     assert "<strong>fertig</strong>" in html
     with app.app_context():
-        from app import maxdiff_hb
 
         item = db.session.get(Item, 2)
-        _, marker_path = maxdiff_hb._paths(item)
+        _, marker_path = estimate_store.paths(item)
         assert not os.path.exists(marker_path)
         old = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
-        maxdiff_hb._write(marker_path, {"state": "running", "started": old, "beat": old, "progress": 0.4})
-        assert maxdiff_hb.running(item)["state"] == "aborted"
+        estimate_store.write(marker_path, {"state": "running", "started": old, "beat": old, "progress": 0.4})
+        assert jobs.running(item)["state"] == "aborted"
         now = datetime.now(timezone.utc).isoformat()
-        maxdiff_hb._write(marker_path, {"state": "running", "started": now, "beat": now, "progress": 0.4})
+        estimate_store.write(marker_path, {"state": "running", "started": now, "beat": now, "progress": 0.4})
     html = client.get("/surveys/1/results/analysis/2?source=dummy").data.decode()
     assert "data-hb-running" in html and "40 %" in html
     # the bar on the page follows the estimation without reloading the results
@@ -260,7 +260,7 @@ def test_background_thread_and_markers(app, client, survey):
     assert r.get_json() == {"state": "running", "progress": 0.4, "queued": False} and r.headers["Cache-Control"] == "no-store"
     assert client.get("/surveys/1/results/hb/1/status").status_code == 404           # the consent, not MaxDiff
     with app.app_context():
-        maxdiff_hb._write(marker_path, {"state": "error", "started": now, "message": "ValueError: kaputt"})
+        estimate_store.write(marker_path, {"state": "error", "started": now, "message": "ValueError: kaputt"})
     assert client.get("/surveys/1/results/hb/2/status").get_json()["state"] == "error"
     assert "ValueError: kaputt" in client.get("/surveys/1/results/analysis/2?source=dummy").data.decode()
     with app.app_context():

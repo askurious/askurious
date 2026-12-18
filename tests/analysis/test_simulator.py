@@ -7,6 +7,7 @@ import re
 import numpy as np
 import pytest
 
+from app import estimate_store
 from app.extensions import db
 from app.models import Item, Response, Survey, User
 from tests.analysis.test_cbc_results import setup as cbc_setup
@@ -129,9 +130,8 @@ def test_pooled_without_hb_and_hb_page(app, client, survey):
     assert 'name="sim_0_price" value="75"' in html and re.search(r'min="50(\.0)?" max="150(\.0)?"', html)
     # the same numbers as the computation by hand from the stored utilities
     with app.app_context():
-        from app import conjoint_hb
 
-        mean = _hb_shares(conjoint_hb.load(db.session.get(Item, 2)), [[0, None, 0], [1, None, 0], [2, None, 1]],
+        mean = _hb_shares(estimate_store.load(db.session.get(Item, 2)), [[0, None, 0], [1, None, 0], [2, None, 1]],
                           [75, 50, 150], with_none=True)
     product_a = next(x for name, x in shares if name.startswith("Produkt A"))
     assert abs(product_a - mean[0]) < 0.051
@@ -192,11 +192,10 @@ def test_optimise_one_product(app, client, survey):
     assert "Kohli, R., &amp; Krishnamurti, R. (1987)" in html
     rows = re.findall(r"<tr(?: class=\"sim-opt-current\")?><td>(\d+)</td>.*?<td>([\d,]+) %</td>", html, re.S)
     with app.app_context():
-        from app import conjoint_hb
 
         item = db.session.get(Item, 2)
         counts = item.kind.level_counts(item)
-        result = conjoint_hb.load(item)
+        result = estimate_store.load(item)
         best = max(_hb_shares(result, [[a, None, b], [1, None, 0]], [75, 50], with_none=True)[0]
                    for a in range(counts[0]) for b in range(counts[2]))
     assert f"{counts[0] * counts[2]} Varianten" in html
@@ -221,18 +220,18 @@ def test_optimise_one_product(app, client, survey):
 def test_weighting_acts_on_the_mean_over_persons(app, client, survey):
     _hb(app, client)
     with app.app_context():
-        from app import conjoint_hb, results, simulator
+        from app import results, simulator
 
         item = db.session.get(Item, 2)
         data = results.compute(db.session.get(Survey, 1))
         entry = next(e for e in data["items"] if e["item"].id == 2)["cbc"]
         state, _ = simulator.cbc_state(item, {}, own=False)
-        pids = conjoint_hb.load(item)["pids"]
+        pids = estimate_store.load(item)["pids"]
         half = {pid: 2.0 for pid in pids[:20]}                                # the other half has no weight
         weighted = simulator.cbc_compute(item, entry, state, "de", {"pids": half})
         plain = simulator.cbc_compute(item, entry, state, "de")
         assert weighted["persons"] == 20 and plain["persons"] == 40
-        expect = _hb_shares(conjoint_hb.load(item), [p["levels"] for p in state["products"]],
+        expect = _hb_shares(estimate_store.load(item), [p["levels"] for p in state["products"]],
                             [p["price"] for p in state["products"]], rows=slice(0, 20))
         got = {r["label"]["name"]: float(r["sop"].replace(",", ".")) for r in weighted["rows"]}
         assert abs(got["Produkt A"] - expect[0]) < 0.051 and abs(got["Produkt B"] - expect[1]) < 0.051
@@ -373,7 +372,7 @@ def test_maxdiff_selection_pooled_and_hb(app, client, survey):
     with app.app_context():
         from app import maxdiff_hb
 
-        res = maxdiff_hb.load(db.session.get(Item, 2))
+        res = estimate_store.load(db.session.get(Item, 2))
         util = maxdiff_hb.draw_utilities(res)                                   # draws x persons x statements
         assert util.shape[0] > 1 and util.shape[1] == 40
         col = {i: c for c, i in enumerate(res["est"])}
@@ -418,10 +417,9 @@ def test_acbc_on_hb_utilities_with_list_price(app, client, survey):
     assert 'id="sim-2"' in html and "data-sim-summed" in html and 'name="sim_0_price"' in html
     assert "„Keine davon“ anbieten" not in html and "keine Wahl von nichts" in html
     with app.app_context():
-        from app import conjoint_hb
 
         item = db.session.get(Item, 2)
-        result = conjoint_hb.load(item)
+        result = estimate_store.load(item)
         lo, hi = result["price_range"]
         listed = [item.kind.byo_price(item, [0, 0, 0, 0]), item.kind.byo_price(item, [1, 1, 1, 1])]
     price = round((lo + hi) / 2, 2)
@@ -431,7 +429,7 @@ def test_acbc_on_hb_utilities_with_list_price(app, client, survey):
     shares = _shares(html)
     assert len(shares) == 2 and "First Choice" in html
     with app.app_context():
-        expect = _hb_shares(conjoint_hb.load(db.session.get(Item, 2)), [[0, 0, 0, 0], [1, 1, 1, 1]],
+        expect = _hb_shares(estimate_store.load(db.session.get(Item, 2)), [[0, 0, 0, 0], [1, 1, 1, 1]],
                             [price, min(max(listed[1], lo), hi)])
     got = {name: x for name, x in shares}
     assert abs(got["Produkt A"] - expect[0]) < 0.051                            # B: its list price (field emptied)
@@ -566,10 +564,10 @@ def test_acbc_optimise_leaves_out_list_prices_outside_the_shown_prices(app, clie
     with app.app_context():
         from werkzeug.datastructures import MultiDict
 
-        from app import conjoint_hb, results, simulator
+        from app import results, simulator
 
         item = db.session.get(Item, 2)
-        lo, hi = conjoint_hb.load(item)["price_range"]
+        lo, hi = estimate_store.load(item)["price_range"]
         # level 1 of the first attribute costs more than any price shown
         monkeypatch.setattr(simulator, "_list_price", lambda it, levels: hi + 100 if levels[0] == 1 else lo)
         entry = next(e for e in results.compute(db.session.get(Survey, 1))["items"] if e["item"].id == 2)["acbc"]

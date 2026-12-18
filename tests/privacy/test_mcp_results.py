@@ -4,6 +4,7 @@ n, frequencies with shares, mean and SD from the results page's logic; a number 
 scope data:read and the role "Bearbeiten"."""
 from datetime import datetime
 
+from app import estimate_store
 from app.extensions import db
 from app.models import Item, Response
 from tests.conftest import add
@@ -113,7 +114,7 @@ def test_model_results_only_what_is_kept_and_small_numbers_hidden(app, client, s
     empty = _result(_tool(api, token, "get_model_estimates", survey_id=1))["structuredContent"]
     assert empty["hb"] == [] and empty["sem"] is None and empty["quality"] is None
     persons = {"n": 12}
-    monkeypatch.setattr(maxdiff_hb, "load", lambda item: {"stored": True})
+    monkeypatch.setattr(estimate_store, "load", lambda item: {"stored": True})
     monkeypatch.setattr(maxdiff_hb, "current", lambda item: {"pids": list(range(persons["n"]))})
     monkeypatch.setattr(maxdiff_hb, "summary", lambda res, labels: {
         "rows": [{"label": "Preis", "score": 31.23456, "lo": 28.0, "hi": 34.5, "u": 1.2}], "anchored": False,

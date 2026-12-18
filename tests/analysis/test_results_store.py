@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import pytest
 
-from app import results, results_store
+from app import estimate_store, results, results_store
 from app.extensions import db
 from app.models import Item, Response, Survey, SurveyMember, utcnow
 from tests.items.test_other_option import _setup
@@ -294,14 +294,14 @@ def test_results_stay_kept_while_an_estimation_runs(app, client, survey, compute
     assert KEPT in _page(client) and len(computed) == 1
     with app.app_context():
         item = db.session.scalar(db.select(Item).filter_by(type="maxdiff"))
-        result_path, marker = maxdiff_hb._paths(item)
-        maxdiff_hb._write(marker, {"state": "running", "started": maxdiff_hb._now().isoformat(), "progress": 0.2})
+        result_path, marker = estimate_store.paths(item)
+        estimate_store.write(marker, {"state": "running", "started": estimate_store.now().isoformat(), "progress": 0.2})
     # starting and running: the kept results stay, only the view of the estimate is read anew (Ralf, 2026-10-03)
     assert KEPT in _page(client) and KEPT in _page(client) and len(computed) == 1
     os.remove(marker)
     assert KEPT in _page(client) and len(computed) == 1
     with app.app_context():                                             # a stored estimate: other results
-        maxdiff_hb._write(result_path, {"format": maxdiff_hb.FORMAT, "key": "eine andere Schätzung"})
+        estimate_store.write(result_path, {"format": maxdiff_hb.FORMAT, "key": "eine andere Schätzung"})
     assert FRESH in _page(client) and len(computed) == 2                # an estimate of other settings: computed again
 
 

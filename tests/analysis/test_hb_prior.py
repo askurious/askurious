@@ -1,9 +1,10 @@
 """The prior on the spread between persons of the HB estimation (app/hb.py): the fixed inverse Wishart (default,
 unchanged) and the hierarchical prior of Huang & Wand (2013), generalised to blocks; its choice per question on the
-results page (maxdiff_hb.PRIOR_KEY) and what it does to the key of a stored result."""
+results page (hb_prior.PRIOR_KEY) and what it does to the key of a stored result."""
 import numpy as np
 import pytest
 
+from app import estimate_store, hb_prior, results_store
 from app.extensions import db
 from app.models import Item
 from tests.analysis.test_maxdiff_hb import person_sets, simulate, with_dummies
@@ -163,25 +164,25 @@ def test_choice_on_the_results_page_and_the_key(app, client, survey):
         from app import maxdiff_hb, segments, simulator
 
         item = db.session.get(Item, 2)
-        first = maxdiff_hb.load(item)
+        first = estimate_store.load(item)
         # the default since 2026-11-24: the wide prior, named in the settings; nothing stored in the question
         assert first["settings"] == {"burn": 200, "draws": 200, "thin": 2, "seed": 1, "chains": 4, "prior": "wide"}
-        assert "hb_prior" not in item.config and maxdiff_hb.prior_of(item) == "wide"
-        table = maxdiff_hb.pool_table(item.survey, first["pool"])
+        assert "hb_prior" not in item.config and hb_prior.prior_of(item) == "wide"
+        table = results_store.pool_table(item.survey, first["pool"])
         lc_key = segments.model_input(item, table)["key"] if segments.model_input(item, table) else None
         config_before = simulator.without_sim(item.config)
     # switching the field: saved and estimated anew, the result says which prior
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50", "prior": "hw"})
     with app.app_context():
         item = db.session.get(Item, 2)
-        second = maxdiff_hb.load(item)
-        assert item.config["hb_prior"] == "hw" and maxdiff_hb.prior_of(item) == "hw"
+        second = estimate_store.load(item)
+        assert item.config["hb_prior"] == "hw" and hb_prior.prior_of(item) == "hw"
         assert second["settings"] == {"burn": 200, "draws": 200, "thin": 2, "seed": 1, "chains": 4, "prior": "hw"}
         assert second["key"] != first["key"] and second["data_key"] == first["data_key"]
         assert maxdiff_hb.current(item) is not None
         # a setting of the results page: neither the questionnaire nor the latent classes see it
         assert simulator.without_sim(item.config) == config_before
-        table = maxdiff_hb.pool_table(item.survey, second["pool"])
+        table = results_store.pool_table(item.survey, second["pool"])
         assert (segments.model_input(item, table)["key"] if segments.model_input(item, table) else None) == lc_key
     html = client.get("/surveys/1/results/analysis/2?source=dummy").data.decode()
     assert '<option value="hw" selected>' in html and "Priori der Streuung hierarchisch (Huang &amp; Wand, 2013)" in html
@@ -193,7 +194,7 @@ def test_choice_on_the_results_page_and_the_key(app, client, survey):
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50", "prior": "iw"})
     with app.app_context():
         item = db.session.get(Item, 2)
-        fixed = maxdiff_hb.load(item)
+        fixed = estimate_store.load(item)
         assert item.config["hb_prior"] == "iw" and "prior" not in fixed["settings"]
     book = client.get("/surveys/1/export/codebook.csv?source=dummy").data.decode("utf-8-sig")
     assert "feste Priori der Streuung" in next(line for line in book.splitlines() if line.startswith("md_hb_prob1"))
@@ -201,7 +202,7 @@ def test_choice_on_the_results_page_and_the_key(app, client, survey):
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50", "prior": "wide"})
     with app.app_context():
         item = db.session.get(Item, 2)
-        assert "hb_prior" not in item.config and maxdiff_hb.load(item)["key"] == first["key"]
+        assert "hb_prior" not in item.config and estimate_store.load(item)["key"] == first["key"]
     # an unknown value changes nothing
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50", "prior": "xyz"})
     with app.app_context():
@@ -216,7 +217,7 @@ def test_stored_default_result_goes_stale_when_the_prior_changes(app, client, su
 
         item = db.session.get(Item, 2)
         assert maxdiff_hb.current(item) is not None
-        maxdiff_hb.choose_prior(item, "hw")                      # chosen, not estimated yet
+        hb_prior.choose_prior(item, "hw")                      # chosen, not estimated yet
         db.session.commit()
         assert maxdiff_hb.current(db.session.get(Item, 2)) is None
 
@@ -278,7 +279,7 @@ def test_wide_choice_on_the_results_page(app, client, survey):
         item.config = {**item.config, "hb_prior": "wide"}  # stored by the version before the new default
         db.session.commit()
         item = db.session.get(Item, 2)
-        assert maxdiff_hb.prior_of(item) == "wide" and maxdiff_hb.current(item) is not None
+        assert hb_prior.prior_of(item) == "wide" and maxdiff_hb.current(item) is not None
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50", "prior": "weit"})
     with app.app_context():
         assert db.session.get(Item, 2).config["hb_prior"] == "wide"
@@ -388,20 +389,20 @@ def test_results_of_the_former_default_go_stale_and_come_back_with_the_fixed_pri
         from app import maxdiff_hb
 
         item = db.session.get(Item, 2)
-        old = maxdiff_hb.load(item)
+        old = estimate_store.load(item)
         assert "prior" not in old["settings"]
         item.config = {k: v for k, v in item.config.items() if k != "hb_prior"}   # as a question from before
         db.session.commit()
         item = db.session.get(Item, 2)
-        assert maxdiff_hb.prior_of(item) == "wide" and maxdiff_hb.current(item) is None
-        assert maxdiff_hb.load(item)["key"] == old["key"]                       # still stored
+        assert hb_prior.prior_of(item) == "wide" and maxdiff_hb.current(item) is None
+        assert estimate_store.load(item)["key"] == old["key"]                       # still stored
     html = client.get("/surveys/1/results/analysis/2?source=dummy").data.decode()
     assert "keine aktuelle HB-Schätzung" in html and "eine andere Priori" in html
     with app.app_context():
         from app import maxdiff_hb
 
         item = db.session.get(Item, 2)
-        maxdiff_hb.choose_prior(item, "iw")
+        hb_prior.choose_prior(item, "iw")
         db.session.commit()
         item = db.session.get(Item, 2)
-        assert maxdiff_hb.current(item) is not None and maxdiff_hb.load(item)["created"] == old["created"]
+        assert maxdiff_hb.current(item) is not None and estimate_store.load(item)["created"] == old["created"]
