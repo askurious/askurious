@@ -23,6 +23,7 @@ from datetime import datetime, timedelta
 from flask import url_for
 from markupsafe import Markup
 
+from app import models
 from app.extensions import db
 from app.lang import de_en
 from app.models import Survey, SurveyMember, User, WorkGroup, WorkGroupMember
@@ -151,7 +152,7 @@ def reset_by_org(user, org_name, by_name, now=None):
     person reads it after every sign-in for RESET_DAYS, whoever used the link, so a link used by someone else does not go unseen (Ralf 2026-12-06). Whoever
     signed in with the link sees it too, but cannot take it away before the person sees it."""
     display = user.display if isinstance(user.display, dict) else {}
-    at = (now or datetime.utcnow()).replace(microsecond=0).isoformat()
+    at = (now or models.utcnow()).replace(microsecond=0).isoformat()
     user.display = dict(display, **{RESET: {"org": str(org_name)[:200], "by": str(by_name)[:200], "at": at}})
 
 
@@ -166,7 +167,7 @@ def reset_notice(user, shown=None, now=None):
         at = datetime.fromisoformat(str(noted.get("at"))) if isinstance(noted, dict) else None
     except ValueError:
         at = None
-    if at is None or at + timedelta(days=RESET_DAYS) < (now or datetime.utcnow()):
+    if at is None or at + timedelta(days=RESET_DAYS) < (now or models.utcnow()):
         user.display = {k: v for k, v in display.items() if k != RESET}
         return None, None
     key = str(noted.get("at"))
