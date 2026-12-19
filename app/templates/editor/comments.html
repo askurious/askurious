@@ -8,14 +8,23 @@
 <div class="tabpage-grid">
 <section class="panel comments-page">
   <h2>💬 {{ de_en("Kommentare aus Testdurchläufen", "Comments from test runs") }} <span class="hint">{{ de_en("aus der Vorschau im Editor und über Pretest-Links", "from the preview in the editor and via pretest links") }}</span></h2>
+  {% if view.chips %}
+  <div class="comment-filter">
+    <p>{{ de_en("Gezeigt:", "Showing:") }} <strong{% if view.code %} class="comment-code"{% endif %}>{{ view.label }}</strong> · <a href="{{ url_for('editor.comments_page', survey_id=survey.id, show=show) }}">{{ de_en("alle Kommentare der Befragung zeigen", "show all comments of the survey") }}</a></p>
+    <nav class="comment-chips" aria-label="{{ de_en('Kommentare dieses Blocks', 'Comments of this block') }}">
+      {% for chip in view.chips %}<a class="facet-chip{% if chip.current %} is-on{% endif %}" href="{{ url_for('editor.comments_page', survey_id=survey.id, show=show, **chip.keep) }}"{% if chip.current %} aria-current="true"{% endif %}><span{% if chip.code %} class="comment-code"{% endif %}>{{ chip.label }}</span> {{ chip.n }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+  {% endif %}
   <p class="tabs-inline">
-    <a href="?show=open" {% if show != "all" %}aria-current="page"{% endif %}>{{ de_en("offen ({n})", "open ({n})", n=n_open) }}</a> ·
-    <a href="?show=all" {% if show == "all" %}aria-current="page"{% endif %}>{{ de_en("alle ({n})", "all ({n})", n=n_all) }}</a>
-    · <a href="{{ url_for('editor.index', survey_id=survey.id, lang=lang) }}">{{ de_en("zurück zum Fragebogen", "back to the questionnaire") }}</a>
+    <a href="{{ url_for('editor.comments_page', survey_id=survey.id, show='open', **view.keep) }}" {% if show != "all" %}aria-current="page"{% endif %}>{{ de_en("offen ({n})", "open ({n})", n=view.n_open) }}</a> ·
+    <a href="{{ url_for('editor.comments_page', survey_id=survey.id, show='all', **view.keep) }}" {% if show == "all" %}aria-current="page"{% endif %}>{{ de_en("alle ({n})", "all ({n})", n=view.n_all) }}</a>
+    · <a href="{{ url_for('editor.index', survey_id=survey.id, lang=lang) }}{% if view.keep.item %}#item-{{ view.keep.item }}{% elif view.block %}#block-{{ view.block }}{% endif %}">{{ de_en("zurück zum Fragebogen", "back to the questionnaire") }}</a>
   </p>
-  {% if not comments %}<p class="muted">{{ de_en("Keine offenen Kommentare.", "No open comments.") if show != "all" else de_en("Noch keine Kommentare.", "No comments yet.") }}</p>{% endif %}
+  {% if not view.rows %}<p class="muted">{{ de_en("Keine offenen Kommentare.", "No open comments.") if show != "all" else de_en("Noch keine Kommentare.", "No comments yet.") }}</p>{% endif %}
   <ul class="plain comment-list">
-    {% for c in comments %}
+    {% for c in view.rows %}
     <li class="comment comment-{{ c.status }}{% if c.shot %} has-shot{% endif %}" id="comment-{{ c.id }}">
       {% if c.shot %}{% set shot_url = url_for('editor.preview_comment_shot', survey_id=survey.id, comment_id=c.id) %}
       <a class="comment-shot" href="{{ shot_url }}" data-comment-shot data-caption="{{ c.target }}{% if c.env %} · {{ env_label(c.env) }}{% endif %}">
@@ -37,7 +46,7 @@
       {% if c.note %}<p class="comment-note"><strong>{{ de_en("Notiz:", "Note:") }}</strong> {{ c.note }}</p>{% endif %}
       {% if can_edit %}
       <form method="post" action="{{ url_for('editor.handle_comment', survey_id=survey.id, comment_id=c.id) }}" class="comment-actions">
-        {{ csrf() }}<input type="hidden" name="show" value="{{ show }}">
+        {{ csrf() }}<input type="hidden" name="show" value="{{ show }}">{% for name, value in view.keep.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
         <input name="note" placeholder="{{ de_en('Notiz (optional), z. B. was geändert wurde', 'Note (optional), e.g. what was changed') }}" aria-label="{{ de_en('Notiz', 'Note') }}">
         {% if c.status == "open" %}
         <button class="button button-small" name="status" value="resolved">{{ de_en("Erledigt", "Done") }}</button>

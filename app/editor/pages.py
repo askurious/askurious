@@ -83,7 +83,7 @@ def index(survey_id):
 
     # an example survey seen only as one: the team's comments stay with the team (access.showcase_only)
     team_notes = not access.showcase_only(current_user, survey)
-    comment_items, comment_blocks = comments.open_counts(survey) if team_notes else ({}, {})
+    open_comments = comments.open_counts(survey) if team_notes else comments.OpenCounts({}, {}, {}, 0)
     from app.diary import base as diary
 
     # a diary study: the blocks in sections, one per part (entry survey, short surveys, exit survey)
@@ -92,7 +92,7 @@ def index(survey_id):
         "editor/index.html",
         canvas_blocks=canvas, part_heads=part_heads, part_tail=part_tail, diary=diary,
         take_over=diary.take_over_sources(survey, current_user) if diary.is_diary(survey) and survey.is_editable else [],
-        comment_items=comment_items, comment_blocks=comment_blocks, team_notes=team_notes,
+        open_comments=open_comments, team_notes=team_notes,
         # questions with "Nur zeigen, wenn …" (app/item_condition.py): {item id: the condition in words}
         cond_items={i.id: item_condition.text(i, survey.default_language, shown=True) for i in survey.elements()
                     if item_condition.of(i)},

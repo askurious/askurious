@@ -4,7 +4,7 @@ import re
 
 from app import comments
 from app.extensions import db
-from app.models import PreviewComment
+from app.models import Block, Item, PreviewComment, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent
 
 
@@ -121,3 +121,61 @@ def test_testers_on_the_pretest_link_comment_on_the_whole_questionnaire(app, cli
     mine = phone.post(path + "/comment", data={"whole": "1", "text": "Danke, gut", "name": "Lea"}).json
     assert mine["author"] == "Lea" and mine["target"] == "Ganzer Fragebogen"
     assert phone.post(f"{path}/comment/{mine['id']}/delete").status_code == 200   # own, during the run
+
+
+def _comment(client, text, **where):
+    reply = client.post("/surveys/1/editor/preview/comment", data={"text": text, **where})
+    assert reply.status_code == 200
+    return reply.json["id"]
+
+
+def _listed(client, query):
+    html = client.get("/surveys/1/editor/comments" + query).data.decode()
+    return html, re.findall(r'<p class="comment-text">(.*?)</p>', html)
+
+
+def test_a_speech_bubble_opens_only_the_comments_of_its_place(app, client, survey):
+    """Ralf 2026-12-19: the bubble on an element led to all comments, and a block said 10 open with 8 on its
+    elements: the other two were on a whole page."""
+    _setup(client)
+    first = _comment(client, "zu intro", block_id="2", item_id="2")
+    _comment(client, "noch einer zu intro", block_id="2", item_id="2")
+    _comment(client, "zum zweiten Text", block_id="2", item_id="4")
+    _comment(client, "zur ganzen Seite", block_id="2", page="2")
+    editor = client.get("/surveys/1/editor/").data.decode()
+    links = dict(re.findall(r'badge-comment" href="/surveys/1/editor/comments\?([^"]*)"[^>]*>([^<]*)</a>', editor))
+    assert links == {"block=2": "💬 4 offen", "block=2&amp;part=page": "davon 1 zur ganzen Seite",
+                     "item=2": "💬 2", "item=4": "💬 1"}
+    html, texts = _listed(client, "?item=2")
+    assert texts == ["noch einer zu intro", "zu intro"] and "offen (2)" in html
+    chips = re.findall(r'class="facet-chip[^>]*><span[^>]*>(.*?)</span> (\d+)</a>', html)
+    assert chips[0] == ("ganzer Block", "4") and ("intro", "2") in chips and ("ganze Seite", "1") in chips
+    assert sum(int(n) for _, n in chips[1:]) == 4                                 # the parts add up to the block
+    assert _listed(client, "?block=2&part=page")[1] == ["zur ganzen Seite"]
+    assert len(_listed(client, "?block=2")[1]) == len(_listed(client, "")[1]) == 4
+    assert len(_listed(client, "?item=999")[1]) == 4                              # an old link narrows nothing
+    back = client.post(f"/surveys/1/editor/comments/{first}", data={"status": "resolved", "show": "open", "item": "2"})
+    assert "item=2" in back.headers["Location"]                                   # the list stays narrowed
+    assert _listed(client, "?item=2")[1] == ["noch einer zu intro"]
+    assert len(_listed(client, "?item=2&show=all")[1]) == 2
+
+
+def test_comments_follow_a_moved_element_and_outlive_a_deleted_one(app, client, survey):
+    _setup(client)
+    _comment(client, "zu intro", block_id="2", item_id="2")
+    _comment(client, "zum zweiten Text", block_id="2", item_id="4")
+    with app.app_context():
+        new = Block(survey_id=1, position=9, titles={"de": "Ziel"})
+        db.session.add(new)
+        db.session.flush()
+        target = new.id
+        db.session.get(Item, 2).block_id = target
+        db.session.commit()
+    assert client.post("/surveys/1/editor/items/4/delete").status_code == 302
+    with app.app_context():
+        counts = comments.open_counts(db.session.get(Survey, 1))
+        assert counts.by_item == {2: 1} and counts.by_block == {target: 1, 2: 1}
+        assert counts.rest == {2: {comments.GONE: 1}} and counts.total == 2
+    assert "davon 1 zu gelöschten Elementen" in client.get("/surveys/1/editor/").data.decode()
+    assert _listed(client, "?item=2")[1] == _listed(client, f"?block={target}")[1] == ["zu intro"]
+    assert _listed(client, "?block=2&part=gone")[1] == ["zum zweiten Text"]
