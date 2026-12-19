@@ -224,6 +224,9 @@ p.start-check { margin: 0 0 12px; }
 .value-links-target label.check { max-width: 460px; }
 .value-target-input { max-width: 120px; }
 .value-links-buttons { margin: 0; }
+/* "Stand für alle" above the table of the links per person (concept stand-fuer-alle, E9) */
+.value-overview { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface-2); }
+.value-overview form { margin: 0; }
 .value-links .value-group :is(th, td) { background: var(--bg); font-weight: 650; border-top: 1px solid var(--border-strong); }
 .value-links .value-group th .hint { font-weight: 400; margin-left: 6px; }
 .value-links .value-group-none th { font-weight: 600; color: var(--muted); }

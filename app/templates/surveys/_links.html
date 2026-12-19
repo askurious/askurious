@@ -127,7 +127,19 @@
     {% elif own_groups %}<input type="hidden" name="stop" value="">{% endif %}
     {{ autosave_bar(small=true) }}
   </form>
+  {# "Stand für alle" (concept stand-fuer-alle, Ralf 2026-12-19, E1/E9): the link is the switch; only admins #}
+  {% set overview = overview_shares.get(own_param) if overview_shares is defined else none %}
+  {% if overview %}
+  <div class="value-overview" id="value-links-overview">
+    <strong>{{ de_en("Stand für alle", "Status for everyone") }}</strong>
+    <div class="value-link-copy"><input value="{{ overview.url }}" readonly data-select-all id="vo-url" aria-label="{{ de_en('Link „Stand für alle“', 'Link “Status for everyone”') }}"><button type="button" class="button button-small button-secondary" data-copy="#vo-url">{{ de_en("Kopieren", "Copy") }}</button></div>
+    <a class="small" href="{{ overview.url }}" target="_blank" rel="noopener">{{ de_en("öffnen ↗", "open ↗") }}</a>
+    <span class="hint">{{ {"names": de_en("mit Namen", "with names"), "anon": de_en("ohne Namen", "without names"), "groups": de_en("nur Gruppen", "groups only")}[overview.kind] }}{% if overview.expires.year < 9999 %} · {{ de_en("gilt bis {d}", "valid until {d}", d=overview.expires|localdate) }}{% endif %}</span>
+    <form method="post" action="{{ url_for('surveys.value_links_overview_withdraw', survey_id=survey.id) }}">{{ csrf() }}<input type="hidden" name="param" value="{{ own_param }}"><button class="button button-small button-secondary danger">{{ de_en("Widerrufen", "Revoke") }}</button></form>
+  </div>
+  {% endif %}
   <div class="button-row value-links-buttons">
+    <button type="button" class="button button-secondary" data-dialog-open="value-links-overview-dialog" aria-haspopup="dialog">{{ de_en("Stand für alle", "Status for everyone") }}</button>
     <button type="button" class="button button-secondary" data-dialog-open="vg-new" aria-haspopup="dialog">{{ de_en("+ Gruppe", "+ Group") }}</button>
     <button type="button" class="button" data-dialog-open="value-links-add" aria-haspopup="dialog">{{ de_en("Links anlegen", "Create links") }}</button>
   </div>
@@ -190,6 +202,19 @@
   {% for g in own_groups %}{{ group_dialog(link_sections|selectattr("group")|map(attribute="group")|selectattr("code", "equalto", g.code)|first) }}{% endfor %}
   {{ group_dialog(none) }}
   {% call dialog("value-links-add", de_en("Links anlegen", "Create links"), wide=true) %}{{ add_form(false, true) }}{% endcall %}
+  {% call dialog("value-links-overview-dialog", de_en("Stand für alle teilen", "Share the status with everyone")) %}
+  <form method="post" action="{{ url_for('surveys.value_links_overview', survey_id=survey.id) }}" class="stack">
+    {{ csrf() }}<input type="hidden" name="param" value="{{ own_param }}">
+    <p>{{ de_en("Wer diesen Link hat, sieht ohne Anmeldung den Stand aller Gruppen und Personen dieser Links. Teilnahmelinks und Codes zeigt er nie.", "Whoever has this link sees, without signing in, the status of all groups and people of these links. It never shows participation links or codes.") }}</p>
+    <fieldset><legend>{{ de_en("Personen zeigen", "Show people") }}</legend>
+      <label class="check"><input type="radio" name="kind" value="names" checked> {{ de_en("mit Namen", "with names") }} <span class="hint">{{ de_en("wie in der Tabelle", "as in the table") }}</span></label>
+      <label class="check"><input type="radio" name="kind" value="anon"> {{ de_en("ohne Namen", "without names") }} <span class="hint">{{ de_en("„Person 1“, „Person 2“ …; Gruppen mit Namen", "“Person 1”, “Person 2” …; groups with names") }}</span></label>
+      <label class="check"><input type="radio" name="kind" value="groups"> {{ de_en("nur Gruppen", "groups only") }} <span class="hint">{{ de_en("Summe je Gruppe gegen ihr Soll, keine Personen", "sum per group against its target, no people") }}</span></label>
+    </fieldset>
+    <p class="hint">{{ de_en("Gilt bis nach dem Feldende und lässt sich jederzeit widerrufen.", "Valid until after the end of fieldwork; can be revoked at any time.") }}{% if overview %} {{ de_en("Der bisherige Link hört dann auf zu gelten.", "The current link then stops working.") }}{% endif %}</p>
+    <div class="form-actions"><button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button><button class="button">{{ de_en("Link anlegen", "Create link") }}</button></div>
+  </form>
+  {% endcall %}
   {% endif %}
   {% if groups and sees_names %}
   <p class="value-links-actions"><a class="button button-small button-secondary" href="{{ url_for('surveys.value_links_csv', survey_id=survey.id) }}">{{ de_en("Liste herunterladen (CSV)", "Download the list (CSV)") }}</a>

@@ -300,23 +300,67 @@ def value_board(survey, name):
     return next((b for b in survey.boards if (b.settings or {}).get("value_links") == name), None)
 
 
+def _made_value_board(survey, name):
+    """(the dashboard of value_board, made if there is none, None) or (None, error); the caller commits."""
+    board = value_board(survey, name)
+    if board is None:
+        if len(survey.boards) >= MAX_BOARDS:
+            return None, de_en("Höchstens {n} Dashboards je Befragung; bitte zuerst eines löschen.",
+                               "At most {n} dashboards per survey; please delete one first.", n=MAX_BOARDS)
+        known = _known(survey)
+        board = Board(name=de_en("Eigene Teilnahmen je Link", "Own participations per link"),
+                      tiles=[_tile("field:count", known["field:count"], 12)] if "field:count" in known else [],
+                      settings={"value_links": name},
+                      position=max((b.position for b in survey.boards), default=-1) + 1)
+        survey.boards.append(board)
+        db.session.flush()
+    return board, None
+
+
 def ensure_value_board(survey, param):
     """With the tick "Dashboard für jede Person anlegen": the dashboard of value_board, made if there is none (a
     single tile, the number of participations, so each person sees only how many took part through their link),
     and a link of it for each value without one. Returns (added, error); the caller commits."""
-    board = value_board(survey, param["name"])
-    if board is None:
-        if len(survey.boards) >= MAX_BOARDS:
-            return 0, de_en("Höchstens {n} Dashboards je Befragung; bitte zuerst eines löschen.",
-                            "At most {n} dashboards per survey; please delete one first.", n=MAX_BOARDS)
-        known = _known(survey)
-        board = Board(name=de_en("Eigene Teilnahmen je Link", "Own participations per link"),
-                      tiles=[_tile("field:count", known["field:count"], 12)] if "field:count" in known else [],
-                      settings={"value_links": param["name"]},
-                      position=max((b.position for b in survey.boards), default=-1) + 1)
-        survey.boards.append(board)
-        db.session.flush()
+    board, error = _made_value_board(survey, param["name"])
+    if error:
+        return 0, error
     return add_value_shares(survey, board, param)
+
+
+def _overview_links(survey, name):
+    return [s for board in survey.boards for s in board.shares
+            if s.param == name and s.link_group == link_groups.ALL and not s.revoked]
+
+
+def ensure_overview_share(survey, name, kind):
+    """The link "Stand für alle" of the links per person of parameter `name` (concept stand-fuer-alle, E1, E2, E6):
+    one link of the dashboard of value_board that shows every group and person, with names, numbered or only the
+    groups (kind, link_groups.KINDS); a link made before is revoked, so there is one at a time. Valid until after the
+    field end. Returns (share, error); the caller commits."""
+    if kind not in link_groups.KINDS:
+        return None, de_en("Bitte wählen, was der Link von Personen zeigt.", "Please choose what the link shows of people.")
+    if not link_groups.allowed_of(survey, name):
+        return None, de_en("Diese Links gibt es nicht (mehr).", "These links do not exist (any more).")
+    board, error = _made_value_board(survey, name)
+    if error:
+        return None, error
+    for old in _overview_links(survey, name):
+        revoke(old)
+    days, expires = _validity(survey, "field")
+    share = BoardShare(token=secrets.token_urlsafe(24), label=de_en("Stand für alle", "Status for everyone"), hall=False,
+                       expires_at=expires, revoked=False, opens=0, valid=days, param=name, value=kind,
+                       link_group=link_groups.ALL)
+    board.shares.append(share)
+    return share, None
+
+
+def revoke_overview(survey, name):
+    """"Widerrufen" of the link "Stand für alle": it shows nothing from now on. Returns whether there was one; the
+    caller commits."""
+    found = _overview_links(survey, name)
+    for share in found:
+        revoke(share)
+    return bool(found)
 
 
 @bp.route("/<int:board_id>/link/<int:share_id>/withdraw", methods=["POST"])
@@ -354,6 +398,8 @@ def _shared(token):
 def _only(share):
     """What a link counts: (URL parameter, value) of a provider or a person, (URL parameter, values of its links) of a
     group of links per person (E8; a group that is gone counts nothing), or None for everyone."""
+    if share.param and share.link_group == link_groups.ALL:  # "Stand für alle": every own link of the parameter
+        return (share.param, tuple(link_groups.allowed_of(share.board.survey, share.param)))
     if share.param and share.link_group:
         return (share.param, link_groups.group_values(share.board.survey, share.param, share.link_group) or ())
     return (share.param, share.value) if share.param else None

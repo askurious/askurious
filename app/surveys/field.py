@@ -75,6 +75,8 @@ def field(survey_id):
                            if survey.role_of(current_user) == "admin" else {},
                            group_shares=__import__("app.boards", fromlist=["group_share_urls"]).group_share_urls(survey)
                            if survey.role_of(current_user) == "admin" else {},
+                           overview_shares=__import__("app.boards", fromlist=["overview_shares"]).overview_shares(survey)
+                           if survey.role_of(current_user) == "admin" else {},
                            value_board=__import__("app.boards", fromlist=["value_board"]).value_board,
                            panel=panel, **_rule_conditions(survey), **_copy_links(survey),
                            geo_counts=__import__("app.geoip", fromlist=["field_counts"]).field_counts(survey),

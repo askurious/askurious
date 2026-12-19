@@ -162,6 +162,8 @@ In many seminars the students recruit participants themselves, for example among
 
 **2. A dashboard link per person.** With the tick **"Create a dashboard link for each person and group"** each person also gets a link to a dashboard that shows only the number of their own participations, and each group one that shows the participations through all its links against its target (column "Their status", in the group's row). So the students can look up themselves how far they and their group are, without access to the survey. A group made later gets its link when you tick the box again. Next time Askurious uses the same dashboard again.
 
+If each person should also see where the others stand, create one shared link with **“Status for everyone”** above the table. Without signing in it shows all groups with their sum against the target and below them their people with started, completed and usable. In the dialog you choose whether the people appear with names, only numbered (“Person 1”, “Person 2” …) or not at all (groups only). It never shows participation links or codes. There is only ever one such link: a new one replaces the old one, and “Revoke” switches it off. Tell the students beforehand that everyone with the link sees their status.
+
 **3. Hand them out.** The links come as a list to copy and as **QR cards to cut out**, one card per person. If the platform sends emails, "Send the links by email" sends each person their link; the addresses are not stored.
 
 ![QR cards to cut out, one per person](img/guide-seminar-cards.jpg)

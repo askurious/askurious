@@ -4,7 +4,7 @@ import re
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, edit_guard, lifecycle, links, undo
+from app import autosave, boards, edit_guard, lifecycle, links, undo
 from app.extensions import db
 from app.lang import de_en
 from app.models import Survey
@@ -181,8 +181,6 @@ def add_value_links(survey_id):
         # "Dashboard für jede Person anlegen" (Ralf, 2026-10-09): one dashboard with the number of participations,
         # made at the first run and used again at the next, and a link of it for each link without one, also for
         # links made before (the tick alone, without new names, does just that)
-        from app import boards
-
         param = next(p for p in panel.config(survey)["params"] if p["name"] == name)
         shared, error = boards.ensure_value_board(survey, param)
     if error:
@@ -260,7 +258,6 @@ def name_value_links(survey_id):
 def _value_rows(survey):
     """The links per value with their counts, address and (for admins) dashboard link, for the CSV and the cards;
     names and flags only from "Bearbeiten" up (sees_link_names)."""
-    from app import boards
     shares = boards.value_share_urls(survey) if survey.role_of(current_user) == "admin" else {}
     return [{**row, "url": "" if row["rest"] else links.participant_url(survey, [(row["name"], row["value"])]),
              "board": shares.get((row["name"], row["value"]), "")} for row in _hide_names(panel.group_counts(survey), survey)]
@@ -338,6 +335,36 @@ def value_link_cards(survey_id):
 
 def _back(survey):
     return redirect(url_for("surveys.field", survey_id=survey.id) + "#value-links")
+
+
+@bp.route("/<sid:survey_id>/value-links/overview", methods=["POST"])
+@login_required
+def value_links_overview(survey_id):
+    """The dialog "Stand für alle" (concept stand-fuer-alle, E1, E2): one link that shows every group and person of
+    the links per person, with names, numbered or only the groups; a link made before stops working."""
+    survey = get_survey(survey_id, need="admin")
+    share, error = boards.ensure_overview_share(survey, request.form.get("param", ""), request.form.get("kind", ""))
+    if error:
+        db.session.rollback()
+        flash(error, "error")
+        return _back(survey)
+    db.session.commit()
+    flash(de_en("Link „Stand für alle“ angelegt. Wer ihn hat, sieht den Stand aller Gruppen{p}.",
+                "Link “Status for everyone” created. Whoever has it sees the status of all groups{p}.",
+                p="" if share.value == "groups" else de_en(" und Personen", " and people")), "success")
+    return redirect(url_for("surveys.field", survey_id=survey.id) + "#value-links-overview")
+
+
+@bp.route("/<sid:survey_id>/value-links/overview/withdraw", methods=["POST"])
+@login_required
+def value_links_overview_withdraw(survey_id):
+    """"Widerrufen" of the link "Stand für alle" (E1): it shows nothing from now on."""
+    survey = get_survey(survey_id, need="admin")
+    if boards.revoke_overview(survey, request.form.get("param", "")):
+        db.session.commit()
+        flash(de_en("Link „Stand für alle“ widerrufen: Er zeigt ab sofort nichts mehr.",
+                    "Link “Status for everyone” revoked: from now on it shows nothing."), "success")
+    return _back(survey)
 
 
 @bp.route("/<sid:survey_id>/value-links/target", methods=["POST"])

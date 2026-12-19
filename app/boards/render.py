@@ -11,6 +11,7 @@ from app.boards.tiles import _known
 from app.extensions import db
 from app.hosts import participant_base
 from app.models import Board, utcnow
+from app.panel.link_groups import ALL
 from app.ui_i18n import date_text, german, tr
 
 # --- showing --------------------------------------------------------------------------------------------
@@ -219,8 +220,20 @@ def group_share_urls(survey):
     out = {}
     for board in survey.boards:
         for share in sorted(board.shares, key=lambda s: s.id, reverse=True):
-            if share.param and share.link_group and not share.revoked and expiry(share) > now:
+            if share.param and share.link_group and share.link_group != ALL and not share.revoked and expiry(share) > now:
                 out.setdefault((share.param, share.link_group), share_url(share))
+    return out
+
+
+def overview_shares(survey):
+    """{URL parameter: {"url", "kind", "expires"}} of the working link "Stand für alle" of each parameter of the links
+    per person (concept stand-fuer-alle, E9), for the bar above the table on "Datenerhebung"."""
+    now = utcnow()
+    out = {}
+    for board in survey.boards:
+        for share in sorted(board.shares, key=lambda s: s.id, reverse=True):
+            if share.param and share.link_group == ALL and not share.revoked and expiry(share) > now:
+                out.setdefault(share.param, {"url": share_url(share), "kind": share.value, "expires": expiry(share)})
     return out
 
 

@@ -1,6 +1,6 @@
 # Nutzungsbedingungen für Forschende
 
-Version: 2026-12-17.1
+Version: 2026-12-19.1
 
 Diese Bedingungen gelten für alle Forschenden, die mit einem Konto (Anmeldung mit ORCID iD oder mit E-Mail-Adresse und Passwort) Befragungen auf dieser Plattform anlegen oder bearbeiten.
 Wie die Plattform die Daten Ihres Kontos verarbeitet, steht in der [Datenschutzerklärung](/imprint).
@@ -72,6 +72,7 @@ Eine Tonaufnahme machen Sie nur, wenn alle eingewilligt haben, die im Gespräch 
 Sie schreiben keine Namen in Notizen und pseudonymisieren Transkripte, bevor Sie sie weitergeben oder veröffentlichen.
 Mit einem Interviewlink (Seite „Interviews“ des Leitfadens) führen Personen ohne Konto Interviews in Ihrem Auftrag: Sie wählen diese Personen aus, verpflichten sie auf Vertraulichkeit und weisen sie an (Art. 29 und Art. 32 Abs. 4 DSGVO). Der Link allein gibt Zugang zu den Interviews dieser Person samt Tonaufnahmen und Transkripten, bis sie das Transkript als geprüft übergibt: Sie geben ihn nur der Person selbst, nicht in Gruppen-Chats oder an mehrere, und sperren oder löschen den Zugang, wenn die Arbeit endet oder ein Gerät verloren geht.
 Dasselbe gilt für Personen, die Sie Transkripte kodieren lassen (Mitglieder einer Auswertung unter „Kodieren“, auch über einen Interviewlink mit dem Recht „darf kodieren“, etwa Studierende einer Lehrveranstaltung): Sie wählen sie aus, verpflichten sie auf Vertraulichkeit und weisen sie an; sie sehen die Transkripte der Interviews, die Sie für die Auswertung freigeben.
+Teilen Sie bei eigenen Teilnahmelinks für werbende Personen (etwa Studierende einer Lehrveranstaltung) den Link „Stand für alle“, sieht jede Person mit diesem Link den Stand aller Gruppen und, je nach Ihrer Wahl, aller Personen mit Namen oder nur nummeriert: Sie informieren die Personen vorher darüber.
 Laden Sie Transkripte oder andere Texte aus einem früheren Projekt hoch („Texte hochladen“), bestätigen Sie damit, dass für ihre Auswertung auf der Plattform eine Rechtsgrundlage vorliegt (etwa eine Einwilligung, die diese Auswertung umfasst) und dass die Texte pseudonymisiert sind; die Plattform hält fest, wer das wann bestätigt hat.
 
 Tagebuchstudien sind pseudonym: Die Einträge einer Person sind über eine zufällige Personenkennung verbunden, zusammen mit den Zeiten der Abfragen und der Zeitzone ihres Telefons.

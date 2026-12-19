@@ -162,6 +162,8 @@ In vielen Seminaren werben die Studierenden selbst Teilnehmende, etwa im Freunde
 
 **2. Dashboard-Link je Person.** Mit dem Haken **„Für jede Person und Gruppe einen Dashboard-Link anlegen“** bekommt jede Person zusätzlich einen Link zu einem Dashboard, das nur die Zahl ihrer eigenen Teilnahmen zeigt, und jede Gruppe einen, der die Teilnahmen über alle ihre Links gegen ihr Soll zeigt (Spalte „Ihr Stand“, in der Zeile der Gruppe). So können die Studierenden selbst nachsehen, wie weit sie und ihre Gruppe sind, ohne Zugang zur Befragung. Eine später angelegte Gruppe bekommt ihren Link, wenn Sie den Haken erneut setzen. Beim nächsten Mal nutzt Askurious dasselbe Dashboard wieder.
 
+Soll jede Person auch sehen, wo die anderen stehen, legen Sie mit dem Knopf **„Stand für alle“** über der Tabelle einen gemeinsamen Link an. Er zeigt ohne Anmeldung alle Gruppen mit ihrer Summe gegen das Soll und darunter ihre Personen mit begonnen, abgeschlossen und verwertbar. Im Dialog wählen Sie, ob die Personen mit Namen, nur nummeriert („Person 1“, „Person 2“ …) oder gar nicht erscheinen (nur Gruppen). Teilnahmelinks und Codes zeigt er nie. Es gibt immer nur einen solchen Link: Ein neuer ersetzt den alten, und „Widerrufen“ schaltet ihn ab. Sagen Sie den Studierenden vorher, dass alle mit dem Link ihren Stand sehen.
+
 **3. Verteilen.** Die Links gibt es als Liste zum Kopieren und als **QR-Karten zum Ausschneiden**, je Person eine Karte. Wenn die Plattform E-Mails verschickt, schickt „Links per E-Mail verschicken“ jeder Person ihren Link; die Adressen werden dabei nicht gespeichert.
 
 ![QR-Karten zum Ausschneiden, eine je Person](img/guide-seminar-cards.jpg)

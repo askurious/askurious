@@ -26,7 +26,8 @@
         <p class="b-stand"><span class="b-live" id="board-live"{% if not live %} hidden{% endif %}>{{ ui("Vorschau", "Preview") if frame else ui("live", "live") }}</span>
           {{ ui("Endstand", "Final state") if closed else ui("Stand", "As of") }} <span id="board-stand">{{ stand }}</span>{% if state.n is not none %} · <span id="board-n">{{ state.n }}</span> {{ ui("Teilnahmen", "Participations") }}{% elif state.pending %}<span data-board-n hidden> · <span id="board-n"></span> {{ ui("Teilnahmen", "Participations") }}</span>{% endif %}</p>
         {# a link per person speaks to the person, without the parameter (UI/UX audit 2026-10-09, X56) #}
-        {% if state.only and share and share.link_group %}<p class="b-stand">{{ ui("Nur Teilnahmen über die Links Ihrer Gruppe. Ergebnisse von Fragen zeigt dieser Link nicht.", "Only participations through the links of your group. This link does not show results of questions.") }}</p>
+        {% if state.only and overview %}<p class="b-stand">{{ ui("Teilnahmen über alle eigenen Links dieser Befragung. Ergebnisse von Fragen zeigt dieser Link nicht.", "Participations through all own links of this survey. This link does not show results of questions.") }}</p>
+        {% elif state.only and share and share.link_group %}<p class="b-stand">{{ ui("Nur Teilnahmen über die Links Ihrer Gruppe. Ergebnisse von Fragen zeigt dieser Link nicht.", "Only participations through the links of your group. This link does not show results of questions.") }}</p>
         {% elif state.only and person_url %}<p class="b-stand">{{ ui("Nur Teilnahmen über Ihren persönlichen Link. Ergebnisse von Fragen zeigt dieser Link nicht.", "Only participations through your personal link. This link does not show results of questions.") }}</p>
         {% elif state.only %}<p class="b-stand">{{ ui("Nur Teilnahmen mit {name} = {value}. Ergebnisse von Fragen zeigt dieser Link nicht.", "Only participations with {name} = {value}. This link does not show results of questions.", name=state.only[0], value=state.only[1]) }}</p>{% endif %}
         {% if language_links %}<p class="b-languages" aria-label="{{ ui("Sprache", "Language") }}">{% for code, name, url, current in language_links %}<a href="{{ url }}" lang="{{ html_lang(code) }}"{% if current %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</p>{% endif %}
@@ -56,6 +57,30 @@
         {% if g.target %}<progress max="{{ g.target }}" value="{{ [g.sum, g.target]|min }}"></progress>
         <p class="b-goal-state">{{ ui("Soll erreicht.", "Target reached.") if g.sum >= g.target else ui("Es fehlen noch {n}.", "{n} still missing.", n=g.target - g.sum) }}</p>{% endif %}</div>
       {% endif %}
+      <p class="b-stand b-goal-note">{{ ui("Gezählt werden abgeschlossene Teilnahmen, die die Prüfung der Daten bestanden haben.", "Counted are completed participations that passed the data check.") }}</p>
+    </section>
+    {% endif %}
+    {% if overview %}
+    {# "Stand für alle" (link_groups.overview; concept stand-fuer-alle, Ralf 2026-12-19): every group and person of the
+       links per person, with names, numbered or only the groups; never a code or a link. Reloads when the state
+       changes (board.js, data-b-reload). #}
+    {% macro goal(usable, target) %}{% if target %}{{ ui("erreicht", "reached") if usable >= target else ui("Es fehlen noch {n}.", "{n} still missing.", n=target - usable) }}{% endif %}{% endmacro %}
+    {% macro person_row(p) %}<tr><td class="b-ov-person">{{ p.name or ui("Person {n}", "Person {n}", n=p.number) }}</td><td class="b-num">{{ p.started }}</td><td class="b-num">{{ p.completed }}</td><td class="b-num">{{ p.usable }}</td><td class="b-ov-state">{{ goal(p.usable, p.target) }}</td></tr>{% endmacro %}
+    <section class="b-overview" aria-labelledby="b-overview-head" data-b-reload>
+      <p class="b-join-title" id="b-overview-head">{{ ui("Stand aller Gruppen und Personen", "Status of all groups and people") }}</p>
+      <div class="b-scroll"><table class="b-table b-overview-table">
+        <thead><tr><th scope="col">{{ ui("Name", "Name") }}</th><th scope="col" class="b-num">{{ ui("begonnen", "started") }}</th><th scope="col" class="b-num">{{ ui("abgeschlossen", "completed") }}</th><th scope="col" class="b-num">{{ ui("verwertbar", "usable") }}</th><th scope="col">{{ ui("Soll", "Target") }}</th></tr></thead>
+        {% for g in overview.groups %}
+        <tbody><tr class="b-ov-group"><th scope="rowgroup">{{ g.name }} <span class="b-ov-members">{{ ui("1 Person", "1 person") if g.members == 1 else ui("{n} Personen", "{n} people", n=g.members) }}</span></th>
+          <td class="b-num">{{ g.started }}</td><td class="b-num">{{ g.completed }}</td><td class="b-num">{{ g.usable }}{% if g.target %} / {{ g.target }}{% endif %}</td>
+          <td class="b-ov-state">{% if g.target %}<progress max="{{ g.target }}" value="{{ [g.usable, g.target]|min }}"></progress> {{ goal(g.usable, g.target) }}{% endif %}</td></tr>
+        {% for p in g.people %}{{ person_row(p) }}{% endfor %}</tbody>
+        {% endfor %}
+        {% if overview.loose %}<tbody>{% if overview.groups %}<tr class="b-ov-group"><th scope="rowgroup" colspan="5">{{ ui("ohne Gruppe", "without a group") }}</th></tr>{% endif %}
+        {% for p in overview.loose %}{{ person_row(p) }}{% endfor %}</tbody>{% endif %}
+        <tfoot><tr class="b-sum"><td>{{ ui("Gesamt", "Total") }}</td><td class="b-num">{{ overview.total.started }}</td><td class="b-num">{{ overview.total.completed }}</td>
+          <td class="b-num">{{ overview.total.usable }}{% if overview.total.target %} / {{ overview.total.target }}{% endif %}</td><td></td></tr></tfoot>
+      </table></div>
       <p class="b-stand b-goal-note">{{ ui("Gezählt werden abgeschlossene Teilnahmen, die die Prüfung der Daten bestanden haben.", "Counted are completed participations that passed the data check.") }}</p>
     </section>
     {% endif %}
