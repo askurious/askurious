@@ -9079,3 +9079,6 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-19: Platzhalter heller, Kommentar zur Quelle immer da
 - Beispiele in leeren Feldern der Oberfläche für Forschende stehen in einem eigenen hellen Ton (`--placeholder`, 4,5:1 auf dem Feld, Tag, Nacht und Kontrast) und nie mehr im Fettdruck der Beschriftung.
 - „Quelle der Items“: Das Feld „Anpassungen“ heißt „Kommentar“, steht immer da und bleibt auch ohne Quelle gespeichert. In README und Methodenteil kommt es wie bisher nur zusammen mit einer Quelle.
+
+## 2026-12-19: Eigene Icons für Likert-Skala und Semantisches Differential
+- Likert-Skala (bisher zwei Regler, kaum vom Schieberegler zu unterscheiden) zeigt fünf Punkte zwischen zwei Endstrichen, das Semantische Differential einen Keil zu beiden Polen über fünf Punkten. Schieberegler und Bewertung bleiben.
