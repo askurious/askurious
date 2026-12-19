@@ -945,7 +945,6 @@ class _Turn:
     # --- leaving the page: an end, a web service, the next page ------------------------------------------------------
 
     def finish(self, status):
-        from app import lifecycle
         from app.models import Response, utcnow
 
         survey, response = self.survey, self.response
@@ -957,24 +956,7 @@ class _Turn:
             response.completed_at = utcnow()  # before settle: quality assurance may judge the completion (speeder)
             if getattr(response, "enrolment_id", None):  # a diary entry: the server's own time of arrival (M1)
                 response.received_at = response.completed_at
-            # a reservation that ran out while the person was away, also when the completion comes with a GET (back
-            # from an external section as the last element); after a POST it is taken back already
-            quota_mod.reclaim(survey, response)
-        # reserved places: completed, or free again (also when quality assurance marks the completion and the
-        # survey says marked ones fill no place, quotas.settle)
-        quota_mod.settle(response, status == Response.COMPLETED, survey)
-        real = not response.is_preview and getattr(response, "source", "real") == "real"
-        if real:
-            from app import survey_invites_web
-
-            survey_invites_web.ended(survey, commit=False)  # an entry of an invitation list: "teilgenommen", no reminders
-        if status == Response.COMPLETED:
-            if not response.is_preview:
-                lifecycle.close_if_sample_complete(survey)
-            if real:
-                from app import webhooks
-
-                webhooks.fire(survey, "response.completed")  # left for the container "jobs" (app/webhooks.py)
+        settle_end(survey, response, status == Response.COMPLETED)
         return Step(redirect=True)
 
     def web_service(self, index):
@@ -1467,3 +1449,28 @@ class _Turn:
         if not self.validate:
             hold["min"] = 0  # a test run without checks is not held either
         return hold
+
+
+def settle_end(survey, response, completed, in_flow=True):
+    """What follows when a participation ends, whichever way it reached its end: in the flow (Session.finish), as
+    an entry the diary app sent offline (offline_answers.keep) or after its review (offline_answers.accept_reviewed).
+    Reserved quota places become completed ones or are given back, an invitation counts as taken part (only in the
+    flow: it is read from the person's own session), and a completion may close the survey with a full sample and
+    tells the webhooks (pattern review 2026-12-18, E8). The caller commits."""
+    from app import lifecycle, survey_invites_web, webhooks
+
+    if completed:
+        # a reservation that ran out while the person was away, also when the completion comes with a GET (back
+        # from an external section as the last element); after a POST it is taken back already
+        quota_mod.reclaim(survey, response)
+    # reserved places: completed, or free again (also when quality assurance marks the completion and the
+    # survey says marked ones fill no place, quotas.settle)
+    quota_mod.settle(response, completed, survey)
+    real = not response.is_preview and getattr(response, "source", "real") == "real"
+    if real and in_flow:
+        survey_invites_web.ended(survey, commit=False)  # an entry of an invitation list: "teilgenommen", no reminders
+    if completed:
+        if not response.is_preview:
+            lifecycle.close_if_sample_complete(survey)
+        if real:
+            webhooks.fire(survey, "response.completed")  # left for the container "jobs" (app/webhooks.py)

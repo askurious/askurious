@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from sqlalchemy import event
 from werkzeug.datastructures import MultiDict
 
-from app import browser_receipts
+from app import browser_receipts, runtime
 from app.diary import base as diary
 from app.extensions import db
 from app.models import BrowserReceipt, Enrolment, Item, Response, utcnow
@@ -154,9 +154,8 @@ def review(response, data, receipt, reason, errors=None):
 
 def keep(response, data, receipt, reason, result, uid, started, completed, received):
     """Store an offline entry on its participation: the answers when they fit the questionnaire (no reason), else
-    the original for review. The times are the phone's; received is the server's arrival time."""
-    from app import runtime
-
+    the original for review. The times are the phone's; received is the server's arrival time. A complete entry
+    ends like one sent online (runtime.settle_end); one left for review does so once it is accepted."""
     if reason:
         review(response, data, receipt, reason, result.errors)
     else:
@@ -172,6 +171,8 @@ def keep(response, data, receipt, reason, result, uid, started, completed, recei
     if uid and not response.uuid:
         response.uuid = uid
     response.status = REVIEW if reason else Response.COMPLETED
+    if not reason:
+        runtime.settle_end(response.survey, response, True, in_flow=False)
 
 
 def review_page(survey, response):
@@ -179,7 +180,6 @@ def review_page(survey, response):
     without one, the current items of its part while the questionnaire is still the one the entry was read against
     (the signature the app sent). None when neither holds: then the case cannot be accepted, since its values would
     be read against another questionnaire (audit 2026-10-21, F5)."""
-    from app import runtime
     review = (response.occasion or {}).get("review") or {}
     if review.get("page"):
         return review["page"]
@@ -208,6 +208,7 @@ def accept_reviewed(row, answers, by, note, accepted_form):
     row.completed_at = row.last_active_at
     row.occasion = {**row.occasion, "review": {**original, "resolved_at": utcnow().isoformat(), "resolved_by": by.id,
                                               "clarification": note, "accepted_form": accepted_form}}
+    runtime.settle_end(row.survey, row, True, in_flow=False)
 
 
 def review_count(survey):
