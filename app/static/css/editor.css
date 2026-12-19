@@ -158,3 +158,6 @@ tr.hot-target td { background: color-mix(in srgb, var(--accent) 10%, transparent
 /* "Quelle der Items": the comment beside its label, one line that grows with its text (app/item_source.py) */
 .item-source .item-source-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 10px; margin: 8px 0; }
 .item-source .item-source-note textarea { field-sizing: content; min-height: 0; resize: none; }
+/* "Aussagen kopieren" beside "+ Aussage" (items/_copy_statements.html); alone below the table while the survey runs */
+.table-scroll > .stmt-copy { margin: 6px 0 8px 8px; vertical-align: top; }
+.table-scroll > table + .stmt-copy { margin-left: 0; }

@@ -9075,3 +9075,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-19: Platzhalter heller, Kommentar zur Quelle immer da
 - Beispiele in leeren Feldern der Oberfläche für Forschende stehen in einem eigenen hellen Ton (`--placeholder`, 4,5:1 auf dem Feld, Tag, Nacht und Kontrast) und nie mehr im Fettdruck der Beschriftung.
 - „Quelle der Items“: Das Feld „Anpassungen“ heißt „Kommentar“, steht immer da und bleibt auch ohne Quelle gespeichert. In README und Methodenteil kommt es wie bisher nur zusammen mit einer Quelle.
+
+## 2026-12-19: Aussagen kopieren
+- Likert-Matrix und Schieberegler: Der Knopf „Aussagen kopieren“ unter der Liste legt alle Aussagen in die Zwischenablage, eine je Zeile, umgepolte mit „(R)“ am Ende, ohne Variablennamen. „Aussagen einfügen“ liest das Format wieder ein. Der Knopf ist auch da, wenn die Befragung läuft.
+- Das Beispiel im Feld „Aussagen einfügen“ zeigt seine zwei Zeilen statt „&#10;“.

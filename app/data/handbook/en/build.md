@@ -203,6 +203,7 @@ Someone who may only look but may make a copy (for example of an example survey,
 ![The element page of a validated construct, with answer mode and level of measurement](img/element-likert.jpg)
 
 Clicking an element opens its own page with the question text, the options, the answer mode, the level of measurement and a live preview.
+“Copy statements” below the list of a Likert matrix or a slider puts all statements on the clipboard, one per line and reversed ones with “(R)” at the end, for example for the appendix of a paper; “Paste statements” reads this format again.
 Whoever has switched on “Use generative AI” in the account finds purple buttons right at the field in a draft: “Suggest wording” at the question text opens a popup with three wordings to choose from, “Suggest” next to “+ option” or “+ statement” one with suggestions to tick.
 Options and statements are appended, never replaced; “Insert” replaces the question text; every take-over is one step for “Undo”.
 Appended statements carry the mark “AI” at the statement, in the pre-launch check and in the codebook; locked constructs, frozen linked elements, the consent and the translation view have no such buttons.

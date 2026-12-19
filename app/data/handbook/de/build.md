@@ -203,6 +203,7 @@ Wer nur ansehen darf, eine Kopie aber anlegen darf (etwa von einer Beispielbefra
 ![Die Seite eines validierten Konstrukts mit Antwortmodus und Messniveau](img/element-likert.jpg)
 
 Ein Klick auf ein Element öffnet seine eigene Seite mit Fragetext, Optionen, Antwortmodus, Messniveau und einer Vorschau, die sich sofort ändert.
+„Aussagen kopieren“ unter der Liste einer Likert-Matrix oder eines Schiebereglers legt alle Aussagen in die Zwischenablage, eine je Zeile und umgepolte mit „(R)“ am Ende, zum Beispiel für den Anhang einer Arbeit; „Aussagen einfügen“ liest dieses Format wieder ein.
 Wer „Generative KI nutzen“ im Konto eingeschaltet hat, findet im Entwurf violette Knöpfe direkt am Feld: „Formulieren“ am Fragetext öffnet ein Popup mit drei Formulierungen zur Wahl, „Vorschlagen“ neben „+ Option“ oder „+ Aussage“ eines mit Vorschlägen zum Anhaken.
 Optionen und Aussagen werden angehängt, nie ersetzt; „Einsetzen“ ersetzt den Fragetext; jede Übernahme ist ein Schritt für „Rückgängig“.
 Angehängte Aussagen tragen die Marke „KI“ an der Aussage, in der Startprüfung und im Codebuch; an gesperrten Konstrukten, eingefrorenen verknüpften Elementen, der Einwilligung und in der Übersetzungsansicht gibt es die Knöpfe nicht.

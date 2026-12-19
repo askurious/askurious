@@ -1,0 +1,4 @@
+{# "Aussagen kopieren" right after the table of the statements (Likert matrix, slider): one per line into the clipboard,
+   e.g. for the appendix of a paper, reversed ones with "(R)" (item_editor.js; user feedback 2026-12-19). Also while
+   the survey runs: copying changes nothing #}
+{% from "_icons.html" import icon as copy_icon %}<button type="button" class="button button-small button-secondary stmt-copy" data-stmt-copy title="{{ de_en('Alle Aussagen in die Zwischenablage, eine je Zeile, umgepolte mit „(R)“ am Ende', 'All statements to the clipboard, one per line, reversed ones with “(R)” at the end') }}">{{ copy_icon("copy", 16) }} <span data-stmt-copy-word>{{ de_en("Aussagen kopieren", "Copy statements") }}</span></button>
