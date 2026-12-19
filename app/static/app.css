@@ -7,6 +7,7 @@
   --fg: #1c1c1a;
   --muted: #6b6b66;
   --subtle: #86867f;
+  --placeholder: #757570;  /* the example in an empty field: as light as 4.5 : 1 on --surface allows (Ralf, 2026-12-19) */
   --star-mark: #9a6f00;  /* a chosen star or pin: 4.5 : 1 on white; #e0a800 had 2.15 (UI/UX audit 2026-10-16, 66) */  /* 3.66 : 1 on white: curves of the power figure are data (UI/UX audit 2026-10-16, 67) */
   --accent: #2957a4;
   --accent-hover: #1f4787;
@@ -231,7 +232,6 @@ code { font-size: 0.85rem; word-break: break-all; background: var(--surface-3); 
 .find-input { flex: 1; min-width: 0; height: 56px; border: 0; background: transparent; color: var(--fg);
   font: inherit; font-size: 1.55rem; }
 .find-input:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 6px; }
-.find-input::placeholder { color: var(--muted); }  /* --subtle had 3.4:1 (WCAG 1.4.3; UI/UX audit 2026-12-17, W08) */
 .find-dialog .find-close { display: none; }
 .find-list { overflow-y: auto; padding: 6px 8px 10px; }
 .find-group-head { padding: 12px 12px 4px; color: var(--muted); font-size: 0.75rem; font-weight: 600;
@@ -427,6 +427,8 @@ label.check:has(> input:first-child + span:last-child:not(.hint)) > input { marg
 input, textarea, select { font: inherit; font-size: 0.95rem; padding: 8px 11px; border: 1px solid var(--field-border);
   border-radius: 8px; background: var(--surface); color: var(--fg); max-width: 100%; transition: border-color 0.12s, box-shadow 0.12s; }
 input:focus, textarea:focus, select:focus { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--accent); }
+/* an example, not a value: never in the bold of the label around the field (Ralf, 2026-12-19) */
+::placeholder { color: var(--placeholder); font-weight: 400; opacity: 1; }
 input:disabled, textarea[readonly], input[readonly], select:disabled { background: var(--surface-3); color: var(--muted); }
 input[type=checkbox], input[type=radio] { width: 17px; height: 17px; accent-color: var(--accent); padding: 0; }
 textarea { resize: vertical; }
@@ -692,6 +694,7 @@ a.cite:hover { color: var(--accent); }
 .list-table:where(.is-edit) .check-col { width: 170px; }
 .list-table:where(.is-edit) .check-col select { width: 100%; min-width: 0; }
 .new-row input:not([type=checkbox]) { border-style: dashed; background: var(--surface-2); }
+:is(.new-row input, input:disabled, input[readonly], textarea:disabled, textarea[readonly])::placeholder { color: var(--muted); }  /* a darker ground */
 .scale-labels { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; padding: 0; margin: 12px 0 0; list-style: none; counter-reset: pt; }
 .scale-labels li { counter-increment: pt; display: flex; flex-direction: column; gap: 3px; }
 .scale-labels li::before { content: counter(pt); font-size: 0.75rem; color: var(--muted); font-weight: 600; }
@@ -1240,6 +1243,7 @@ body.dragging-var [data-var-target] {
   --fg: #e7e5e0;
   --muted: #a4a29c;
   --subtle: #7e7c77;
+  --placeholder: #908e89;  /* 4.5 : 1 on --surface-2, the ground of the fields at night */
   --star-mark: #e0a800;
   --accent: #7ea6e6;
   --accent-hover: #9ab9ec;
@@ -1289,7 +1293,7 @@ body.dragging-var [data-var-target] {
 /* Kontrast: white or black ground, darker text, frames of panels 3:1, a 3 px focus line */
 :root[data-look="kontrast"]:not([data-theme="dark"]) {
   --bg: #ffffff; --surface: #ffffff; --surface-2: #f6f6f3; --surface-3: #e9e8e3;
-  --fg: #0f0f0e; --muted: #4a4a45; --subtle: #5e5e58;
+  --fg: #0f0f0e; --muted: #4a4a45; --subtle: #5e5e58; --placeholder: #5e5e58;
   --accent: #1d4a8f; --accent-hover: #143566; --accent-soft: rgba(29, 74, 143, 0.12); --on-accent: #ffffff;
   --border: #8c8a82; --border-strong: #5e5c56; --field-border: #5e5c56;
   --header-bg: rgba(255, 255, 255, 0.97); --footer-bg: rgba(255, 255, 255, 0.97);
@@ -1303,7 +1307,7 @@ body.dragging-var [data-var-target] {
 }
 :root[data-look="kontrast"][data-theme="dark"] {
   --bg: #000000; --surface: #121315; --surface-2: #1a1c1f; --surface-3: #26292e;
-  --fg: #f7f6f2; --muted: #c9c7c1; --subtle: #b0aea8;
+  --fg: #f7f6f2; --muted: #c9c7c1; --subtle: #b0aea8; --placeholder: #b0aea8;
   --accent: #a8c5f2; --accent-hover: #c4d8f6; --accent-soft: rgba(168, 197, 242, 0.18); --on-accent: #06101f;
   --border: #6b6e74; --border-strong: #9a9ca1; --field-border: #9a9ca1;
   --header-bg: rgba(18, 19, 21, 0.97); --footer-bg: rgba(0, 0, 0, 0.97);
@@ -1546,7 +1550,6 @@ ol.plain.tl-events li { border: 0; padding: 0; }  /* plain dates and actions, no
   border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; margin-left: -8px; }
 .block-name input:hover { border-color: var(--border); }
 .block-name input:focus { border-color: var(--accent); background: var(--surface); outline: var(--focus-outline); outline-offset: 1px; }
-.block-name input::placeholder { font-weight: 500; color: var(--muted); }
 .block-meta { display: block; margin: 0 0 6px; }
 .reopen-box { margin: 10px 0; }
   /* "Start planen" (_status.html): the folded form under the start button and the line of a planned start */
@@ -3166,7 +3169,7 @@ a.pager-link:hover { background: var(--surface-3); }
 .rt-ed:focus { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--accent); }
 .rt-ed.is-locked { border-radius: 8px; background: var(--surface-3); color: var(--muted); cursor: default; }
 .rt-field { position: relative; }
-.rt-placeholder { position: absolute; inset: 0; padding: 9px 12px; font-size: 0.95rem; line-height: 1.5; white-space: pre-wrap; overflow: hidden; color: var(--muted); pointer-events: none; }
+.rt-placeholder { position: absolute; inset: 0; padding: 9px 12px; font-size: 0.95rem; line-height: 1.5; white-space: pre-wrap; overflow: hidden; color: var(--placeholder); pointer-events: none; }
 .rt-ed:not(.is-empty) + .rt-placeholder { display: none; }
 .rt-ed small, .rt-placeholder small, .rt-shown small { font-size: 0.82em; }
 .rt-ed p, .rt-ed ul, .rt-placeholder p, .rt-placeholder ul, .rt-shown p, .rt-shown ul { margin: 0 0 0.6em; }
