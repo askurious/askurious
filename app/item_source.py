@@ -3,13 +3,15 @@ fragen, wo die Items herkommen").
 
 Likert matrices, semantic differentials and sliders have a field "Quelle der Items" beside their statements:
 an APA reference, or a DOI that Askurious turns into one through doi.org (app/citations.py), or the tick
-"selbst formuliert". Under a typed source a short note on how the items were adapted ("gekürzt, übersetzt; Items 3, 4,
-5 und 11 der Quelle"; user feedback 2026-12-07). Stored in the item's config as {"source": {"text": ..., "doi": ...,
+"selbst formuliert". Below it always a short comment: how the items were adapted ("gekürzt, übersetzt; Items 3, 4,
+5 und 11 der Quelle"; user feedback 2026-12-07) or where own items come from ("aus einer Masterarbeit"; Ralf
+2026-12-19). Without a typed source the comment stays in the editor: it is no source to cite, and the pre-launch check
+still asks for one. Stored in the item's config as {"source": {"text": ..., "doi": ...,
 "own": bool, "note": ...}}. A construct
 from the toolbox brings its source (app/constructs.py) and needs nothing here. A scale without either gets a
 warning in the pre-launch check (app/design.py), never an error, so that a pretest is not blocked.
 
-The methods draft and the README of the data export name the source, with its note, next to the construct citations."""
+The methods draft and the README of the data export name a typed source, with its note, next to the construct citations."""
 import re
 from collections.abc import Mapping
 from typing import Any
@@ -46,7 +48,7 @@ def text(item: Any) -> str:
 
 
 def note(item: Any) -> str:
-    """How the items were adapted from the typed source ("gekürzt, übersetzt; …"); "" without a typed source or for a
+    """The comment to cite with the typed source ("gekürzt, übersetzt; …"); "" without a typed source or for a
     construct of the toolbox, which brings its own changes."""
     if not applies(item) or construct_citation(item) is not None:
         return ""
@@ -91,7 +93,7 @@ def _apa(meta: Mapping[str, Any], doi: str) -> str:
 
 def from_form(item: Any, form: Any) -> None:
     """Store what the editor sent (fields item_source, item_source_note, item_source_own). A bare DOI is looked up
-    once. The note is kept only beside a source."""
+    once. The comment is kept with or without a source."""
     if not applies(item) or "item_source_shown" not in form:
         return
     from app import citations
@@ -111,10 +113,10 @@ def from_form(item: Any, form: Any) -> None:
         if found:
             entry["doi"] = found.group(0).rstrip(".,;)")
     adapted = " ".join((form.get("item_source_note") or "").split())[:MAX_NOTE]
-    if entry["text"] and adapted:
+    if adapted:
         entry["note"] = adapted
     config = dict(item.config or {})
-    if entry["text"] or entry["own"]:
+    if entry["text"] or entry["own"] or adapted:
         config["source"] = entry
     else:
         config.pop("source", None)

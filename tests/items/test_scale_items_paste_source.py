@@ -75,8 +75,8 @@ def test_source_given_own_or_missing(app, client, survey):
 
 
 def test_a_note_on_adaptations_beside_the_source(app, client, survey):
-    """"Anpassungen" under the source (user feedback 2026-12-07): kept only beside a typed source, shown in the
-    editor, carried into the README of the data export."""
+    """"Kommentar" under the source (user feedback 2026-12-07): always there and kept, also without a source (Ralf
+    2026-12-19); into the README of the data export only with a typed source."""
     from app import export_documents
 
     add(client, "likert")
@@ -85,7 +85,13 @@ def test_a_note_on_adaptations_beside_the_source(app, client, survey):
                                                          item_source_note=note))
     with app.app_context():
         item = db.session.get(Item, 2)
-        assert "note" not in item.config["source"] and item_source.note(item) == ""  # no source, no note
+        assert item.config["source"]["note"] == note and item_source.note(item) == ""  # kept, but nothing to cite
+        assert note not in export_documents.readme_md(db.session.get(Survey, 1))
+    assert note in client.get("/surveys/1/editor/items/2").data.decode()
+    client.post("/surveys/1/editor/items/2", data=_form(item_source_shown="1", item_source_note=note))
+    with app.app_context():
+        item = db.session.get(Item, 2)
+        assert item.config["source"]["note"] == note and item_source.missing(item)  # a comment alone is no source
     client.post("/surveys/1/editor/items/2", data=_form(item_source_shown="1", item_source="Franke, T. (2019). ATI.",
                                                          item_source_note=f"  {note}\n "))
     with app.app_context():
@@ -96,7 +102,9 @@ def test_a_note_on_adaptations_beside_the_source(app, client, survey):
     page = client.get("/surveys/1/editor/items/2").data.decode()
     assert 'name="item_source_note"' in page and note in page
     client.post("/surveys/1/editor/items/2", data=_form(item_source_shown="1", item_source=""))
-    assert 'class="item-source-note" hidden' in client.get("/surveys/1/editor/items/2").data.decode()
+    with app.app_context():
+        assert "source" not in db.session.get(Item, 2).config
+    assert '<label class="item-source-note">' in client.get("/surveys/1/editor/items/2").data.decode()
 
 
 def test_a_doi_is_completed_once(app, client, survey, monkeypatch):
