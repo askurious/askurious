@@ -254,7 +254,7 @@ def _shape(item):
     kind = item.kind
     if item.type == "single_choice":
         return "cats", ""
-    if item.type in ("federal_state", "postal_code", "geolocation"):
+    if item.kind.region:
         return "states", ""
     if item.type in ("ranking", "constant_sum"):
         return "nums", ""
@@ -264,7 +264,7 @@ def _shape(item):
         return ("dist" if kind.date_kind(item, item.code) else "num"), ""
     if item.type == "multiple_choice":
         return "multi", ""
-    if item.type in ("likert", "semantic"):
+    if item.kind.points_scale:
         return "scale", ""
     if item.type == "rating":
         return ("scale" if kind.scale_values(item, item.code) else "num"), ""

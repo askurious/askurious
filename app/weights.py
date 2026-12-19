@@ -174,7 +174,7 @@ def margins(survey, shown=False):
         found = census_questions(survey)
         planned = {q["code"]: q for q in census.plan(opts)["quotas"]}
         ids = {k: (found[k].id if found[k] is not None else None) for k in ("age", "gender", "state")}
-        if found["state"] is not None and found["state"].type in ("postal_code", "geolocation"):
+        if found["state"] is not None and found["state"].kind.derives_state:
             ids["state"] = f"{flow.STATE_REF}{found['state'].id}"
         sexes = census.gender_codes(found["gender"], opts)
         for key in chosen["census"]:

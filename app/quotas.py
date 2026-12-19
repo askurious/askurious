@@ -1818,7 +1818,7 @@ class _QuotaCheck:
                                         "but that setting is off (settings, consent and privacy).", where=where))]
             return []
         item = self.items.get(flow.source_id(ref))
-        if item is None or (isinstance(ref, str) and item.type not in ("postal_code", "geolocation")):
+        if item is None or (isinstance(ref, str) and not item.kind.derives_state):
             return [("error", de_en("{where}: Die Frage einer Bedingung gibt es nicht mehr.",
                                     "{where}: the question of a condition no longer exists.", where=where))]
         return self._codes(cond, item, where) + self._values(cond, item, where)

@@ -689,6 +689,17 @@ class ItemType:
     # True: the person agrees to take part with it (the consent): required, ends its page, a "no" ends the
     # participation, and its answer is no research data (left out of data checks, conditions and analyses)
     gives_consent = False
+    # True: the answer names a German federal state, chosen or worked out (federal state, postal code, position):
+    # census comparison, weights, quotas and dashboards by state; derives_state: worked out from a finer answer
+    # (postal code, position), so the state is a value of its own beside the answer (flow.STATE_REF)
+    region = False
+    derives_state = False
+    # True: statements rated on numbered points 1..config["points"] (Likert matrix, semantic differential), which may
+    # form subscales and a score per person
+    points_scale = False
+    # True: one or several of the options the researcher lists (single and multiple choice; not the federal state,
+    # whose options are fixed)
+    option_choice = False
     # How the answers become utilities in the market simulator and the models of choice (design pattern review
     # 2026-12-18, E3): "choice" products chosen among others (logit over the products, a price coefficient where the
     # price enters linearly), "rating" products rated or ranked (part-worths per level, shares with an exponent),

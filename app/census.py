@@ -427,7 +427,7 @@ def state_sources(survey):
     """The questions that can give the federal state, in the order of the questionnaire: the elements Bundesland,
     the postal code questions (the state the answered postal code lies in) and the location elements (the state the
     shared position lies in, items/geolocation.py)."""
-    return [item for item in _ordered(survey) if item.type in ("federal_state", "postal_code", "geolocation")]
+    return [item for item in _ordered(survey) if item.kind.region]
 
 
 # self-built questions the assistant takes for age and gender (UI/UX audit 2026-10-05, V18): an age question asks
@@ -548,7 +548,7 @@ def others_on(survey, found_):
 
 def from_postal_code(item):
     """True if the state is worked out from the answer (a postal code, a location), read as flow.STATE_REF + id."""
-    return item is not None and item.type in ("postal_code", "geolocation")
+    return item is not None and item.kind.derives_state
 
 
 def from_location(item):

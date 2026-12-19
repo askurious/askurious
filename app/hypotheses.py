@@ -197,7 +197,7 @@ def _values(survey: Any, code: str, table: Table) -> tuple[list[Any] | None, str
     level = study_plan._level(thing)
     if isinstance(thing, dict):
         return [str(r.get(code)) if r.get(code) not in (None, "") else None for r in table], "nominal"
-    if thing.type in ("likert", "semantic") and (level == "metric" or study_plan._scale_size(thing)):
+    if thing.kind.points_scale and (level == "metric" or study_plan._scale_size(thing)):
         # a scale: its score per person; at an ordinal level the same score, tested by ranks (audit 2026-10-23, M2)
         subs = scales.subscale_groups(thing)
         if len(subs) > 1:

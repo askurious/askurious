@@ -598,7 +598,7 @@ def _check_birth(c):
     all_items = c.all_items
     findings = []
     birth = next((i for i in all_items if constructs.toolbox_key(i) == "ratswd_alt1"), None)
-    narrowing = [i for i in all_items if i.type in ("federal_state", "postal_code", "geolocation")
+    narrowing = [i for i in all_items if i.kind.region
                  or constructs.toolbox_key(i) in ("ratswd_hhg1", "ratswd_ber1")]
     if birth is not None and narrowing:
         findings.append(Finding(WARNING, de_en(

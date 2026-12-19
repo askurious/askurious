@@ -202,14 +202,14 @@ def row_score(item: Any, codes: Sequence[str], row: Mapping[str, Any], suffix: s
 
 def subscale_names(item: Any) -> list[str]:
     """The names of the subscales of a Likert matrix or a semantic differential, [] without."""
-    return [name for name, _ in subscale_groups(item)] if item.type in ("likert", "semantic") else []
+    return [name for name, _ in subscale_groups(item)] if item.kind.points_scale else []
 
 
 def feedback_codes(item: Any, subscale: str | None = None) -> list[str]:
     """The statements the live feedback places a person on: those of the chosen subscale (the first one if none
     or an unknown one is chosen; subscales measure different things, a mean over all of them would mix them);
     every scored statement of an item without subscales."""
-    found = subscale_groups(item) if item.type in ("likert", "semantic") else []
+    found = subscale_groups(item) if item.kind.points_scale else []
     if found:
         by_name: dict[str | None, list[str]] = dict(found)
         return by_name.get(subscale) or found[0][1]

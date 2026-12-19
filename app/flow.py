@@ -1335,7 +1335,7 @@ def check(survey):
                     from app.items.federal_state import STATE_CODES
 
                     wanted = code_list(cond.get("value")) if cond.get("op", "eq") in ("in", "nin") else [str(cond.get("value", ""))]
-                    if item.type not in ("postal_code", "geolocation"):
+                    if not item.kind.derives_state:
                         problems.append(("error", de_en("Bedingung „{c}“: Das Bundesland gibt es nur zu einer Frage nach der "
                                                         "Postleitzahl oder einem Standort.",
                                                         "Condition “{c}”: the federal state exists only for a question about the "

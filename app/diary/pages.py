@@ -223,7 +223,7 @@ def _review_cases(survey, rows, pending):
                 "current_question": current.text("question", row.language) if current else None,
                 "current_shape": current.kind.answer_shape(current) if current else None,
                 "bounds": list(item.kind.bounds(item)) if item.type == "rating" else
-                          ([1, item.cfg["points"]] if item.type in ("likert", "semantic") else None),
+                          ([1, item.cfg["points"]] if item.kind.points_scale else None),
                 "scale_labels": list(enumerate(item.kind.labels(item, row.language), start=1)) if item.type == "likert" else []})
             for key in ("rows", "statements", "pairs", "options"):
                 for n, field in enumerate(item.cfg.get(key) or []):
