@@ -4,10 +4,11 @@ E5)."""
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import access, undo
+from app import access, comments, comments_view, undo
 from app.editor import preview, preview_web
 from app.editor.base import _block_name, _get_block, _is_consent_block, _lang, _require_draft, bp
 from app.extensions import db
+from app.ids import db_id
 from app.lang import de_en
 from app.surveys import get_survey
 
@@ -31,7 +32,7 @@ def preview_survey(survey_id):
 @login_required
 def preview_comment(survey_id):
     """A comment from the editor preview (any member, also "Ansehen")."""
-    from app import comment_shots, comments, comments_web
+    from app import comment_shots, comments_web
 
     survey = get_survey(survey_id)
     if access.showcase_only(current_user, survey):
@@ -65,28 +66,30 @@ def preview_comment_delete(survey_id, comment_id):
     return ({"ok": True}) if comments_web.delete_own(survey, comment_id) else ({"error": "nicht möglich"}, 403)
 
 
+def _comment_filter(values):
+    """What the comments page is narrowed to, from its address or the hidden fields of its forms."""
+    return {"item_id": values.get("item", type=db_id), "block_id": values.get("block", type=db_id),
+            "part": values.get("part")}
+
+
 @bp.route("/comments")
 @login_required
 def comments_page(survey_id):
-    from app import comments
-
+    """The comments from test runs: all, or only those on an element (?item=) or a block (?block=, &part=)."""
     survey = get_survey(survey_id)
     if access.showcase_only(current_user, survey):  # the team's notes on an example survey stay with the team
         abort(404)
     show = request.args.get("show", "open")
-    rows = comments.all_for(survey)
-    shown = [c for c in rows if show == "all" or c.status == "open"]
-    return render_template("editor/comments.html", survey=survey, comments=shown, show=show, lang=_lang(survey),
-                           n_open=sum(1 for c in rows if c.status == "open"), n_all=len(rows),
+    view = comments_view.view(survey, comments.all_for(survey), show, **_comment_filter(request.args))
+    return render_template("editor/comments.html", survey=survey, view=view, show=show, lang=_lang(survey),
                            labels=preview._comment_status_labels(), can_edit=survey.can(current_user, "editor"),
                            env_label=__import__("app.comment_shots", fromlist=["env_label"]).env_label,
-                           any_shots=any(c.shot for c in rows))
+                           any_shots=comments.any_shots(survey))
 
 
 @bp.route("/comments/<int:comment_id>", methods=["POST"])
 @login_required
 def handle_comment(survey_id, comment_id):
-    from app import comments
     from app.models import PreviewComment
 
     survey = get_survey(survey_id)
@@ -98,7 +101,9 @@ def handle_comment(survey_id, comment_id):
         flash(de_en("Das Bild ist entfernt; der Kommentar bleibt.", "The image is removed; the comment stays."), "success")
     else:
         comments.handle(comment, request.form.get("status", ""), current_user, request.form.get("note", ""))
-    return redirect(url_for("editor.comments_page", survey_id=survey.id, show=request.form.get("show", "open"))
+    keep = _comment_filter(request.form)  # back to the same list, not to all comments
+    return redirect(url_for("editor.comments_page", survey_id=survey.id, show=request.form.get("show", "open"),
+                            item=keep["item_id"], block=keep["block_id"], part=keep["part"])
                     + f"#comment-{comment.id}")
 
 
