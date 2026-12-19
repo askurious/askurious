@@ -70,9 +70,9 @@ def _moved(item, new_block=False):
     """The step of a moved question or page break; new_block: dropped between two blocks, into a new one."""
     if new_block:
         return (undo.both("Seitenumbruch in einen neuen Block verschoben", "Page break moved into a new block")
-                if item.type == "page_break" else
+                if item.kind.breaks_page else
                 undo.both("„{code}“ in einen neuen Block verschoben", "“{code}” moved into a new block", code=item.code))
-    return (undo.both("Seitenumbruch verschoben", "Page break moved") if item.type == "page_break"
+    return (undo.both("Seitenumbruch verschoben", "Page break moved") if item.kind.breaks_page
             else undo.both("„{code}“ verschoben", "“{code}” moved", code=item.code))
 
 

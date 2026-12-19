@@ -565,7 +565,7 @@ def questions_later(survey):
         return True
     if _randomizers(survey):
         return False
-    return not any(item.kind.collects_answer and item.type != "consent"
+    return not any(item.kind.collects_answer and not item.kind.gives_consent
                    for block in survey.blocks if not (block.settings or {}).get("demographics") for item in block.items)
 
 
@@ -783,7 +783,7 @@ def measures(survey):
         if block.id in in_loop:
             continue
         for item in block.items:
-            if item.kind.collects_answer and item.type != "consent":
+            if item.kind.collects_answer and not item.kind.gives_consent:
                 out.append((item.code, label(item)))
     return out
 

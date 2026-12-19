@@ -600,7 +600,7 @@ def _withheld(item):
 
 
 def _not_consent(survey, item):
-    if item.type == "consent" or item is survey.consent_item:
+    if item.kind.gives_consent or item is survey.consent_item:
         raise ToolError(de_en("Die Einwilligung gehört zu den Einstellungen von Datenschutz und Einwilligung; sie lässt "
                               "sich nur im Editor ändern.",
                               "The consent belongs to the settings of privacy and consent; it can only be changed in "
@@ -1076,7 +1076,7 @@ def get_item(agent, args):
     item = _item(survey, args["item_id"])
     out = {"item": _item_out(survey, item), "design_check": _findings(survey, item.id),
            "version": edit_guard.version_of_item(item)}
-    if _withheld(item) or item.type == "consent" or not survey.can(agent.user, "editor"):
+    if _withheld(item) or item.kind.gives_consent or not survey.can(agent.user, "editor"):
         return out  # nothing to edit here for an agent: no form (and no wording of a licensed instrument)
     page = editor_call("editor.edit_item", survey, method="GET", query=_lang_query(survey, args), item_id=item.id)
     values, controls = form_fields(page.html)
@@ -1692,7 +1692,7 @@ def update_consent(agent, args):
     survey = _survey(agent, args["survey_id"], "admin")
     _draft(survey)
     item = survey.consent_item
-    if item is None or item.type != "consent":
+    if item is None or not item.kind.gives_consent:
         raise ToolError(de_en("Diese Befragung hat keine Einwilligung.", "This survey has no consent."))
     lang = args.get("lang") or survey.default_language
     if lang not in (survey.languages or [survey.default_language]):

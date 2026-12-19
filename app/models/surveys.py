@@ -289,12 +289,12 @@ class Survey(db.Model):
     def block_start(self):
         """Number of the first block: 0 if it is the consent block (the consent is block 0), else 1."""
         first = self.blocks[0] if self.blocks else None
-        return 0 if first and len(first.items) == 1 and first.items[0].type == "consent" else 1
+        return 0 if first and len(first.items) == 1 and first.items[0].kind.gives_consent else 1
 
     def next_block_title(self):
         """Default name for a new block: counts content blocks only, so the first one after the
         consent is "Block 1", not "Block 2"."""
-        content = [b for b in self.blocks if not (len(b.items) == 1 and b.items[0].type == "consent")
+        content = [b for b in self.blocks if not (len(b.items) == 1 and b.items[0].kind.gives_consent)
                    and not (b.settings or {}).get("demographics")]  # neither consent nor the demographics block
         return f"Block {len(content) + 1}"
 

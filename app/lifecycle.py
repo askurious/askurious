@@ -486,7 +486,7 @@ def _note_text_corrections(session, flush_context, instances):
                     _keep_consent_wording(obj.consent_item)
                 continue
             if isinstance(obj, Item):
-                if obj.type == "consent":
+                if obj.kind.gives_consent:
                     _keep_consent_wording(obj)
                 attr = "texts"
             elif isinstance(obj, Block):

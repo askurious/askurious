@@ -164,7 +164,7 @@ def units(survey, lang, fill=True):
                             lambda code, b=block: {"title": (b.titles or {}).get(code, "")},
                             lambda code, v, b=block: setattr(b, "titles", {**(b.titles or {}), code: v.get("title", "")})))
         for item in block.items:
-            if item.type != "page_break":
+            if not item.kind.breaks_page:
                 out.append(_item_unit(survey, item, lang, fill))
 
     def get_title(code):
@@ -772,7 +772,7 @@ def save_texts(survey, lang, entries, user, based_on=None, step_name=None):
                                              n=len(text), max=TEXT_MAX)))
             continue
         u.set(lang, set_path(u.get(lang), model, path, text))
-        if u.item is not None and u.item.type == "consent" and path == "body":
+        if u.item is not None and u.item.kind.gives_consent and path == "body":
             u.item.kind.note_text(u.item, lang)  # written by an AI agent it waits for a person (AGENT_TEXT)
         if text:
             _mark(survey, marks, u.key, lang, path, (based_on or {}).get((key, path), source), False)

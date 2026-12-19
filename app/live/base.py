@@ -200,10 +200,10 @@ def _flatten(survey):
     rows = blocks(survey)
     if by_blocks(survey):  # "In Blöcken": blocks and page breaks are wanted
         return False
-    if not rows or (len(rows) == 1 and all(i.type != "page_break" for i in rows[0].items)):
+    if not rows or (len(rows) == 1 and all(not i.kind.breaks_page for i in rows[0].items)):
         return False
     first, items = rows[0], [i for b in rows for i in b.items]
-    kept = [i for i in items if i.type != "page_break"]
+    kept = [i for i in items if not i.kind.breaks_page]
     for block in rows[1:]:
         block.items = []
     first.items = kept

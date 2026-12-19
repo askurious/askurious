@@ -683,6 +683,12 @@ class ItemType:
     # True: frames the questionnaire and is no question of it (page break, consent): no condition, jump, copy, text
     # check or scale of its own; asked instead of the two type names (design pattern review 2026-12-18, E1)
     frame = False
+    # True: splits its block into pages and shows nothing itself (the page break): left out wherever the questions of a
+    # block are listed, counted or moved; asked instead of the type name (type switches by group, 2026-12-19)
+    breaks_page = False
+    # True: the person agrees to take part with it (the consent): required, ends its page, a "no" ends the
+    # participation, and its answer is no research data (left out of data checks, conditions and analyses)
+    gives_consent = False
     # How the answers become utilities in the market simulator and the models of choice (design pattern review
     # 2026-12-18, E3): "choice" products chosen among others (logit over the products, a price coefficient where the
     # price enters linearly), "rating" products rated or ranked (part-worths per level, shares with an exponent),

@@ -757,7 +757,7 @@ def item_for_ai(survey, item):
         row["construct"] = {"key": key, "source": (c.citation if c else ""), "wording": WITHHELD_NOTE}
         return row
     config = copy.deepcopy(item.config or {})
-    if item.type == "consent":
+    if item.kind.gives_consent:
         for name in transfer.CONSENT_PEOPLE:  # who is responsible, and the contact address: not for the agent
             config.pop(name, None)
     row["config"] = config

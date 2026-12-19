@@ -39,7 +39,7 @@ class Block(db.Model):
         """Items grouped into pages at page breaks (empty pages dropped)."""
         pages, current = [], []
         for item in self.items:
-            if item.type == "page_break":
+            if item.kind.breaks_page:
                 if current:
                     pages.append(current)
                 current = []

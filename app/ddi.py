@@ -637,7 +637,7 @@ class _Build:
         children = []
         for page in block.pages():
             for item in page:
-                if item.type == "page_break":
+                if item.kind.breaks_page:
                     continue
                 children += _item_constructs(doc, self.survey, item, self.langs, self.withheld, self.public, self.book,
                                              self.question_of, self.questions, self.constructs_, self.response_domain,

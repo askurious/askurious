@@ -222,7 +222,7 @@ def page_kind(page_items, spec=None):
     """What a page is for the hint: "ask" (it asks something), "read" (texts only), "task" (a choice task of
     conjoint or MaxDiff; without `spec`, in the editor: the item that has them) or None (never checked: the
     consent, ACBC, the timed assignment, explanation pages, the anchoring question)."""
-    if not page_items or any(i.type == "consent" for i in page_items):
+    if not page_items or any(i.kind.gives_consent for i in page_items):
         return None
     if any(i.kind.alone_on_page for i in page_items):
         item = page_items[0]

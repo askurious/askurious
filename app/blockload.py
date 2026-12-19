@@ -138,7 +138,7 @@ def reasons(survey, block, sources=None, items=None):
     for n, page in enumerate(pages, start=1):
         for item in page:
             kind = item.kind
-            if item.type == "consent":
+            if kind.gives_consent:
                 why = de_en("Einwilligung", "consent")
             elif kind.alone_on_page or type(kind).expand_pages is not ItemType.expand_pages:
                 why = de_en("Aufgabe mit eigenen Seiten ({type})", "task with pages of its own ({type})", type=kind.label)
@@ -383,7 +383,7 @@ def keep_for_language(survey, response, positions, form, lang, params=None):
         _block, all_items = page_at(survey, response, page)
         page_items = present(all_items, answers, row)
         fixed = feedback_lock.frozen(response, page_items, row)
-        keep = [_AsOptional(i) for i in page_items if i.type != "consent" and not i.kind.alone_on_page]
+        keep = [_AsOptional(i) for i in page_items if not i.kind.gives_consent and not i.kind.alone_on_page]
         result = evaluate(keep, form, lang, nudge_acknowledged=True, meta=_answer_meta(layout, page, response),
                           answers=row_view(answers, row))
         drafts = dict(response.layout.get("answer_drafts", {}))

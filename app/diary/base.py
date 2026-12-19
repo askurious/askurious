@@ -1123,7 +1123,7 @@ def set_part(survey, block, part):
     whether something changed."""
     if locked(survey) or part not in part_keys(survey) or part_of(block) == part:
         return False
-    if any(i.type == "consent" for i in block.items) and part != ENTRY:
+    if any(i.kind.gives_consent for i in block.items) and part != ENTRY:
         return False
     block.settings = {**(block.settings or {}), "part": part}
     return True
@@ -1242,7 +1242,7 @@ def offline_ok(survey, part):
     if not blocks or len(blocks) > 1:
         return False
     items = blocks[0].items
-    if any(i.type not in OFFLINE_TYPES for i in items) or any(i.type == "page_break" for i in items):
+    if any(i.type not in OFFLINE_TYPES for i in items) or any(i.kind.breaks_page for i in items):
         return False
     from app import item_condition, item_jump, rows
 
@@ -2009,7 +2009,7 @@ def take_over(source, target, part, user):
     used = edit_guard.taken_codes(target)  # read under the target's row
     made, left, notes = 0, [], []
     for block in sorted(source.blocks, key=lambda b: b.position):
-        items = [i for i in block.items if i.type != "consent"]
+        items = [i for i in block.items if not i.kind.gives_consent]
         if not items:
             continue
         twin = Block(position=len(target.blocks), titles={l: t for l, t in (block.titles or {}).items() if l in target.languages}

@@ -206,7 +206,7 @@ def dump(survey, with_files=True, raw=None, public=False, media=False):
             config.pop("prca", None)  # a setting of an analysis (app/prca_view.py), no part of the questionnaire
             row = {"id": item.id, "type": item.type, "code": item.code, "answer_mode": item.answer_mode,
                    "config": config, "texts": _own_texts(item, survey)}
-            if item.type == "consent":
+            if item.kind.gives_consent:
                 for key in CONSENT_PEOPLE:
                     config.pop(key, None)
                 if item is consent:

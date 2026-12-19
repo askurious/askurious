@@ -371,7 +371,7 @@ def insert_item(block, item, position):
 
 def set_answer_mode(item, mode):
     """Optional, required …; a consent is always required."""
-    item.answer_mode = "required" if item.type == "consent" else (mode if mode in Item.ANSWER_MODES else "optional")
+    item.answer_mode = "required" if item.kind.gives_consent else (mode if mode in Item.ANSWER_MODES else "optional")
 
 
 def try_meta(item, code, mode):

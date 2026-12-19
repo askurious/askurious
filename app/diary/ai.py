@@ -87,7 +87,7 @@ def _context(survey):
     lines, n = [], 0
     for block in survey.blocks:
         part = (block.settings or {}).get("part") or ""
-        texts = [" ".join(plain(i.text("question") or "").split())[:200] for i in block.items if i.type != "consent"]
+        texts = [" ".join(plain(i.text("question") or "").split())[:200] for i in block.items if not i.kind.gives_consent]
         texts = [t for t in texts if t]
         if not texts:
             continue
@@ -364,7 +364,7 @@ def burden(survey):
     mods = diary.modules(survey)
     trigger = (mods[0].get("trigger") or {}) if mods else {}
     block = moment_block(survey)
-    n_items = len([i for i in block.items if i.type != "page_break"]) if block is not None else 0
+    n_items = len([i for i in block.items if not i.kind.breaks_page]) if block is not None else 0
     per_day = (len(trigger.get("times") or []) if trigger.get("t") == "fixed" else
                int(trigger.get("per_day") or 0) if trigger.get("t") == "random" else 0)
     days = int((survey.sampling or {}).get("period_days") or 0)

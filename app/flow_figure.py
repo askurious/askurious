@@ -67,7 +67,7 @@ def _count(n: int, one: tuple[str, str], many: tuple[str, str], say: Say) -> str
 
 def _block(block: Any, numbers: Mapping[Any, int], has_logic: Callable[[Any], bool], say: Say,
            title: Callable[[Any], str]) -> Box:
-    shown = [i for i in block.items if i.type not in ("page_break", "calc")]
+    shown = [i for i in block.items if not (i.kind.breaks_page or i.kind.computed)]
     nums = sorted(numbers[i.id] for i in block.items if i.id in numbers)
     logic = sum(1 for i in shown if has_logic(i))
     meta = [_count(len(block.pages()), ("{n} Seite", "{n} page"), ("{n} Seiten", "{n} pages"), say),

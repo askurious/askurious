@@ -111,7 +111,7 @@ def describe(survey, lang=None, everything=False):
                                                         code=item.code, q=question[:50]), "name": item.code,
                                          "kind": "number", "modes": "number", "options": [], "multi": False}
                 continue
-            if not item.kind.collects_answer or item.type == "consent":
+            if not item.kind.collects_answer or item.kind.gives_consent:
                 continue
             if item.type == "geolocation":
                 # the federal state the shared position lies in (or, on a refusal, the estimate from the IP address)

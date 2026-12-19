@@ -236,7 +236,7 @@ def shape_of(item):
     "conjoint" attributes and their levels, "points" price points), or (None, why not)."""
     from app import export
 
-    if item.type == "consent":
+    if item.kind.gives_consent:
         return None, de_en("nichts auszuwerten: Wer teilnimmt, hat eingewilligt", "nothing to analyse: anyone who takes part has consented")
     if item.type in NEVER_TYPES:
         return None, de_en(NEVER, "answers of individual people: never on a dashboard")

@@ -220,6 +220,7 @@ class Consent(ItemType):
     key = "consent"
     paper = "answer"
     frame = True
+    gives_consent = True
     import_rules = {"duration": r_int(0, 10000, none=True), "min_age": r_int(0, 150, none=True), "open_data": r_flag,
                     "ethics": r_flag, "repository": r_text(200), "ethics_ref": r_text(200), "license": r_text(100), "special_categories": r_flag,
                     "researchers": r_list(50, r_text(40)), "contact_email": r_text(200), "funding": r_text(200),
