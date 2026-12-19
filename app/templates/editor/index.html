@@ -256,7 +256,7 @@
       </ol>
     </section>
     {% else %}
-    <section class="panel block {% if loop.last %}is-active{% endif %} {% if block.id in split_after %}block-separated{% endif %} {% if comment_blocks.get(block.id) %}has-comments{% endif %}" id="block-{{ block.id }}" data-block-id="{{ block.id }}" data-drag-id="{{ block.id }}" data-insertion-label="{{ de_en('Block {n}', 'Block {n}', n=loop.index0 + survey.block_start) }}">
+    <section class="panel block {% if loop.last %}is-active{% endif %} {% if block.id in split_after %}block-separated{% endif %} {% if open_comments.by_block.get(block.id) %}has-comments{% endif %}" id="block-{{ block.id }}" data-block-id="{{ block.id }}" data-drag-id="{{ block.id }}" data-insertion-label="{{ de_en('Block {n}', 'Block {n}', n=loop.index0 + survey.block_start) }}">
       <div class="block-head">
         {% if editable %}<span class="drag-handle block-handle" data-block-handle title="{{ de_en('Block ziehen zum Verschieben: hier oder an jeder freien Stelle des Blockkopfs', 'Drag to move the block: here or at any free spot of the block head') }}" aria-hidden="true">⋮⋮</span>{% endif %}
         <form method="post" action="{{ url_for('editor.update_block', survey_id=survey.id, block_id=block.id, lang=lang) }}" class="block-form">
@@ -281,7 +281,12 @@
           {% if bl_why %}<span class="badge" title="{{ de_en('Wird Seite für Seite geladen: {why}', 'Loaded page by page: {why}', why=bl_why|join('; ')) }}">{{ de_en("seitenweise", "page by page") }}<span class="visually-hidden">: {{ bl_why|join("; ") }}</span></span>
           {% else %}<span class="badge badge-running" title="{{ de_en('Einfacher Block: Alle Seiten kommen in einem Stück in den Browser (Einstellungen: Teilnahme)', 'Simple block: all pages come to the browser in one piece (settings: participation)') }}">{{ de_en("am Stück", "at once") }}</span>{% endif %}
           {% endif %}
-          {% if comment_blocks.get(block.id) %}<a class="badge badge-comment" href="{{ url_for('editor.comments_page', survey_id=survey.id) }}" title="{{ de_en('Offene Kommentare aus Testdurchläufen zu diesem Block', 'Open comments from test runs on this block') }}">💬 {{ de_en("{n} offen", "{n} open", n=comment_blocks[block.id]) }}</a>{% endif %}
+          {# the block's number is the sum of those on its elements and of these two, so that nothing is left to guess #}
+          {% if open_comments.by_block.get(block.id) %}{% set rest = open_comments.rest.get(block.id, {}) %}<div class="block-comments">
+            <a class="badge badge-comment" href="{{ url_for('editor.comments_page', survey_id=survey.id, block=block.id) }}" title="{{ de_en('Offene Kommentare aus Testdurchläufen zu diesem Block anzeigen', 'Show the open comments from test runs on this block') }}">💬 {{ de_en("{n} offen", "{n} open", n=open_comments.by_block[block.id]) }}</a>
+            {% if rest.page %}<a class="badge badge-comment" href="{{ url_for('editor.comments_page', survey_id=survey.id, block=block.id, part='page') }}" title="{{ de_en('Offene Kommentare, die eine ganze Seite betreffen und an keinem Element stehen', 'Open comments on a whole page, not on a single element') }}">{{ de_en("davon {n} zur ganzen Seite", "{n} of them on the whole page", n=rest.page) }}</a>{% endif %}
+            {% if rest.gone %}<a class="badge badge-comment" href="{{ url_for('editor.comments_page', survey_id=survey.id, block=block.id, part='gone') }}" title="{{ de_en('Offene Kommentare zu Elementen, die inzwischen gelöscht sind', 'Open comments on elements deleted since') }}">{{ de_en("davon {n} zu gelöschten Elementen", "{n} of them on deleted elements", n=rest.gone) }}</a>{% endif %}
+          </div>{% endif %}
           {# rarely used, but important: in a fold of their own, closed; its line names what is set (Philipp, 2026-10-08) #}
           {% set times = (block.settings or {}) %}
           {% set active = ([de_en("Name sichtbar", "name shown")] if block.show_title else []) + ([de_en("zufällige Reihenfolge", "random order")] if block.randomize_items else []) + ([de_en("mind. {n} s", "min. {n} s", n=times.min_seconds)] if times.get("min_seconds") else []) + ([de_en("höchstens {n} s", "max. {n} s", n=times.max_seconds)] if times.get("max_seconds") else []) %}
@@ -341,7 +346,7 @@
 
       <ol class="item-list" data-dropzone id="items-{{ block.id }}">
         {% for item in block.items %}
-        <li class="item-row {% if comment_items.get(item.id) %}has-comments {% endif %}{% if item.type == 'page_break' %}page-break-row{% elif (item.config or {}).get('ai') %}row-ai{% elif ((item.config or {}).get('construct') or {}).get('key', '')[:2] == 'v-' %}row-linked{% elif (item.config or {}).get('construct') %}row-construct{% elif item.kind.category == 'feedback' %}row-feedback{% endif %}" id="item-{{ item.id }}" data-item-id="{{ item.id }}" {% if editable %}data-drag{% endif %}>
+        <li class="item-row {% if open_comments.by_item.get(item.id) %}has-comments {% endif %}{% if item.type == 'page_break' %}page-break-row{% elif (item.config or {}).get('ai') %}row-ai{% elif ((item.config or {}).get('construct') or {}).get('key', '')[:2] == 'v-' %}row-linked{% elif (item.config or {}).get('construct') %}row-construct{% elif item.kind.category == 'feedback' %}row-feedback{% endif %}" id="item-{{ item.id }}" data-item-id="{{ item.id }}" {% if editable %}data-drag{% endif %}>
           {% if editable %}<span class="drag-handle" title="{{ de_en('Ziehen zum Verschieben: hier oder an jeder freien Stelle der Zeile, auch in einen anderen Block oder zwischen zwei Blöcke (neuer Block)', 'Drag to move: here or at any free spot of the row, also into another block or between two blocks (new block)') }}" aria-hidden="true">⋮⋮</span>{% endif %}
           {% if item.type == "page_break" %}
           <div class="item-main page-break-line"><span>{{ de_en("Seitenumbruch", "Page break") }}</span></div>
@@ -361,7 +366,7 @@
               {% if cond_items.get(item.id) %}<span class="badge badge-cond" title="{{ de_en('Nur zeigen, wenn {cond}', 'Show only if {cond}', cond=cond_items[item.id]) }}">{{ de_en("bedingt", "conditional") }}</span>{% endif %}
               {%- if item.id in jump_labels[0] %} <span class="badge badge-cond" title="{{ de_en('Übersprungen, wenn {cond}', 'Skipped if {cond}', cond=jump_labels[0][item.id][1]) }}">{{ de_en("übersprungen bei {code}", "skipped at {code}", code=jump_labels[0][item.id][0]) }}</span>{% endif %}
               {%- if item.id in jump_labels[1] %} <span class="badge badge-cond" title="{{ jump_labels[1][item.id] }}">{{ de_en("Sprung", "jump") }}</span>{% endif %}
-              {% if comment_items.get(item.id) %}<a class="badge badge-comment" href="{{ url_for('editor.comments_page', survey_id=survey.id) }}" title="{{ de_en('Offene Kommentare aus Testdurchläufen', 'Open comments from test runs') }}">💬 {{ comment_items[item.id] }}</a>{% endif %}
+              {% if open_comments.by_item.get(item.id) %}<a class="badge badge-comment" href="{{ url_for('editor.comments_page', survey_id=survey.id, item=item.id) }}" title="{{ de_en('Offene Kommentare aus Testdurchläufen zu diesem Element anzeigen', 'Show the open comments from test runs on this element') }}">💬 {{ open_comments.by_item[item.id] }}</a>{% endif %}
               {% if (item.config or {}).get("ai") %}<span class="badge badge-ai" title="{{ de_en('Items von einer KI entworfen: nicht validiert', 'Items drafted by an AI: not validated') if item.kind.ai_scale else de_en('Texte von einer KI entworfen: bitte prüfen', 'Texts drafted by an AI: please check') }}">✨ {{ de_en("KI-generiert", "AI-generated") }}</span>{% endif %}
               {% set cb = construct_badge(item) %}
               {% if cb and cb.linked %}<a class="badge badge-linked{% if cb.modified %} is-modified{% endif %}" href="{{ url_for('editor.edit_item', survey_id=survey.id, item_id=item.id, lang=lang) }}" title="{{ cb.title }}">{{ icon("link", 12) }} {{ cb.label }}{% if cb.modified %} · {{ de_en("angepasst", "adapted") }}{% endif %}</a>
@@ -451,7 +456,7 @@
       <span class="rail-only rail-status {{ 'bad' if n_errors else 'good' }}" title="{{ de_en('{n} Fehler in der Startprüfung', '{n} errors in the pre-launch check', n=n_errors) }}">{{ n_errors if n_errors else "✓" }}</span>
     </div>
     <div id="panel-check">
-    {% if team_notes %}<p class="comments-link"><a href="{{ url_for('editor.comments_page', survey_id=survey.id) }}" class="{% if comment_blocks %}has-open{% endif %}">💬 {{ de_en("Kommentare aus Testdurchläufen", "Comments from test runs") }}{% if comment_blocks %}: {{ de_en("{n} offen", "{n} open", n=comment_blocks.values()|sum) }}{% endif %}</a></p>{% endif %}
+    {% if team_notes %}<p class="comments-link"><a href="{{ url_for('editor.comments_page', survey_id=survey.id) }}" class="{% if open_comments.total %}has-open{% endif %}">💬 {{ de_en("Kommentare aus Testdurchläufen", "Comments from test runs") }}{% if open_comments.total %}: {{ de_en("{n} offen", "{n} open", n=open_comments.total) }}{% endif %}</a></p>{% endif %}
     <h2 data-find="precheck">{{ de_en("Startprüfung", "Pre-launch check") }}</h2>
     {% include "surveys/_plan_line.html" %}
       {% if findings %}

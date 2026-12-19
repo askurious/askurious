@@ -329,6 +329,9 @@ Die Vorschau zeigt die Befragung genau so, wie Teilnehmende sie sehen werden, mi
 Kommentare können sich auf die ganze Seite oder eine Frage beziehen und ein Bildschirmfoto enthalten.
 Der Knopf „Kommentar“ nennt auch Screenreadern, wie viele Kommentare die Seite schon hat.
 Auf der Endseite eines Testdurchlaufs steht ein Feld „Kommentar zum ganzen Fragebogen“ für den Gesamteindruck nach dem Absenden; solche Kommentare stehen in der Liste unter „Ganzer Fragebogen“.
+Im Fragebogen zeigt eine Sprechblase am Element, wie viele Kommentare dazu offen sind; ein Klick öffnet die Liste nur mit diesen.
+Die Zahl im Kopf des Blocks zählt alle Kommentare des Blocks. Daneben steht, wie viele davon eine ganze Seite oder inzwischen gelöschte Elemente betreffen.
+Wird ein Element in einen anderen Block verschoben, ziehen seine Kommentare mit.
 Ein **Pretest-Link** lässt Kolleginnen, Kollegen oder Pretest-Personen dasselbe ohne Konto tun; ihre Durchgänge zählen als Testdurchläufe.
 
 ![Eine Wahlaufgabe (Conjoint) in der Vorschau](img/preview-conjoint.jpg)

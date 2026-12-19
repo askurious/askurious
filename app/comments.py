@@ -10,7 +10,9 @@ A comment may carry one image of the page (app/comment_shots.py) and always the 
 """
 import csv
 import io
+from typing import NamedTuple
 
+from app.comments_view import GONE, PAGE, homes, place
 from app.extensions import db
 from app.models import PreviewComment, utcnow
 
@@ -81,11 +83,13 @@ def any_shots(survey):
 
 
 def for_page(survey, block, items):
-    """Open comments on this page (its items or the whole page), newest first."""
+    """Open comments on this page (its items or the whole page), newest first. Those on an item come with it when it
+    was moved to this block after they were written."""
     ids = [i.id for i in items]
-    q = db.select(PreviewComment).filter_by(survey_id=survey.id, status=PreviewComment.OPEN, block_id=block.id)
-    rows = db.session.scalars(q.order_by(PreviewComment.created_at.desc())).all()
-    return [c for c in rows if c.item_id is None or c.item_id in ids]
+    q = db.select(PreviewComment).filter_by(survey_id=survey.id, status=PreviewComment.OPEN).filter(db.or_(
+        PreviewComment.item_id.in_(ids),
+        db.and_(PreviewComment.item_id.is_(None), PreviewComment.block_id == block.id)))
+    return db.session.scalars(q.order_by(PreviewComment.created_at.desc())).all()
 
 
 def for_end(survey):
@@ -94,15 +98,26 @@ def for_end(survey):
     return db.session.scalars(q.order_by(PreviewComment.created_at.desc())).all()
 
 
+class OpenCounts(NamedTuple):
+    """Open comments for the flags in the editor. The number of a block is the sum of those of its items and of
+    `rest` ({block id: {PAGE: n, GONE: n}}); total also counts those on the whole questionnaire."""
+    by_item: dict
+    by_block: dict
+    rest: dict
+    total: int
+
+
 def open_counts(survey):
-    """({item id: n}, {block id: n}) of open comments, for the flags in the editor."""
-    by_item, by_block = {}, {}
+    by_item, by_block, rest, total, home = {}, {}, {}, 0, homes(survey)
     for c in db.session.scalars(db.select(PreviewComment).filter_by(survey_id=survey.id, status=PreviewComment.OPEN)):
-        if c.item_id:
-            by_item[c.item_id] = by_item.get(c.item_id, 0) + 1
-        if c.block_id:
-            by_block[c.block_id] = by_block.get(c.block_id, 0) + 1
-    return by_item, by_block
+        total += 1
+        block, at = place(c, home)
+        if not block:
+            continue
+        by_block[block] = by_block.get(block, 0) + 1
+        spots = rest.setdefault(block, {}) if at in (PAGE, GONE) else by_item
+        spots[at] = spots.get(at, 0) + 1
+    return OpenCounts(by_item, by_block, rest, total)
 
 
 def all_for(survey):
