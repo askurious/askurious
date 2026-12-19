@@ -496,7 +496,7 @@ def _item_saved(survey, item, lang, key, state_before, auto, notes, step, meta_e
             # panels below the form (design, images) were drawn from the state before: the page loads them anew
             stale=bool(changed and (item.kind.panel_template or item.kind.editor_tabs)),
             undo=undo.label(steps["undo"][0]) if steps["undo"] else "", redo=undo.label(steps["redo"][0]) if steps["redo"] else "")
-    if item.type == "consent" and request.form.get("draft") in ("template", "ai"):
+    if item.kind.gives_consent and request.form.get("draft") in ("template", "ai"):
         _draft_consent(item, lang, request.form["draft"])
         return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang) + "#body")
     if meta_editable and code_problem:
@@ -668,7 +668,7 @@ def item_frame(survey_id, item_id):
             code = request.form.get("code", "").strip()
             mode = request.form.get("answer_mode")
             try_meta(item, code if structural and CODE_RE.match(code) else None,
-                     mode if structural and mode in Item.ANSWER_MODES and item.type != "consent" else None)
+                     mode if structural and mode in Item.ANSWER_MODES and not item.kind.gives_consent else None)
             if not linked.text_locked(item, lang):
                 item.kind.update_from_form(item, request.form, lang, structural)
                 _read_lock(item, request.form, structural)

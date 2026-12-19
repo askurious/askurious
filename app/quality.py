@@ -847,7 +847,7 @@ def _pattern(matrices):
 
 def _counts(item):
     """A question that can be left out: not the consent, not a feedback element."""
-    return item.kind.collects_answer and item.kind.has_answer_mode and item.type != "consent"
+    return item.kind.collects_answer and item.kind.has_answer_mode and not item.kind.gives_consent
 
 
 def context(survey, items, responses=None):

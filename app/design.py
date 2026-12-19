@@ -350,7 +350,7 @@ def _check_diary(c):
         from app.diary import base as diary
 
         for m in diary.modules(survey):
-            if not any(i.type != "page_break" for b in survey.blocks if diary.part_of(b) == m.get("key") for i in b.items):
+            if all(i.kind.breaks_page for b in survey.blocks if diary.part_of(b) == m.get("key") for i in b.items):
                 findings.append(Finding(ERROR, de_en(
                     "Kurzbefragung „{name}“ hat noch keine Fragen: Legen Sie im Reiter „Fragebogen“ einen Block mit Fragen "
                     "in diesen Teil oder entfernen Sie die Kurzbefragung im Reiter „Zeitplan“. Nach dem Start ist der "
@@ -381,8 +381,8 @@ def _check_blocks(c):
                     title=block.title() or de_en("ohne Titel", "untitled"), page=n, n=len(heavy)),
                     item_id=heavy[0].id, block_id=block.id))
         for item in block.items:
-            in_settings = item.kind.settings_problems() if item.type == "consent" else ()
-            no_email = item.type == "consent" and not (item.config or {}).get("contact_email")
+            in_settings = item.kind.settings_problems() if item.kind.gives_consent else ()
+            no_email = item.kind.gives_consent and not (item.config or {}).get("contact_email")
             for problem in item.kind.validate(item):
                 if no_email and in_settings and problem == in_settings[0]:
                     continue  # said together with the missing e-mail below (W9)
@@ -408,7 +408,7 @@ def _check_blocks(c):
                                                        named=named(item)), item_id=item.id, block_id=block.id))
             for hint in item.kind.check_warnings(item):
                 findings.append(Finding(WARNING, f"{named(item)}: {hint}", item_id=item.id, block_id=block.id))
-            for hint in item.kind.former_named(item) if item.type == "consent" else ():  # fixed in the settings (W9)
+            for hint in item.kind.former_named(item) if item.kind.gives_consent else ():  # fixed in the settings (W9)
                 findings.append(Finding(WARNING, f"{named(item)}: {hint}", item_id=item.id, block_id=block.id,
                                         link="surveys.detail", anchor="einwilligung"))
             for col, _ in item.kind.export_columns(item):
@@ -471,7 +471,7 @@ def _check_consent_count(c):
                                                "einem vorgeschalteten Fragebogen). Einfügen über „Elemente → Einwilligung“.",
                                                "No consent: only sensible if it was obtained beforehand (e.g. in a preceding "
                                                "questionnaire). Insert it via “Elements → Consent”.")))
-    for extra in [i for i in all_items if i.type == "consent" and i is not consent]:
+    for extra in [i for i in all_items if i.kind.gives_consent and i is not consent]:
         findings.append(Finding(ERROR, de_en("{named}: Mehr als eine Einwilligung. Dieses überzählige Element bitte löschen.",
                                              "{named}: more than one consent. Please delete this surplus element.",
                                              named=named(extra)), item_id=extra.id, block_id=extra.block_id))
@@ -483,7 +483,7 @@ def _check_consent_agent(c):
     running the study are responsible for it, so the start waits for one of them (concept "Einwilligung über MCP",
     E3, Ralf 2026-12-14)."""
     consent = c.consent
-    if consent is None or consent.type != "consent":
+    if consent is None or not consent.kind.gives_consent:
         return []
     langs = consent.kind.unreviewed(consent)
     if not langs:
@@ -985,7 +985,7 @@ def stats(survey):
     items = [i for p in pages for i in p]
     questions = [i for i in items if i.kind.collects_answer]
     columns = sum(len(i.kind.export_columns(i)) for i in items)
-    has_consent = any(i.type == "consent" for i in items)
+    has_consent = any(i.kind.gives_consent for i in items)
     # Paths through the flow: randomizers (conditions), loop row selections/orders, and conditional
     # blocks (shown or not). Item order within blocks is a separate factor; statement order inside
     # a scale is not counted (it does not change what someone is asked).

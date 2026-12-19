@@ -117,7 +117,7 @@ def questionnaire_md(survey, public=False):
                         out += [f"  - `{item.code}_nms_{k}` {t.get('nms_' + k, '')} (1–5: "
                                 + " / ".join(kind.nms_labels(item, lang)) + ")" for k in ("c", "e")]
                     out.append(f"  - Unit: {kind.unit_label(item, lang) or '-'}, consistency: {item.config.get('consistency', 'required')}")
-                elif item.type == "consent":
+                elif item.kind.gives_consent:
                     out += ["", "  > " + legal_flat(t.get("body") or "").replace("\n", "\n  > ")]
                     pool = kind.pool_notice(item, lang)
                     if pool:

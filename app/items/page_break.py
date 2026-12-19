@@ -14,6 +14,7 @@ class PageBreak(ItemType):
     key = "page_break"
     paper = "shown"
     frame = True
+    breaks_page = True
     import_rules = {}
     label = Both("Seitenumbruch", "Page break")
     short = Both("Neue Seite im Block", "New page in the block")

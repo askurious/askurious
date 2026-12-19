@@ -36,7 +36,7 @@ def supported(item: Any) -> bool:
     survey with pages (not a live poll, not an interview guide)."""
     from app import flow
 
-    if item.block is None or item.type == "consent" or not item.kind.collects_answer or not flow.answer_codes(item):
+    if item.block is None or item.kind.gives_consent or not item.kind.collects_answer or not flow.answer_codes(item):
         return False
     survey = item.block.survey
     return survey is None or (survey.live is None and survey.interview is None)

@@ -162,7 +162,7 @@ def offer(times: Mapping[str, Any] | None) -> dict[str, Any]:
 def held(block: Any, page_items: Sequence[Any]) -> dict[str, int | None] | None:
     """The times set for this page of the block, or None: the consent and tasks with pages of their own are
     never held (also the relative speed index of quality assurance leaves out exactly these pages)."""
-    if not page_items or any(i.type == "consent" or i.kind.alone_on_page or i.kind.ends_page for i in page_items):
+    if not page_items or any(i.kind.gives_consent or i.kind.alone_on_page or i.kind.ends_page for i in page_items):
         return None
     times = of(block)
     return times if times["min"] or times["max"] else None

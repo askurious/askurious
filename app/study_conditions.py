@@ -178,7 +178,7 @@ def _source(doc: Any, item: Any) -> str:
     if item.id in doc.withheld:
         return doc.say("Wortlaut nicht enthalten", "Wording not included")
     t = item.t(doc.lang)
-    if item.type == "consent":  # its body names the people responsible; part 2 shows it where that is allowed
+    if item.kind.gives_consent:  # its body names the people responsible; part 2 shows it where that is allowed
         return t.get("question") or ""
     lines = [t.get("question") or t.get("body") or ""]
     if item.kind.collects_answer:
@@ -368,7 +368,7 @@ def comparable(node: Node, blocks: Mapping[Any, Any]) -> bool:
 
 def _levels(node: Node, blocks: Mapping[Any, Any]) -> list[list[Any]]:
     """[[item]] per level: the elements part 3 compares."""
-    return [[item for block in _blocks_of(child, blocks) for item in block.items if item.type not in ("page_break", "calc")]
+    return [[item for block in _blocks_of(child, blocks) for item in block.items if not (item.kind.breaks_page or item.kind.computed)]
             for child in node.get("children") or []]
 
 
@@ -393,7 +393,7 @@ def _listed(doc: Any, styles: Styles, node: Node, blocks: Mapping[Any, Any]) -> 
         tag = Paragraph(f'<font color="{level_colour(i)}"><b>{_safe(level_tag(doc, node, i))}</b></font>', styles["small"])
         lines = []
         for block in _blocks_of(child, blocks):
-            count = len([item for item in block.items if item.type != "page_break"])
+            count = len([item for item in block.items if not item.kind.breaks_page])
             title = _safe(plain(block.title(doc.lang)) or doc.say("Block", "Block"))
             meta = _safe(doc.say("{n} Elemente", "{n} elements").format(n=count) if count != 1 else doc.say("1 Element", "1 element"))
             lines.append(f'<a href="#{flow_figure.ANCHOR.format(id=block.id)}"><b>{title}</b></a> '

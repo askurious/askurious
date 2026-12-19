@@ -110,7 +110,7 @@ class TranslationMask:
                 self.people.update(value for value in (member.user.name, member.user.affiliation) if value)
         for block in survey.blocks:
             for item in block.items:
-                if item.type == "consent":
+                if item.kind.gives_consent:
                     _, real = get(item.type).masked_facts(item, survey.default_language)
                     self.people.update(value for value in real.values() if value)
 

@@ -160,7 +160,7 @@ def _guide_block(ctx, block, leads=None):
 
             label = ctx.doc.add_paragraph().add_run(ctx.say("Aufgabe", "Task") + " · " + kind_name(item, ctx.ui))
             label.italic, label.font.size = True, Pt(8.5)
-        if item.type != "page_break":
+        if not item.kind.breaks_page:
             _item(ctx, item)
     if run:
         _guide_table(ctx, run, subs, leads)

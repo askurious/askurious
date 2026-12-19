@@ -90,7 +90,7 @@ def evaluate(items, form, lang, nudge_acknowledged=False, meta=None, answers=Non
             result.display[item.id] = _display(kind, item, form, meta)
             # A required multi-row answer can be incomplete without any of its given values being invalid.
             # Read it once more as optional: persist only what passes the type's normal value validation.
-            if item.required and item.type != "consent" and not kind.alone_on_page:
+            if item.required and not kind.gives_consent and not kind.alone_on_page:
                 try:
                     partial = kind.parse_answer(_AsOptional(item), form, lang, meta=meta,
                                                 **({"answers": answers} if kind.uses_answers else {}))
@@ -109,7 +109,7 @@ def evaluate(items, form, lang, nudge_acknowledged=False, meta=None, answers=Non
             continue
         result.answers[item.id] = answer
         result.display[item.id] = answer
-        if item.type == "consent" and kind.declined(answer):
+        if kind.gives_consent and kind.declined(answer):
             result.declined = True
         if item.nudge and not nudge_acknowledged and kind.is_missing(item, answer):
             result.nudges[item.id] = (
@@ -1201,7 +1201,7 @@ class _Turn:
         form, survey = self.form, self.survey
         sent_qv = str(form.get("qv") or "")
         self.shown_qv = int(sent_qv) if is_whole(sent_qv) else (survey.qversion or 1)  # a page without the field: as before
-        self.consent_item = next((i for i in self.page_items if i.type == "consent"), None) if not self.paper else None
+        self.consent_item = next((i for i in self.page_items if i.kind.gives_consent), None) if not self.paper else None
         return (form.get("pos") not in (None, page_token(self.response, position))
                 or (not self.hold and str(self.shown_qv) != str(survey.qversion or 1))
                 or (self.consent_item is not None and self.consent_item.kind.stale_wording(self.consent_item, form)))
@@ -1235,7 +1235,7 @@ class _Turn:
         from app import feedback_lock
 
         response, form, lang, row = self.response, self.form, self.form_lang or self.lang, self.row
-        keep = [_AsOptional(i) for i in self.page_items if i.type != "consent" and not i.kind.alone_on_page]
+        keep = [_AsOptional(i) for i in self.page_items if not i.kind.gives_consent and not i.kind.alone_on_page]
         # numbers as the page that was sent writes them: "1.000" typed in German is 1000, also when the switch
         # leads to English
         back = evaluate(keep, form, lang, nudge_acknowledged=True,
@@ -1305,7 +1305,7 @@ class _Turn:
 
             response = self.response
             response.answers = {str(i.id): result.answers[i.id] for i in self.page_items
-                                if i.type == "consent" and i.id in result.answers}
+                                if i.kind.gives_consent and i.id in result.answers}
             response.layout = {**response.layout, "answer_drafts": {}}
             response.status = Response.DECLINED
             response.completed_at = None
@@ -1338,7 +1338,7 @@ class _Turn:
             result.errors, result.nudges = {}, {}
             for item in self.page_items:
                 # consent without the ticks still counts as "continue" when checks are off
-                if item.type == "consent" and form.get(f"i{item.id}") == "1":
+                if item.kind.gives_consent and form.get(f"i{item.id}") == "1":
                     result.answers[item.id] = "1"
         store_answers(response, result.answers, row)
         consent = self.consent_item
@@ -1350,7 +1350,7 @@ class _Turn:
         if result.errors and not self.paper:
             # not kept, nor the one from before, as with "Back", the language switch and the timer (audit 2026-10-12,
             # T-3). Not the consent nor tasks with pages of their own, whose earlier parts stay
-            dropped = ({i.id for i in self.page_items if i.type != "consent" and not i.kind.alone_on_page}
+            dropped = ({i.id for i in self.page_items if not i.kind.gives_consent and not i.kind.alone_on_page}
                        & (set(result.errors) - set(result.answers)))
             if dropped:
                 self.drop_invalid(dropped)

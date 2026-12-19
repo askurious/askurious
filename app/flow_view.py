@@ -12,7 +12,7 @@ def _of(thing, key):
 
 def block_size(block):
     """(pages, elements) of a block; a page break is no element."""
-    return len(block.pages()), len([i for i in block.items if i.type != "page_break"])
+    return len(block.pages()), len([i for i in block.items if not i.kind.breaks_page])
 
 
 def quota_of(quotas, quota_id):

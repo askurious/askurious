@@ -475,7 +475,7 @@ def rsi_pages(survey):
     for _, _, key, block, items in paradata.timing_pages(survey):
         if key.endswith(".x") or pagetime.held(block, items):
             continue
-        if any(i.kind.collects_answer and not i.kind.computed and i.type != "consent" for i in items):
+        if any(i.kind.collects_answer and not i.kind.computed and not i.kind.gives_consent for i in items):
             out.add(key)
     return out
 
@@ -645,7 +645,7 @@ def _items(survey):
     from app import flow
 
     separated = set(flow.blocks_after_split(survey))
-    return [i for b in survey.blocks if b.id not in separated for i in b.items if i.type != "page_break"]
+    return [i for b in survey.blocks if b.id not in separated for i in b.items if not i.kind.breaks_page]
 
 
 def _randomized_pages(survey):

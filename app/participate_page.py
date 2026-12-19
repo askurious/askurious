@@ -1011,7 +1011,7 @@ def _without_consent(survey, lang, pending):
         return None
     _, items = runtime.page_at(survey, response, position)
     for item in items:
-        if item.type != "consent":
+        if not item.kind.gives_consent:
             continue
         try:
             item.kind.parse_answer(item, request.form, lang)

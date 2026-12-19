@@ -73,7 +73,7 @@ def linkable(item):
     if survey.interview is not None:
         return de_en("Elemente eines Interviewleitfadens lassen sich nicht verknüpfen.",
                      "Elements of an interview guide cannot be linked.")
-    if not kind.collects_answer or kind.computed or item.type == "consent" or kind.category == "feedback":
+    if not kind.collects_answer or kind.computed or kind.gives_consent or kind.category == "feedback":
         return de_en("Nur Fragen mit einer Antwort lassen sich verknüpfen.", "Only questions with an answer can be linked.")
     if kind.design_lock:
         return de_en("Elemente mit einem Versuchsplan (Conjoint, MaxDiff, ACBC) lassen sich nicht verknüpfen.",

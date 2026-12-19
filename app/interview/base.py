@@ -173,7 +173,7 @@ def guide_runs(block):
     stand. [{"table": bool, "elements": [...]}]"""
     out = []
     for item in block.items:
-        if item.type == "page_break":
+        if item.kind.breaks_page:
             continue
         table = item.type == "guide_question"
         if out and out[-1]["table"] and table:
@@ -284,7 +284,7 @@ def outline(block):
     out, main = [], None
     guide = part(block) == "guide"
     for item in block.items:
-        if item.type == "page_break":
+        if item.kind.breaks_page:
             continue
         if item.type != "guide_question":
             if not (guide and item.type in TASK_ITEM_TYPES):
@@ -386,10 +386,10 @@ def add_sub(survey, main, question="", when=""):
     if when:
         lang = survey.default_language
         new.texts = {**new.texts, lang: {**new.texts[lang], "when": when}}
-    rows = [i for i in block.items if i.type != "page_break"]
+    rows = [i for i in block.items if not i.kind.breaks_page]
     group = [i for i in next(u for u in units(block) if u[0] is main) if i.type == "guide_question"]  # before its tasks
     at = rows.index(group[-1]) + 1
-    _arrange({block: rows[:at] + [new] + rows[at:] + [i for i in block.items if i.type == "page_break"]})
+    _arrange({block: rows[:at] + [new] + rows[at:] + [i for i in block.items if i.kind.breaks_page]})
     db.session.flush()
     return new
 
@@ -398,8 +398,8 @@ def add_question(survey, block, question, hint="", aspects=(), keep=(), probes=(
     """A new Leitfrage at the end of the Themenblock `block`, before its page breaks (the MCP tool add_guide_question;
     the guide page adds through the element editor). Returns it."""
     new = _guide_item(survey, ("guide_question", question, list(aspects), list(keep), list(probes), hint, False, 10))
-    rows = [i for i in block.items if i.type != "page_break"]
-    _arrange({block: rows + [new] + [i for i in block.items if i.type == "page_break"]})
+    rows = [i for i in block.items if not i.kind.breaks_page]
+    _arrange({block: rows + [new] + [i for i in block.items if i.kind.breaks_page]})
     db.session.flush()
     return new
 
@@ -723,7 +723,7 @@ def steps(survey):
                     gates = ([{**block_gate, "scope": "block"}] if block_gate else []) + ([{**item_gate, "scope": "item"}] if item_gate else [])
                     out.append({"part": which, "block": block, "item": item, "subs": subs.get(item.id, []),
                                 "tasks": tasks.get(item.id, []), "gates": gates})
-        elif any(i.type != "page_break" for i in block.items):
+        elif any(not i.kind.breaks_page for i in block.items):
             out.append({"part": which, "block": block, "item": None})
     out.append({"part": "end", "block": None, "item": None})
     leads = interview_gate.numbers(survey)

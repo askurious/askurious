@@ -2,6 +2,7 @@
 from types import SimpleNamespace as N
 
 from app import flow_view
+from app.items import get
 
 
 def test_moves_of_a_node():
@@ -21,6 +22,7 @@ def test_quotas_by_id_and_hosts_of_links():
 
 
 def test_size_of_a_block_and_lines_of_a_condition():
-    block = N(items=[N(type="text_input"), N(type="page_break"), N(type="likert")], pages=lambda: [[1], [2]])
+    items = [N(type=t, kind=get(t)) for t in ("text_input", "page_break", "likert")]
+    block = N(items=items, pages=lambda: [[1], [2]])
     assert flow_view.block_size(block) == (2, 2)
     assert flow_view.condition_lines(None) == [None]

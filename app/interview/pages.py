@@ -204,8 +204,8 @@ def _item_action(survey, item, action, step):
     from app import undo
 
     block, back = item.block, url_for("interview.guide", code=survey.code, item=item.id)
-    rows = [i for i in block.items if i.type != "page_break"]
-    breaks = [i for i in block.items if i.type == "page_break"]
+    rows = [i for i in block.items if not i.kind.breaks_page]
+    breaks = [i for i in block.items if i.kind.breaks_page]
     above = dict(interview.outline(block))
     if action == "indent":
         at = rows.index(item)
@@ -280,7 +280,7 @@ def place_item(code, item_id):
     onto = request.form.get("onto", type=int)
     if onto:
         return _place_onto(survey, item, unit, source, target, onto)
-    shown = [i for i in target.items if i.type != "page_break" and i is not item]
+    shown = [i for i in target.items if not i.kind.breaks_page and i is not item]
     pos = max(0, min(request.form.get("position", type=int) or 0, len(shown)))
     before, after = (shown[pos - 1] if pos else None), (shown[pos] if pos < len(shown) else None)
     if before in unit[1:]:  # dropped among its own Unterfragen: nothing changes
@@ -290,9 +290,9 @@ def place_item(code, item_id):
     if item.type == "guide_question" and interview.part(target) == "guide":
         interview._set_sub(item, bool(before is not None and before.type == "guide_question" and after is not None
                             and after not in unit and belongs.get(after) is not None))
-    rest = [i for i in target.items if i.type != "page_break" and i not in unit]
+    rest = [i for i in target.items if not i.kind.breaks_page and i not in unit]
     at = rest.index(before) + 1 if before is not None else 0
-    plan = {target: rest[:at] + unit + rest[at:] + [i for i in target.items if i.type == "page_break"]}
+    plan = {target: rest[:at] + unit + rest[at:] + [i for i in target.items if i.kind.breaks_page]}
     if source is not target:
         plan[source] = [i for i in source.items if i not in unit]
     interview._arrange(plan)
@@ -311,7 +311,7 @@ def _place_onto(survey, item, unit, source, target, onto):
     from app import undo
 
     back = url_for("interview.guide", code=survey.code, item=item.id) + f"#item-{item.id}"
-    rows = [i for i in target.items if i.type != "page_break"]
+    rows = [i for i in target.items if not i.kind.breaks_page]
     on = next((i for i in rows if i.id == onto), None)
     if on is None or on in unit or item.type != "guide_question" or interview.part(target) != "guide":
         abort(400)
@@ -328,7 +328,7 @@ def _place_onto(survey, item, unit, source, target, onto):
         interview._set_sub(moved, True)
     rest = [i for i in rows if i not in unit]
     at = rest.index(last) + 1
-    plan = {target: rest[:at] + unit + rest[at:] + [i for i in target.items if i.type == "page_break"]}
+    plan = {target: rest[:at] + unit + rest[at:] + [i for i in target.items if i.kind.breaks_page]}
     if source is not target:
         plan[source] = [i for i in source.items if i not in unit]
     interview._arrange(plan)

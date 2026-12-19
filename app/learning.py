@@ -236,7 +236,7 @@ def method_checks(survey, tests, open_comments):
                              "a fixed task that is left out of the estimation"), None, "holdout"))
     # concept "Lernhilfen: Erweiterungen und Verbesserungen", E5: required questions and length, only when they matter
     asked = [i for i in survey.elements() if i.kind.collects_answer and i.kind.has_answer_mode
-             and i.type != "consent"]
+             and not i.kind.gives_consent]
     required = sum(i.required for i in asked)
     if len(asked) >= 4 and required * 2 > len(asked):
         checks.append((False, de_en("Höchstens die Hälfte der Fragen als Pflicht", "At most half of the questions required"),

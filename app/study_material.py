@@ -393,7 +393,7 @@ def _element(doc: _Doc, styles: Styles, item: Any, annotated: bool = False,
                                                         "Veröffentlichung (siehe Quelle).",
                                                         "Wording not included: no general permission to publish (see "
                                                         "the source).")) + "</i>", styles["body"])]
-    source = t.get("question") or t.get("body") if item.type != "consent" else t.get("question")
+    source = t.get("question") if item.kind.gives_consent else t.get("question") or t.get("body")
     question, wording = _words(source), _rich(source)
     if item.answer_mode == "required" and item.kind.collects_answer:
         question, wording = question + " *", wording + " *"
@@ -746,7 +746,7 @@ def _node(doc: _Doc, styles: Styles, node: Node, after_last_block: bool, blocks:
             out[-1].keepWithNext = True  # a note never stands alone at the foot of a page
         return out
     block = blocks.get(node.get("block"))
-    if block is None or not any(item.type != "page_break" for item in block.items):
+    if block is None or all(item.kind.breaks_page for item in block.items):
         return out  # an empty block shows nothing, as in the drawing (E9)
     if annotated:  # where the block's box in "Ablauf auf einen Blick" links to
         out.append(flow_figure.Anchor(block.id, plain(block.title(doc.lang)) or doc.say("Block", "Block")))
@@ -761,7 +761,7 @@ def _node(doc: _Doc, styles: Styles, node: Node, after_last_block: bool, blocks:
         if annotated and len(pages) > 1:  # a block of one page needs no page number
             out.append(Paragraph(_safe(doc.say("Seite {n}", "Page {n}").format(n=p_no)), styles["variable"]))
         for item in page:
-            if item.type == "page_break" or (not annotated and item.type == "calc"):  # computed, never shown
+            if item.kind.breaks_page or (not annotated and item.kind.computed):  # computed, never shown
                 continue
             # in part 2 an image shares the line with its notes (the bar and the padding of the column take the rest)
             picture_mm = min(PICTURE_MM, (width - 64 * mm) / mm - 6) if annotated else PICTURE_MM

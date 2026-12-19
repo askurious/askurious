@@ -140,7 +140,7 @@ def short_items(survey):
     """The questions of the Kurzfragebogen the screen shows (all at once, as one page)."""
     from app.interview import data as interview_data
 
-    return [i for i in interview_data.form_items(survey, "short") if i.type != "page_break"]
+    return [i for i in interview_data.form_items(survey, "short") if not i.kind.breaks_page]
 
 
 def short_out(row):
