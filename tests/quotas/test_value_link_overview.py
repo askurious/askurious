@@ -118,3 +118,29 @@ def test_the_period_takes_the_names_but_keeps_the_link(app, client, survey, monk
         assert share.label == "Stand für alle"
     page = _page(app, _overview(app)["url"])
     assert "Gruppe 1" in page and "Person 1" in page and "Lena" not in page and "Team Mensa" not in page
+
+
+def test_the_link_through_both_doors(app, client, survey, monkeypatch):
+    """E12: list_participant_links names the link, set_overview_link makes, replaces and revokes it (REST and MCP)."""
+    from tests.editor.test_agent_tools_more import _rest
+    from tests.privacy.test_agent_access import _tool
+    from tests.privacy.test_api_personal_tools import _result, _token
+
+    _setup(app, client, monkeypatch)
+    api = app.test_client()
+    token = _token(client, ["surveys:read", "links:write"])
+    listed = _rest(api, token, "GET", "/surveys/1/participant-links").get_json()
+    assert listed["parameters"][0]["overview"] is None
+    made = _rest(api, token, "PUT", "/surveys/1/participant-links/overview", {"param": "w", "show": "anon"})
+    assert made.status_code == 200, made.get_json()
+    overview = made.get_json()["parameters"][0]["overview"]
+    assert overview["show"] == "anon" and overview["url"] == _overview(app)["url"] and overview["valid_until"]
+    page = _page(app, overview["url"])
+    assert "Person 1" in page and "Lena" not in page
+    again = _result(_tool(api, token, "set_overview_link", survey_id=1, param="w", show="groups"))["structuredContent"]
+    assert again["parameters"][0]["overview"]["show"] == "groups"
+    assert app.test_client().get(f"/d/{overview['url'].rsplit('/', 1)[1]}").status_code == 404
+    gone = _result(_tool(api, token, "set_overview_link", survey_id=1, param="w", show="off"))["structuredContent"]
+    assert gone["parameters"][0]["overview"] is None and _overview(app) is None
+    wrong = _tool(api, token, "set_overview_link", survey_id=1, param="w", show="all").get_json()["result"]
+    assert wrong["isError"]

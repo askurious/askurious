@@ -195,6 +195,7 @@
 ["/api/v1/surveys/<sid:survey_id>/participant-links/groups", "api.save_link_group", ["POST"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/participant-links/limit", "api.set_link_limit", ["PATCH"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/participant-links/names", "api.rename_participant_links", ["PATCH"], {}, true, null],
+["/api/v1/surveys/<sid:survey_id>/participant-links/overview", "api.set_overview_link", ["PUT"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/participant-links/target", "api.set_link_target", ["PATCH"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/plan", "api.get_study_plan", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/plan", "api.update_study_plan", ["PATCH"], {}, true, null],

@@ -205,7 +205,7 @@ GROUPS = {
                     "create_coding", "create_coding_from_qdc")),
     "links": (("Teilnahmelinks", "Participation links"), "teilnahmelinks",
               ("list_participant_links", "add_participant_links", "rename_participant_links", "save_link_group",
-               "delete_link_group", "set_link_target", "set_link_limit")),
+               "delete_link_group", "set_link_target", "set_link_limit", "set_overview_link")),
 }
 
 
@@ -640,7 +640,8 @@ EDITOR_CALL_ENDPOINTS = frozenset({
     "flow_page.quota_delete", "boards.new", "boards.designer", "boards.delete",
     # the own links of a survey (app/agent_tools_links.py)
     "surveys.add_value_links", "surveys.name_value_links", "surveys.save_value_group", "surveys.delete_value_group",
-    "surveys.value_links_target", "surveys.limit_value_links",
+    "surveys.value_links_target", "surveys.limit_value_links", "surveys.value_links_overview",
+    "surveys.value_links_overview_withdraw",
 })
 
 

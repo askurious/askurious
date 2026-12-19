@@ -63,9 +63,11 @@ def version():
 # terms_en.html). A new "Version:" line in licence.md needs its entry here (tests/ui/test_frame_account_admin.py).
 CHANGES = (
     ("2026-12-19.1", "Anonymität (Abschnitt 3): Wer bei eigenen Links für werbende Personen den Link „Stand für alle“ "
-                     "teilt, informiert die Personen vorher, dass alle mit dem Link ihren Stand sehen.",
+                     "teilt, informiert die Personen vorher, dass alle mit dem Link ihren Stand sehen. Dienste Dritter "
+                     "(Abschnitt 6): „Teilnahmelinks verwalten“ legt auch diesen Link an.",
      "Anonymity (section 3): whoever shares the link “Status for everyone” of own links for recruiting people tells "
-     "the people beforehand that everyone with the link sees their status.", (3,)),
+     "the people beforehand that everyone with the link sees their status. Third-party services (section 6): "
+     "“manage participation links” also makes this link.", (3, 6)),
     ("2026-12-17.1", "Dienste Dritter (Abschnitt 6): Mit dem neuen Bereich „Teilnahmelinks verwalten“ legt ein Programm "
                      "oder KI-Agent als Admin einer Befragung eigene Links für Personen und ihre Gruppen an; deren Namen "
                      "gehen an das Programm und seinen KI-Anbieter.",
