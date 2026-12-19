@@ -97,6 +97,16 @@ tr.hot-target td { background: color-mix(in srgb, var(--accent) 10%, transparent
 .comments-link { margin: 0 0 14px; font-size: 0.95rem; font-weight: 600; }
 .comments-link a.has-open { display: inline-block; padding: 4px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); text-decoration: none; font-weight: 600; }
 .tabs-inline a[aria-current="page"] { font-weight: 700; }
+/* block head: the comments of the block, and beside them those that hang on none of its elements */
+.block-comments { display: flex; flex-wrap: wrap; gap: 6px; }
+/* comments page narrowed to a block or an element: what is shown, and the chips to the others of the block */
+.comment-filter { margin: 0 0 14px; }
+.comment-filter p { margin: 0 0 8px; }
+.comment-chips { display: flex; flex-wrap: wrap; gap: 8px 6px; }
+.comment-code { font-family: var(--mono); }
+/* stronger than "ul.plain li", which took the cards their padding at the sides; the note gets the width */
+ul.comment-list > li.comment { padding: 10px 14px; }
+.comment-body { flex: 1; min-width: 0; }
 /* Separated section and trash: collapsible (closed while empty) */
 .area-toggle > summary { list-style: none; cursor: pointer; user-select: none; }
 .area-toggle > summary::-webkit-details-marker { display: none; }
@@ -155,7 +165,6 @@ tr.hot-target td { background: color-mix(in srgb, var(--accent) 10%, transparent
 .jump-to, .stack label.jump-to { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-weight: 400; flex: 1 1 100%; }
 .jump-to select { flex: 0 1 380px; min-width: 0; height: 42px; width: auto; }
 .item-jump [data-jump-add] { margin: 8px 0; }
-/* "Quelle der Items": the note on adaptations beside its label, one line that grows with its text (app/item_source.py) */
+/* "Quelle der Items": the comment beside its label, one line that grows with its text (app/item_source.py) */
 .item-source .item-source-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 10px; margin: 8px 0; }
-.item-source .item-source-note[hidden] { display: none; }
 .item-source .item-source-note textarea { field-sizing: content; min-height: 0; resize: none; }

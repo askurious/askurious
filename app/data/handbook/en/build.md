@@ -329,6 +329,9 @@ The preview runs the survey exactly as participants will see it, with a bar on t
 Comments can refer to the whole page or one question and can carry a screenshot.
 The “Comment” button also tells screen readers how many comments the page already has.
 The end page of a test run has a field “Comment on the whole questionnaire” for the overall impression after submitting; such comments appear in the list under “Ganzer Fragebogen” (whole questionnaire).
+In the questionnaire, a speech bubble on an element shows how many comments on it are open; a click opens the list with only these.
+The number in the head of a block counts all comments of the block. Beside it stands how many of them are on a whole page or on elements deleted since.
+When an element is moved to another block, its comments move with it.
 A **pretest link** lets colleagues or pretest participants do the same without an account; their runs count as test runs.
 
 ![A choice task (conjoint) in the preview](img/preview-conjoint.jpg)

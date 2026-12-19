@@ -9074,3 +9074,11 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 ## 2026-12-19: Seitenumbruch erscheint sofort
 - Ein in den Block gezogener oder mit „+“ eingefügter Seitenumbruch erschien erst nach dem Neuladen von Hand: Der Server schickt die Seite auf ihre eigene Adresse mit `#item-…`, und dorthin springt ein Browser nur. `goAnew` (app.js, für `postAndGo`) lädt sie auch dann neu; der neue Umbruch steht im Bild, und die Stelle im Fragebogen bleibt.
+
+## 2026-12-19: Kommentare aus Testdurchläufen je Element
+- Die Sprechblase an einem Element oder Block im Fragebogen öffnet nur dessen Kommentare (`?item=`, `?block=`, `&part=page|gone`; app/comments_view.py); Chips führen zu den übrigen Stellen des Blocks, „Erledigt“ und „Ignorieren“ bleiben in der gefilterten Liste.
+- Der Blockkopf nennt neben der Summe, wie viele Kommentare eine ganze Seite oder gelöschte Elemente betreffen. Kommentare verschobener Elemente zählen beim neuen Block. Der Link in der rechten Spalte zählt auch Kommentare zum ganzen Fragebogen.
+
+## 2026-12-19: Platzhalter heller, Kommentar zur Quelle immer da
+- Beispiele in leeren Feldern der Oberfläche für Forschende stehen in einem eigenen hellen Ton (`--placeholder`, 4,5:1 auf dem Feld, Tag, Nacht und Kontrast) und nie mehr im Fettdruck der Beschriftung.
+- „Quelle der Items“: Das Feld „Anpassungen“ heißt „Kommentar“, steht immer da und bleibt auch ohne Quelle gespeichert. In README und Methodenteil kommt es wie bisher nur zusammen mit einer Quelle.
