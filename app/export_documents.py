@@ -83,7 +83,7 @@ def questionnaire_md(survey, public=False):
                 if item_jump.over(item):  # left out by the jump of a filter question (app/item_jump.py)
                     out.append(f"  - *Skipped if:* {item_jump.skip_text(item, lang, 'en')}")
                 out += [f"  - *Jump:* {rule}" for rule in item_jump.rule_texts(item, lang, "en")]
-                if item.type in ("single_choice", "multiple_choice"):
+                if item.kind.option_choice:
                     out += [f"  - `{o['code']}` {o['label']}"
                             + (f" (with a text field: `{kind.text_column(item, o)}`)" if o.get("text") else "")
                             for o in kind.options(item, lang)]

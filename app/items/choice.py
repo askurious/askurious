@@ -457,6 +457,7 @@ class _Choice(ItemType):
 @register
 class SingleChoice(_Choice):
     key = "single_choice"
+    option_choice = True
     paper = "answer"
     import_rules = {"options": OPTION_RULES, "layout": LAYOUT_RULE, "display": r_one("dropdown", "search"), "images": r_flag,
                     "places": r_flag, "randomize": r_flag, **CARRY_RULES}
@@ -682,6 +683,7 @@ class SingleChoice(_Choice):
 @register
 class MultipleChoice(_Choice):
     key = "multiple_choice"
+    option_choice = True
     paper = "answer"
     import_rules = {"options": OPTION_RULES, "layout": LAYOUT_RULE, "min": r_int(0, 500, none=True), "max": r_int(0, 500, none=True),
                     "images": r_flag, "multi_hint": r_flag, "randomize": r_flag, **CARRY_RULES}

@@ -169,6 +169,8 @@ def _offered(options):
 @register
 class FederalState(SingleChoice):
     key = "federal_state"
+    option_choice = False
+    region = True
     paper = "answer"
     # the states are fixed: of the file only which of the two extra answers are offered
     import_rules = {"layout": LAYOUT_RULE, "display": r_one("dropdown", "map"), "options": lambda value: _offered(value)}

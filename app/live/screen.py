@@ -53,7 +53,7 @@ def results(survey, item, run_id):
     lang = survey.default_language
     answers = [(r.answers or {}).get(str(item.id)) for r in _responses(survey, run_id)]
     answers = [a for a in answers if a not in (None, "", [])]
-    if item.type in ("single_choice", "multiple_choice"):
+    if item.kind.option_choice:
         counts = Counter()
         for a in answers:
             chosen = selected(a)
@@ -188,7 +188,7 @@ def texts(survey, item, run_id):
 
 def _typed_texts(item, value):
     """The texts of one answer: the short text itself, or at a choice what was typed at "Anderes, und zwar …"."""
-    if item.type in ("single_choice", "multiple_choice"):
+    if item.kind.option_choice:
         from app.items.choice import typed
 
         return list(typed(value).values())
@@ -199,7 +199,7 @@ def has_texts(item):
     """Whether the moderation of short texts applies to this question: a short text, or a choice with a typed answer."""
     if item is None:
         return False
-    return item.type == "text_input" or (item.type in ("single_choice", "multiple_choice") and bool(item.kind.text_options(item)))
+    return item.type == "text_input" or (item.kind.option_choice and bool(item.kind.text_options(item)))
 
 
 def _status(key, hidden, approved, opts):

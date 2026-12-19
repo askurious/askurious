@@ -191,6 +191,8 @@ def _counts(values):
 @register
 class PostalCode(ItemType):
     key = "postal_code"
+    region = True
+    derives_state = True
     paper = "answer"
     import_rules = {}
     label = Both("Postleitzahl", "Postal code")

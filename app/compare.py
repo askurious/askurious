@@ -686,7 +686,7 @@ def sources(cmp: Mapping[str, Any] | None) -> list[tuple[str, list[str]]]:
 
 def _prca_scale(item: Any, col: str) -> tuple[int, int] | None:
     """(lowest value, number of steps) of a column with whole steps, None for anything else."""
-    if item.type in ("likert", "semantic"):
+    if item.kind.points_scale:
         try:
             levels = item.kind.result_column(item, col)[2] or {}
             found = sorted(int(v) for v in levels if int(v) != DONT_KNOW_CODE)

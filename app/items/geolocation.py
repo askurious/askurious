@@ -349,6 +349,8 @@ def held(survey):
 @register
 class Geolocation(ItemType):
     key = "geolocation"
+    region = True
+    derives_state = True
     paper = "online"
     label = Both("Standort", "Location")
     short = Both("Position des Geräts erfassen", "Record the device's position")

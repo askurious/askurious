@@ -2543,7 +2543,7 @@ def withheld_columns(survey, scales=False):
             continue
         own = {}
         for col, _ in _plain_columns(item):
-            codes = (list(range(1, item.config["points"] + 1)) if item.type in ("likert", "semantic")
+            codes = (list(range(1, item.config["points"] + 1)) if item.kind.points_scale
                      else list(item.kind.scale_values(item, col) or []))
             codes += [c for c in item.kind.missing_codes(item, col) if c not in codes]
             own[col] = " | ".join(str(c) for c in codes)

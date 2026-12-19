@@ -271,7 +271,7 @@ def comparison(survey, sources=("real",), include_incomplete=False):
 
     in_loop = flow.loop_blocks(survey)
     questions = [i for b in survey.blocks if b.id not in in_loop for i in b.items
-                 if i.type in ("postal_code", "federal_state", "geolocation")]
+                 if i.kind.region]
     if not questions:
         return []
     responses = [r for r in export._responses(survey, include_incomplete, sources) if r.geo_country is not None]

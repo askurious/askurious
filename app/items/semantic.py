@@ -33,6 +33,7 @@ ALL_POINTS = range(2, 12)
 @register
 class SemanticDifferential(ItemType):
     key = "semantic"
+    points_scale = True
     paper = "answer"
     scale_keys = ("points",)  # fixed once real answers exist (ItemType.answer_shape)
     import_rules = {"points": r_int(2, 11), "numbers": r_flag, "randomize": r_flag,
