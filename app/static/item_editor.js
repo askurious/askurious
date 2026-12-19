@@ -772,6 +772,32 @@ function sgicCollision(partShares, n) {
   });
 })();
 
+// "Aussagen kopieren" beside the list (user feedback 2026-12-19): the texts as they stand in the fields, one per line,
+// reversed ones with "(R)", which "Aussagen einfügen" reads again. Without the variable names: the list is for the
+// appendix of a paper, and a name is free only once in a survey.
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-stmt-copy]");
+  if (!b) return;
+  var word = b.querySelector("[data-stmt-copy-word]"), lines = [];
+  if (b.dataset.label === undefined) b.dataset.label = word.textContent;
+  function shown(text, ms) {
+    word.textContent = text;
+    say(text);
+    clearTimeout(b.copyTimer);
+    b.copyTimer = setTimeout(function () { word.textContent = b.dataset.label; }, ms);
+  }
+  b.parentNode.querySelectorAll("tbody tr").forEach(function (tr) {
+    var field = tr.querySelector('input[name="stmt_text"]'), rev = tr.querySelector('input[name="stmt_reverse"]');
+    var text = field ? field.value.trim() : "";
+    if (text) lines.push(text + (rev && rev.checked ? " (R)" : ""));
+  });
+  if (!lines.length) return shown(de_en("Noch keine Aussage", "No statement yet"), 4000);
+  copyText(lines.join("\n")).then(function () {
+    shown(lines.length === 1 ? de_en("1 Aussage kopiert ✓", "1 statement copied ✓")
+      : de_en(lines.length + " Aussagen kopiert ✓", lines.length + " statements copied ✓"), 2000);
+  }, function () { shown(de_en("Kopieren nicht möglich", "Copying not possible"), 4000); });
+});
+
 // "Items aus den Konstrukten übernehmen": the list filtered as one types (user test 2026-10-27, point 8)
 (function () {
   var box = document.querySelector("[data-take-construct]");

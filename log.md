@@ -9085,3 +9085,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 ## 2026-12-19: Eigene Icons für Likert-Skala und Semantisches Differential
 - Likert-Skala (bisher zwei Regler, kaum vom Schieberegler zu unterscheiden) zeigt fünf Punkte zwischen zwei Endstrichen, das Semantische Differential einen Keil zu beiden Polen über fünf Punkten. Schieberegler und Bewertung bleiben.
+
+## 2026-12-19: Aussagen kopieren
+- Likert-Matrix und Schieberegler: Der Knopf „Aussagen kopieren“ unter der Liste legt alle Aussagen in die Zwischenablage, eine je Zeile, umgepolte mit „(R)“ am Ende, ohne Variablennamen. „Aussagen einfügen“ liest das Format wieder ein. Der Knopf ist auch da, wenn die Befragung läuft.
+- Das Beispiel im Feld „Aussagen einfügen“ zeigt seine zwei Zeilen statt „&#10;“.
