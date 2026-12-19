@@ -235,14 +235,28 @@ FORMER_WITHDRAWAL = ("Sie können Ihre Einwilligung jederzeit mit Wirkung für d
                      "answers. This does not affect the lawfulness of the processing up to the withdrawal.")
 
 
+# from 2026-11-12 up to 2026-12-19: "werden auch sie gelöscht" left open what "sie" were (Ralf 2026-12-19);
+# upgrade_body gives drafts the sentence of WITHDRAWAL instead
+WITHDRAWAL_2026_11 = ("Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen. Brechen Sie die "
+                      "Befragung ab, werden keine weiteren Antworten erhoben; was Sie bis dahin gesendet haben, bleibt "
+                      "gespeichert und kann ausgewertet werden. Löschen Sie Ihre Antworten, solange die Befragung bei Ihnen "
+                      "geöffnet ist, werden auch sie gelöscht. Die Rechtmäßigkeit der Verarbeitung bis zum Widerruf bleibt "
+                      "davon unberührt.",
+                      "You can withdraw your consent at any time with effect for the future. If you stop the survey, no "
+                      "further answers are collected; what you have sent until then stays stored and may be analysed. If you "
+                      "delete your answers while the survey is open on your device, they are deleted too. This does not "
+                      "affect the lawfulness of the processing up to the withdrawal.")
+
+
 WITHDRAWAL = ("Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen. Brechen Sie die Befragung ab, "
               "werden keine weiteren Antworten erhoben; was Sie bis dahin gesendet haben, bleibt gespeichert und kann "
-              "ausgewertet werden. Löschen Sie Ihre Antworten, solange die Befragung bei Ihnen geöffnet ist, werden auch sie "
-              "gelöscht. Die Rechtmäßigkeit der Verarbeitung bis zum Widerruf bleibt davon unberührt.",
+              "ausgewertet werden. Löschen Sie Ihre Antworten dagegen, solange die Befragung bei Ihnen geöffnet ist, werden "
+              "auch die bereits gesendeten Antworten gelöscht und nicht ausgewertet. Die Rechtmäßigkeit der Verarbeitung "
+              "bis zum Widerruf bleibt davon unberührt.",
               "You can withdraw your consent at any time with effect for the future. If you stop the survey, no further "
-              "answers are collected; what you have sent until then stays stored and may be analysed. If you delete your "
-              "answers while the survey is open on your device, they are deleted too. This does not affect the lawfulness of "
-              "the processing up to the withdrawal.")
+              "answers are collected; what you have sent until then stays stored and may be analysed. If, instead, you "
+              "delete your answers while the survey is open on your device, the answers you have already sent are deleted "
+              "as well and are not analysed. This does not affect the lawfulness of the processing up to the withdrawal.")
 
 
 RIGHTS = ("Wer im Sinne der DSGVO verantwortlich ist, wie Sie die Datenschutzbeauftragte erreichen und welche Rechte Sie "

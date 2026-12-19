@@ -23,6 +23,31 @@ def test_stopping_keeps_what_was_sent_and_drafts_get_the_new_sentence():
     assert consent.tr("de-du", *consent.WITHDRAWAL).startswith("Du kannst")
 
 
+def test_deleting_while_open_says_that_what_was_sent_goes_too(app, client, survey):
+    """Ralf 2026-12-19: "werden auch sie gelöscht" left open what "sie" were; the sentence names the answers already
+    sent, the privacy page of the participants says the same, and drafts with the sentence of before get the new one
+    in every language."""
+    from tests.conftest import fill_consent
+
+    de, en = consent.WITHDRAWAL
+    assert "werden auch die bereits gesendeten Antworten gelöscht und nicht ausgewertet" in de
+    assert "the answers you have already sent are deleted as well and are not analysed" in en
+    assert "auch sie gelöscht" not in consent.tr("de-du", de, en)
+    fill_consent(client)
+    with app.app_context():
+        from app.extensions import db
+        from app.models import Survey
+
+        item = db.session.get(Survey, 1).consent_item
+        for lang in ("de", "en", "de-du", "fr", "zh-Hans"):
+            old = item.kind.template_body(item, lang).replace(consent.tr(lang, *consent.WITHDRAWAL),
+                                                              consent.tr(lang, *consent.WITHDRAWAL_2026_11))
+            assert consent.tr(lang, *consent.WITHDRAWAL_2026_11) in old
+            assert item.kind.upgrade_body(item, lang, old) == item.kind.template_body(item, lang)
+    page = client.get("/s/1/privacy?lang=de").data.decode()
+    assert "werden auch die bereits gesendeten Antworten gelöscht" in page
+
+
 def test_the_third_country_sentence_is_in_every_language():
     de, en = consent.THIRD_COUNTRY
     for lang in ("fr", "ar", "tr"):

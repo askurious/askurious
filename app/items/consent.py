@@ -1208,6 +1208,7 @@ class Consent(ItemType):
         or, in a text without it, before "Kontakt"."""
         body = body.replace(tr(lang, *consent_text.FORMER_ANONYMOUS), consent_text.anonymous_sentence(lang))
         body = body.replace(tr(lang, *consent_text.FORMER_WITHDRAWAL), tr(lang, *consent_text.WITHDRAWAL))
+        body = body.replace(tr(lang, *consent_text.WITHDRAWAL_2026_11), tr(lang, *consent_text.WITHDRAWAL))
         f = self.facts(item, lang)
         if f["pooled_constructs"] or consent_text.passes_on(f):
             body = body.replace(tr(lang, *consent_text.FORMER_USE), tr(lang, *consent_text.USE))
