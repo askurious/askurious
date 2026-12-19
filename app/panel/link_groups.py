@@ -30,6 +30,10 @@ MAX_GROUPS = 60
 MAX_NAME = 100
 MAX_TARGET = 100_000
 OPEN = 1_000_000  # the target of a cell of the stop while nothing stops the group (no target, or stopping is off)
+# the dashboard link "Stand für alle" (concept stand-fuer-alle/konzept.md, Ralf 2026-12-19): a BoardShare with this
+# in link_group shows the status of every group and person of the parameter; its value says what it shows of people
+ALL = "*"
+KINDS = ("names", "anon", "groups")  # with names, as "Person 1", "Person 2", ..., or only the groups (E2)
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -102,6 +106,41 @@ def group_status(survey, param, code, rows):
     return {"name": group["name"], "members": len(group["values"]),
             "target": group_target(group, per_person(survey, param)),
             "sum": sum(usable.get(v, 0) for v in group["values"])}
+
+
+def overview(survey, param, rows, kind):
+    """For the link "Stand für alle" (E1-E14 of the concept): {"groups": [{"name", "members", "started", "completed",
+    "usable", "target", "people": [...]}], "loose": [...], "total": {"started", "completed", "usable", "target",
+    "groups", "reached"}}, a person {"name" (None without names), "number", "started", "completed", "usable",
+    "target"}. In the order of the table on "Datenerhebung"; never the code of a link (a participation link can be
+    built from it, E7) and never the row of the link for everyone. kind "anon" numbers the people across all groups,
+    "groups" leaves them out (only the sums of the groups)."""
+    own = {r["value"]: r for r in rows if r["name"] == param and not r["rest"]}
+    labels = value_labels(survey).get(param, {}) if kind == "names" else {}
+    per = per_person(survey, param)
+    number = 0
+
+    def person(value):
+        nonlocal number
+        number += 1
+        row = own[value]
+        return {"name": labels.get(value) or None, "number": number, "started": row["started"],
+                "completed": row["completed"], "usable": row["usable"] or 0, "target": per}
+
+    groups, placed = [], set()
+    for group in groups_of(survey, param):
+        values = [v for v in group["values"] if v in own]
+        placed.update(values)
+        people = [person(v) for v in values]
+        groups.append({"name": group["name"], "members": len(values), "target": group_target(group, per),
+                       **{k: sum(own[v][k] or 0 for v in values) for k in ("started", "completed", "usable")},
+                       "people": people if kind != "groups" else []})
+    loose = [person(v) for v in allowed_of(survey, param) if v in own and v not in placed]
+    every = list(own.values())
+    total = {k: sum(r[k] or 0 for r in every) for k in ("started", "completed", "usable")}
+    total.update(target=sum(g["target"] for g in groups) + per * len(loose), groups=len(groups),
+                 reached=sum(1 for g in groups if g["target"] and g["usable"] >= g["target"]))
+    return {"groups": groups, "loose": loose if kind != "groups" else [], "total": total, "per": per}
 
 
 def per_person(survey, param):

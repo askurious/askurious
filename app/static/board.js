@@ -107,6 +107,8 @@ document.querySelectorAll("[data-b-copy]").forEach(function (button) {
         if (!data || !data.html || data.v === version) return;
         if (held) { again = true; return; }  // a drag began while the answer was on its way
         version = data.v;
+        // "Stand für alle" draws its table on the server: a new state brings it anew with the page
+        if (document.querySelector("[data-b-reload]")) { window.location.reload(); return; }
         swap(data.html);
         var stand = document.getElementById("board-stand"), n = document.getElementById("board-n");
         if (stand && data.stand) stand.textContent = data.stand;

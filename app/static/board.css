@@ -236,6 +236,16 @@ body.board .p-partners { max-width: 1180px; padding: 14px 20px; }
 .b-goal-box progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .b-goal-state { margin: 6px 0 0; font-weight: 600; }
 .b-goal-note { flex-basis: 100%; margin: 0; }
+/* "Stand für alle": every group and person of the links per person (boards/view.html, link_groups.overview) */
+.b-overview { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; margin: 0 0 16px; }
+.b-overview .b-join-title { font-size: 1.05rem; margin: 0 0 8px; }
+.b-scroll { overflow-x: auto; }
+.b-overview-table .b-ov-group th, .b-overview-table .b-ov-group td { font-weight: 600; color: inherit; font-size: 0.9rem; background: var(--surface-2); }
+.b-ov-members { font-weight: 400; color: var(--muted); }
+.b-ov-person { padding-inline-start: 22px; }
+.b-ov-state { white-space: nowrap; }
+.b-ov-state progress { width: 90px; height: 8px; accent-color: var(--accent); vertical-align: middle; }
+.b-overview .b-goal-note { margin-top: 8px; }
 .board-hall .b-title { font-size: 1.3rem; }
 .board-hall .b-label { font-size: 1.1rem; }
 .board-hall .b-value { font-size: 1.05rem; }

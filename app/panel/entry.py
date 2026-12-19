@@ -34,7 +34,7 @@ from app.extensions import db
 from app.lang import de_en, english
 from app.models import Quota, QuotaCell, Response
 from app.panel import link_groups, pools
-from app.panel.link_groups import clean_value, neutral_groups, value_groups, value_labels  # noqa: F401  also panel.*
+from app.panel.link_groups import ALL, clean_value, neutral_groups, value_groups, value_labels  # noqa: F401  also panel.*
 
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}\Z")
 # Response.params keys the program writes itself (live votes: live_run, live_run_name, live_extra, live_main,
@@ -1083,7 +1083,9 @@ def forget_names(survey):
         return 0
     rest = {k: v for k, v in cfg.items() if k not in ("value_labels", "value_groups")}
     survey.panel = {**rest, **({"value_groups": neutral_groups(groups)} if groups else {})}
-    for share in (s for b in survey.boards for s in b.shares if s.param and s.label != (s.value or s.link_group)):
+    # the link "Stand für alle" keeps its label: it names nobody (link_groups.ALL)
+    for share in (s for b in survey.boards for s in b.shares
+                  if s.param and s.link_group != ALL and s.label != (s.value or s.link_group)):
         share.label = (share.value or share.link_group or "")[:100]  # a group's link: by its code (E8)
     return n
 

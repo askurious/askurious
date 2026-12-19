@@ -168,6 +168,9 @@ VERSIONS = {
         ("patch", "/surveys/{survey_id}/participant-links/target"): ("set_link_target", ("survey_id",)),
         ("patch", "/surveys/{survey_id}/participant-links/limit"): ("set_link_limit", ("survey_id",)),
     },
+    (1, 26): {  # the link "Stand für alle" (concept stand-fuer-alle, 2026-12-19)
+        ("put", "/surveys/{survey_id}/participant-links/overview"): ("set_overview_link", ("survey_id",)),
+    },
 }
 
 

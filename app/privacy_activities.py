@@ -451,11 +451,15 @@ def _activities() -> list[dict[str, Any]]:
                        "the link (started, completed, usable) and the target; in the answers only the code, in the data "
                        "export neither names nor groups."),
          "recipients": de_en("Beteiligte mit Bearbeiten oder Admin (Namen, Liste als CSV); der Stand-Link einer Person "
-                             "zeigt nur ihre eigene Zahl und die Summe ihrer Gruppe, der Stand-Link einer Gruppe nur deren Summe; mit dem Bereich „Teilnahmelinks "
+                             "zeigt nur ihre eigene Zahl und die Summe ihrer Gruppe, der Stand-Link einer Gruppe nur deren Summe; "
+                             "wer den Link „Stand für alle“ hat, sofern Admins ihn anlegen: Gruppen mit ihren Zahlen und, "
+                             "je nach Wahl, Personen mit Namen oder nummeriert, ohne Links und Codes; mit dem Bereich „Teilnahmelinks "
                              "verwalten“ eines Programmzugangs ein Programm oder KI-Agent eines Admins der Befragung und "
                              "dessen KI-Anbieter (Namen, Gruppen, Links, Zahlen unter 5 als „< 5“), auf dessen Veranlassung.",
                              "Members with Edit or Admin (names, list as CSV); a person's status link shows only their "
-                             "own number and the sum of their group, a group's status link only its sum; with the scope “manage participation links” of a "
+                             "own number and the sum of their group, a group's status link only its sum; whoever has the link “Status for "
+                             "everyone”, if admins create it: groups with their numbers and, as chosen, people with names or "
+                             "numbered, without links and codes; with the scope “manage participation links” of a "
                              "program access a program or AI agent of an admin of the survey and its AI provider (names, "
                              "groups, links, numbers under 5 as “< 5”), at that admin's request."),
          "deletion": de_en("Namen mit der Frist für Kennungen und Kontaktangaben (Gruppen heißen dann „Gruppe 1“, …) "

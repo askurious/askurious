@@ -9,6 +9,8 @@ makes its request of /api/v1 from it.
   same entry in the course of a running survey. Removing a link stays on the page (E4): whoever holds it would see
   "unvollständig" at once.
 - The names of the people (value_labels) go to the program, as the person gave them to it (E5; licence.md says so).
+- The link "Stand für alle" (concept stand-fuer-alle, Ralf 2026-12-19, E12) through set_overview_link, its address with
+  the list.
 - Counts per link and per group follow the rule of small cells ("< 5", app/small_cells.py); the dashboards of the
   links and of the groups show each person and each group their own state (E7, E8, Ralf 2026-12-17 to E9): their
   addresses come with the list.
@@ -58,6 +60,7 @@ def _state(survey, only=None):
     rows = panel.group_counts(survey)
     shares = board_render.value_share_urls(survey)
     group_shares = board_render.group_share_urls(survey)
+    overviews = board_render.overview_shares(survey)
     out = []
     for p in _params(survey):
         name = p["name"]
@@ -83,8 +86,17 @@ def _state(survey, only=None):
                         **{k: _count(_sum([r for r in linked if r["value"] in g["values"]], k))
                            for k in ("started", "completed", "usable")}} for g in groups],
             "without_own_link": {"started": _count(rest["started"]), "completed": _count(rest["completed"])},
+            "overview": _overview(overviews.get(name)),
         })
     return {"survey_id": survey.id, "parameters": out}
+
+
+def _overview(found):
+    """The link "Stand für alle" of a parameter (concept stand-fuer-alle, E12): {"url", "show", "valid_until"} or None."""
+    if found is None:
+        return None
+    until = found["expires"]
+    return {"url": found["url"], "show": found["kind"], "valid_until": until.isoformat() if until.year < 9999 else None}
 
 
 def _changed(survey, result, name=None):
@@ -97,6 +109,7 @@ def _changed(survey, result, name=None):
       "address, the address of its dashboard (if any) and its participations (started, completed, usable: completed "
       "and not marked by quality assurance; small numbers as \"< 5\"); the groups with members, target, sums and "
       "the address of their dashboard (if any); "
+      "the link \"Stand für alle\" (overview: address, what it shows, valid until; null if there is none); "
       "the target per person, whether a group that reached its target takes nobody more, the maximum per link. "
       "Needs the scope links:write and the role admin.",
       {"survey_id": SURVEY_ID, "param": PARAM}, ["survey_id"], role="admin", scope=LINKS_SCOPE, editor=True,
@@ -244,6 +257,29 @@ def set_link_limit(agent, args):
                     name)
 
 
+@tool("set_overview_link", "The link \"Stand für alle\" of own links, as the button of that name on "
+      "\"Datenerhebung\": one read-only dashboard link through which everyone who has it sees, without signing in, "
+      "every group against its target and, by `show`, its people with their names (\"names\"), numbered as "
+      "\"Person 1\", ... (\"anon\") or not at all (\"groups\"); never participation links or codes. A new one "
+      "replaces the one before; \"off\" revokes it. The people must be told beforehand that everyone with the link "
+      "sees their status (licence.md). Needs the scope links:write and the role admin.",
+      {"survey_id": SURVEY_ID, "param": PARAM,
+       "show": {"type": "string", "enum": [*link_groups.KINDS, "off"]}}, ["survey_id", "param", "show"],
+      role="admin", read_only=False, consequential=True, scope=LINKS_SCOPE,
+      title=("Link „Stand für alle“ setzen", "Set link “Status for everyone”"),
+      rest=("PUT", "/surveys/<sid:survey_id>/participant-links/overview"))
+def set_overview_link(agent, args):
+    survey = survey_of(agent, args["survey_id"], "admin")
+    name = _param(survey, args["param"])["name"]
+    show = args.get("show")
+    if show not in (*link_groups.KINDS, "off"):
+        raise ToolError(de_en("„show“: names, anon, groups oder off.", "“show”: names, anon, groups or off."))
+    if show == "off":
+        return _changed(survey, editor_call("surveys.value_links_overview_withdraw", survey, form={"param": name}), name)
+    return _changed(survey, editor_call("surveys.value_links_overview", survey, form={"param": name, "kind": show}),
+                    name)
+
+
 PARAMETERS = {"survey_id": INT, "parameters": ARR}
 OUTPUTS = {
     "list_participant_links": answer(PARAMETERS),
@@ -253,6 +289,7 @@ OUTPUTS = {
     "delete_link_group": answer(PARAMETERS, MESSAGES),
     "set_link_target": answer(PARAMETERS, MESSAGES),
     "set_link_limit": answer(PARAMETERS, MESSAGES),
+    "set_overview_link": answer(PARAMETERS, MESSAGES),
 }
 for _name, _schema in OUTPUTS.items():
     TOOLS[_name].output = with_controls(TOOLS[_name], _schema)
