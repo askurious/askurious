@@ -9072,6 +9072,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-17: Stand-Link je Gruppe der eigenen Links
 - Der Haken „Für jede Person und Gruppe einen Dashboard-Link anlegen“ legt auch je Gruppe einen Link an (Spalte „Ihr Stand“ in der Zeile der Gruppe, `dashboard_url` der Gruppe in `list_participant_links`): Er zeigt die Teilnahmen über alle Links der Gruppe und ihre verwertbare Summe gegen das Gruppensoll, nie Namen oder Zahlen einzelner Personen, keine Ergebnisse von Fragen und keine Quoten. Neue Spalte `board_share.link_group` (Alembic 0148, rollend). Datenschutzkonzept und Handbuch (Anleitung Anwerbung) nachgezogen.
 
+## 2026-12-19: Seitenumbruch erscheint sofort
+- Ein in den Block gezogener oder mit „+“ eingefügter Seitenumbruch erschien erst nach dem Neuladen von Hand: Der Server schickt die Seite auf ihre eigene Adresse mit `#item-…`, und dorthin springt ein Browser nur. `goAnew` (app.js, für `postAndGo`) lädt sie auch dann neu; der neue Umbruch steht im Bild, und die Stelle im Fragebogen bleibt.
+
 ## 2026-12-19: Kommentare aus Testdurchläufen je Element
 - Die Sprechblase an einem Element oder Block im Fragebogen öffnet nur dessen Kommentare (`?item=`, `?block=`, `&part=page|gone`; app/comments_view.py); Chips führen zu den übrigen Stellen des Blocks, „Erledigt“ und „Ignorieren“ bleiben in der gefilterten Liste.
 - Der Blockkopf nennt neben der Summe, wie viele Kommentare eine ganze Seite oder gelöschte Elemente betreffen. Kommentare verschobener Elemente zählen beim neuen Block. Der Link in der rechten Spalte zählt auch Kommentare zum ganzen Fragebogen.
@@ -9079,6 +9082,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-19: Platzhalter heller, Kommentar zur Quelle immer da
 - Beispiele in leeren Feldern der Oberfläche für Forschende stehen in einem eigenen hellen Ton (`--placeholder`, 4,5:1 auf dem Feld, Tag, Nacht und Kontrast) und nie mehr im Fettdruck der Beschriftung.
 - „Quelle der Items“: Das Feld „Anpassungen“ heißt „Kommentar“, steht immer da und bleibt auch ohne Quelle gespeichert. In README und Methodenteil kommt es wie bisher nur zusammen mit einer Quelle.
+
+## 2026-12-19: Eigene Icons für Likert-Skala und Semantisches Differential
+- Likert-Skala (bisher zwei Regler, kaum vom Schieberegler zu unterscheiden) zeigt fünf Punkte zwischen zwei Endstrichen, das Semantische Differential einen Keil zu beiden Polen über fünf Punkten. Schieberegler und Bewertung bleiben.
 
 ## 2026-12-19: Aussagen kopieren
 - Likert-Matrix und Schieberegler: Der Knopf „Aussagen kopieren“ unter der Liste legt alle Aussagen in die Zwischenablage, eine je Zeile, umgepolte mit „(R)“ am Ende, ohne Variablennamen. „Aussagen einfügen“ liest das Format wieder ein. Der Knopf ist auch da, wenn die Befragung läuft.
