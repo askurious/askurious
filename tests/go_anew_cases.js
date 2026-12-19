@@ -2,7 +2,7 @@
 // behaves like a browser's: an address that differs in "#..." only is a jump within the page, not a load.
 // Prints per case the final address and how often the page was loaded.
 const fs = require("node:fs"), vm = require("node:vm");
-const source = fs.readFileSync("app/static/app.js", "utf8");
+const source = fs.readFileSync("app/static/app.js", "utf8").replace(/\r\n/g, "\n");  // a Windows checkout
 const start = source.indexOf("function goAnew(url)"), post = source.indexOf("function postAndGo(url, body)");
 const body = source.slice(start, source.indexOf("\n}\n", post) + 3);
 
