@@ -3,6 +3,8 @@ import glob
 import re
 from pathlib import Path
 
+from app import theme
+
 ROOT = Path(__file__).resolve().parents[2] / "app"
 CSS = (ROOT / "static" / "app.css").read_text(encoding="utf-8")
 
@@ -59,3 +61,18 @@ def test_font_sizes_in_six_steps_and_one_row_kit():
     assert "editor.move_item" in guide and "guide-block-drag" in guide
     flow = (ROOT / "templates" / "flow" / "index.html").read_text(encoding="utf-8")
     assert "Tabelle &amp; Einstellungen" not in flow and "Tabelle und Auswahl öffnen" in flow
+
+
+def test_placeholders_are_light_and_still_readable():
+    """An example in an empty field does not look like a value (Ralf, 2026-12-19): one light token, never bold, and
+    still 4.5 : 1 on the ground of the field by day and at night (WCAG 1.4.3)."""
+    def token(block, name):
+        return re.search(re.escape(name) + r": (#[0-9a-f]{6});", block).group(1)
+    day = CSS.split(":root {", 1)[1].split("\n}", 1)[0]
+    night = CSS.split(':root[data-theme="dark"] {', 1)[1].split("\n}", 1)[0]
+    assert theme.contrast(token(day, "--placeholder"), token(day, "--surface")) >= 4.5
+    for ground in ("--surface", "--surface-2"):
+        assert theme.contrast(token(night, "--placeholder"), token(night, ground)) >= 4.5
+    assert theme.contrast(token(day, "--placeholder"), token(day, "--fg")) > theme.contrast(token(day, "--muted"), token(day, "--fg"))
+    general = re.search(r"^::placeholder \{([^}]*)\}", CSS, re.M).group(1)
+    assert "var(--placeholder)" in general and "font-weight: 400" in general
