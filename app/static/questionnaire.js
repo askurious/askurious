@@ -50,6 +50,13 @@
     body.append("csrf_token", csrf);
     return postAndGo(url, body);  // the server redirects to the right place
   }
+  // An element from the palette. A page break has no page of its own to open: the questionnaire loads anew with
+  // "#item-..." and shows it where the person was (ADDED, read at the end of this part)
+  var movedKey = "editor-moved:" + location.pathname, ADDED = "#added";
+  function add(blockId, data) {
+    try { if (data.type === "page_break") sessionStorage.setItem(movedKey, ADDED); } catch (err) { /* storage unavailable */ }
+    post(urlFor(addUrl, blockId), data);
+  }
   function urlFor(template, id) { return template.replace(/\/0\//, "/" + id + "/"); }
 
   // "Skala mit KI entwerfen": a dialog asks for the construct idea, then the server drafts the items
@@ -140,7 +147,7 @@
     if (!block) { alertNoBlock(); return; }
     unfold(block);
     if (btn.dataset.type === "ai_scale") { openAiDialog(block.dataset.blockId, ""); return; }
-    post(urlFor(addUrl, block.dataset.blockId), { type: btn.dataset.type });
+    add(block.dataset.blockId, { type: btn.dataset.type });
   });
   function alertNoBlock() {
     var empty = document.querySelector(".empty-state");
@@ -152,7 +159,6 @@
   // typed into. Nothing moves on the page while dragging: lines show where the drop goes, the server does
   // the move.
   var canvas = grid.querySelector(".canvas");
-  var movedKey = "editor-moved:" + location.pathname;
   var CONTROLS = "button, input, select, textarea, label, summary, a.button, [contenteditable=true]";
   var REACH = 10, OUTSIDE = 26;
   var drag = null;  // what is being dragged: { kind: "new" | "item" | "block", el, type, x, y, target, ... }
@@ -286,7 +292,7 @@
       openAiDialog(blockId, t.index);
     } else {
       where.type = drag.type;
-      post(urlFor(addUrl, blockId), where);
+      add(blockId, where);
     }
   }
 
@@ -324,13 +330,14 @@
     // on wide screens the middle column scrolls, not the window (editor as an app shell)
     var middle = document.querySelector(".canvas");
     var inner = middle && /auto|scroll/.test(getComputedStyle(middle).overflowY) ? middle : null;
-    var y = sessionStorage.getItem(key);
-    if (y && !location.hash) { if (inner) inner.scrollTop = parseInt(y, 10); else window.scrollTo(0, parseInt(y, 10)); }
+    var y = sessionStorage.getItem(key), movedId = sessionStorage.getItem(movedKey) || "", added = movedId === ADDED;
+    if (added) movedId = location.hash.slice(1);
+    if (y && (added || !location.hash)) { if (inner) inner.scrollTop = parseInt(y, 10); else window.scrollTo(0, parseInt(y, 10)); }
     window.addEventListener("beforeunload", function () {
       sessionStorage.setItem(key, String(inner ? inner.scrollTop : window.scrollY));
     });
-    // ... and after a drag, the page comes back showing what was moved, marked briefly
-    var moved = document.getElementById(sessionStorage.getItem(movedKey) || "");
+    // ... and after a drag or a new page break, the page comes back showing what was moved or added, marked briefly
+    var moved = document.getElementById(movedId);
     sessionStorage.removeItem(movedKey);
     if (moved) {
       moved.scrollIntoView({ block: moved.classList.contains("block") ? "center" : "nearest" });

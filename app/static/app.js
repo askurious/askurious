@@ -44,6 +44,16 @@ function actionFailed(status, what) {
   text.appendChild(reload);
 }
 
+// Opens an address so that the page is always loaded anew. To the address already open with only another "#..." a
+// browser just jumps: the page break added to the questionnaire (".../editor/?lang=de#item-5") showed after a reload
+// by hand only (Ralf, 2026-12-19)
+function goAnew(url) {
+  var to = new URL(url, window.location.href).href;
+  if (to.indexOf("#") < 0 || to.split("#")[0] !== window.location.href.split("#")[0]) { window.location.href = to; return; }
+  window.location.replace(to);  // the anchor only, without a second entry for "back"
+  window.location.reload();
+}
+
 // A POST that changes the page and then goes where the server sends it (dragging and "+" in the questionnaire editor
 // and the flow): asked with X-Navigate, the server answers its redirect with {"location": ...} instead of drawing the
 // target page for the script and the browser once each (app/__init__.py _navigate; code review 2026-10-07, F4)
@@ -51,8 +61,8 @@ function postAndGo(url, body) {
   return fetch(url, { method: "POST", body: body, credentials: "same-origin", headers: { "X-Navigate": "1" } })
     .then(function (r) {
       if (!r.ok) { actionFailed(r.status); return; }
-      if (r.headers.get("X-Navigate")) return r.json().then(function (d) { window.location.href = d.location; });
-      window.location.href = r.url;  // no redirect: the page the server answered with
+      if (r.headers.get("X-Navigate")) return r.json().then(function (d) { goAnew(d.location); });
+      goAnew(r.url);  // no redirect: the page the server answered with
     }).catch(function () { actionFailed(0); });
 }
 

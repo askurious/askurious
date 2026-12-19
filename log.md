@@ -9071,3 +9071,6 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 ## 2026-12-17: Stand-Link je Gruppe der eigenen Links
 - Der Haken „Für jede Person und Gruppe einen Dashboard-Link anlegen“ legt auch je Gruppe einen Link an (Spalte „Ihr Stand“ in der Zeile der Gruppe, `dashboard_url` der Gruppe in `list_participant_links`): Er zeigt die Teilnahmen über alle Links der Gruppe und ihre verwertbare Summe gegen das Gruppensoll, nie Namen oder Zahlen einzelner Personen, keine Ergebnisse von Fragen und keine Quoten. Neue Spalte `board_share.link_group` (Alembic 0148, rollend). Datenschutzkonzept und Handbuch (Anleitung Anwerbung) nachgezogen.
+
+## 2026-12-19: Seitenumbruch erscheint sofort
+- Ein in den Block gezogener oder mit „+“ eingefügter Seitenumbruch erschien erst nach dem Neuladen von Hand: Der Server schickt die Seite auf ihre eigene Adresse mit `#item-…`, und dorthin springt ein Browser nur. `goAnew` (app.js, für `postAndGo`) lädt sie auch dann neu; der neue Umbruch steht im Bild, und die Stelle im Fragebogen bleibt.
