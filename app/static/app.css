@@ -834,7 +834,7 @@ body.drag-active, body.drag-active * { cursor: grabbing !important; -webkit-user
 .figures dt { font-size: 0.75rem; color: var(--muted); line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
 .figures dt .hint { margin: 0; display: block; font-size: 0.75rem; }
 .figures dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-.figures dd .hint { display: block; margin: 2px 0 0; font-size: 0.75rem; font-weight: 400; }  /* "inkl. Reihenfolge …" under the figure (U13) */
+.figures dd .hint { display: block; margin: 2px 0 0; font-size: 0.75rem; font-weight: 400; }  /* "+ Reihenfolge gemischt" under the figure (U13) */
 .figures dd.fig-note { margin: 2px 0 0; font-size: 0.75rem; font-weight: 400; }  /* "–" with its reason (CBC with D-efficiency 0) */
 .figures .fig-warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn-bar) 30%, transparent); }
 .figures .fig-error { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }

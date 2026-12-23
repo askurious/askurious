@@ -424,11 +424,8 @@
           <dt>{{ de_en("Geschätzte Dauer", "Estimated duration") }}</dt><dd>{{ duration_label_html(stats.duration) }}</dd></div>
         {% endif %}
         <div><dt>{{ de_en("Blöcke", "Blocks") }}</dt><dd>{{ stats.blocks }}</dd></div>
-        <div title="{{ de_en('Anzahl der Versuchsbedingungen aus Randomisierungen (Between-Subject-Zellen)', 'Number of experimental conditions from randomisations (between-subject cells)') }}"><dt>{{ de_en("Versuchs&shy;bedingungen", "Experimental conditions")|safe }}</dt><dd>{{ human_count(stats.conditions) }}</dd></div>
-        <div><dt>{{ de_en("Verzweigungen", "Branches") }}</dt><dd>{{ stats.branches }}</dd></div>
         {# every tile half wide: the grid fills without a gap (UI audit 2026-10-12, U13) #}
-        <div title="{{ de_en('Verschiedene Wege durch die Blöcke: Randomisierungen, Schleifen und Bedingungen (obere Schranke); Reihenfolge von Aussagen innerhalb einer Skala zählt nicht.', 'Different paths through the blocks: randomisations, loops and conditions (upper bound); the order of statements within a scale does not count.') }}">
-          <dt>{{ de_en("Pfade durch den Ablauf", "Paths through the flow") }}</dt><dd>{{ human_count(stats.paths) }}{% if stats.orders != stats.paths %} <span class="hint">{{ de_en("inkl. Reihenfolge in Blöcken: {n}", "incl. order within blocks: {n}", n=human_count(stats.orders)) }}</span>{% endif %}</dd></div>
+        {% include "editor/_flow_figures.html" %}
       </dl>
       {{ why("length") }}{{ why("random_assignment") }}
     </section>

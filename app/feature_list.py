@@ -162,8 +162,8 @@ def groups() -> list[Group]:
                    "External section: a web app in the middle of a survey, with signed return values"), None),
             (de_en("Web Service im Ablauf: Der Server ruft eine Schnittstelle auf und speichert Felder der Antwort",
                    "Web service in the flow: the server calls an API and stores fields of the answer"), "webservice"),
-            (de_en("Kennzahlen des Ablaufs: Dauer, Versuchsbedingungen, Pfade",
-                   "Key figures of the flow: duration, experimental conditions, paths"), None),
+            (de_en("Kennzahlen des Ablaufs: Dauer, Versuchsbedingungen, mögliche Abläufe",
+                   "Key figures of the flow: duration, experimental conditions, possible courses"), None),
         ]),
         ("sprachen", de_en("Sprachen und Gestaltung", "Languages and appearance"), [
             (de_en("Befragungen auf Deutsch (Sie und du), Englisch, Arabisch, Chinesisch, Französisch, Italienisch, "

@@ -202,11 +202,12 @@ def test_editor_stats(app, client, survey):
     with app.app_context():
         st = design.stats(db.session.get(Survey, 1))
     # questions: text, choice and the consent; pages: consent + one content page
-    assert st["paths"] == 1 and st["orders"] == 6 and st["questions"] == 3 and st["pages"] == 2
+    # the order of questions inside a block is no course of its own (flow_counts)
+    assert st["paths"] == 1 and st["questions"] == 3 and st["pages"] == 2
     client.post("/surveys/1/editor/blocks/2/items", data={"type": "construct:bfi10"})  # 10 statements, random order
     with app.app_context():
         st = design.stats(db.session.get(Survey, 1))
-    assert st["paths"] == 1 and st["orders"] == 24     # statement order inside a scale does not count
+    assert st["paths"] == 1 and st["questions"] == 4     # statement order inside a scale does not count
 
 def test_likert_label_display_once(app, client, survey):
     add(client, "likert")

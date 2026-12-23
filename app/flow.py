@@ -41,7 +41,6 @@ tree, so the editor shows blocks in flow order. Randomizer choices are made once
 (stored in its layout); branch conditions are evaluated while the participant answers.
 """
 import re
-from math import comb, factorial
 
 from app.items.base import new_id as _nid
 from app.lang import de_en
@@ -1518,16 +1517,3 @@ def _check_split(survey, root, order):
         if (b.settings or {}).get("randomize_items") or b.randomize_items:
             pass  # order randomization is harmless (not stored)
     return problems
-
-
-def figures(survey):
-    """Number of between-subject conditions (randomizer combinations) and branch points."""
-    conditions, branches = 1, 0
-    for node, _, _ in walk(tree(survey)):
-        if node["t"] == "rand":
-            n, k = len(node.get("children", [])), node.get("k", 1)
-            if n and k <= n:
-                conditions *= comb(n, k) * (factorial(k) if node.get("shuffle") else 1)
-        elif node["t"] == "branch":
-            branches += 1
-    return {"conditions": conditions, "branches": branches}
