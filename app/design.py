@@ -5,7 +5,7 @@ M5 extends this with the randomization planner (asset space, coverage per row).
 import re
 from dataclasses import dataclass
 
-from app import consent_text, item_condition, item_jump, item_source, scale_default, text_tools
+from app import consent_text, flow_counts, item_condition, item_jump, item_source, scale_default, text_tools
 from app.digits import is_whole
 from app.lang import de_en
 from app.units import fixed
@@ -976,9 +976,10 @@ def blocking(findings):
 
 
 def stats(survey):
-    """Key figures for the editor sidebar. `orders` counts distinct presentation orders
-    (the state space from randomization); M5 adds conditions and loop rows."""
-    from math import factorial
+    """Key figures for the editor sidebar and the flow page (app/flow_counts.py): `conditions` the experimental
+    conditions, `rotations` the randomisations that only mix an order, `paths` the possible courses through the
+    blocks, `branches` the conditions and jumps that can turn someone off."""
+    from app import flow, loops
 
     blocks = survey.blocks
     pages = [p for b in blocks for p in b.pages()]
@@ -986,16 +987,6 @@ def stats(survey):
     questions = [i for i in items if i.kind.collects_answer]
     columns = sum(len(i.kind.export_columns(i)) for i in items)
     has_consent = any(i.kind.gives_consent for i in items)
-    # Paths through the flow: randomizers (conditions), loop row selections/orders, and conditional
-    # blocks (shown or not). Item order within blocks is a separate factor; statement order inside
-    # a scale is not counted (it does not change what someone is asked).
-    within = 1
-    for b in blocks:
-        if b.randomize_items:
-            for p in b.pages():
-                within *= factorial(len(p))
-    from app import loops
-
     loop_rows = 0
     for loop in (loops.config_node(nd) for nd in loops.nodes(survey)):
         if loop["columns"] and loop["rows"]:
@@ -1006,31 +997,24 @@ def stats(survey):
             for k in i.kind.required_keys(i) if not any(a.key == k and a.source == "upload" for a in i.assets))
     from app import duration
 
-    figures = _flow_figures(survey)
-    # paths: randomizers and branches only; loops (micro-scenarios) run for everyone, so their row
-    # selection and order would inflate the number without saying anything about the design
-    jumps, ways = item_jump.ways(survey)  # jumps of filter questions branch within a block (app/item_jump.py)
-    paths = figures["conditions"] * 2 ** figures["branches"] * ways
-    figures = {**figures, "branches": figures["branches"] + jumps}
+    tree = flow.tree(survey)
+    # loops (micro-scenarios) run for everyone, and the order of questions inside a block changes no block anyone
+    # sees: neither counts; jumps of filter questions branch within a block (app/item_jump.py)
+    jumps, ways = item_jump.ways(survey)
     return {
         "duration": duration.estimate(survey),
         "blocks": len(blocks),
         "pages": len(pages),
         "questions": len(questions),
         "columns": columns,
-        "paths": paths,
-        "orders": paths * within,  # including the item order within blocks
+        "paths": flow_counts.courses(tree, flow_counts.single_choices(survey), flow.holds) * ways,
+        "conditions": flow_counts.combinations(tree),
+        "rotations": flow_counts.rotations(tree),
+        "branches": flow_counts.real_branches(tree) + jumps,
         "ai_images": ai_images,
         "has_consent": has_consent,
         "loop_rows": loop_rows,
-        **figures,
     }
-
-
-def _flow_figures(survey):
-    from app import flow
-
-    return flow.figures(survey)
 
 
 def human_count(n):

@@ -499,10 +499,7 @@
         <div><dt>{{ de_en("Fragen", "Questions") }}</dt><dd>{{ stats.questions }}</dd></div>
         <div><dt>{{ de_en("Variablen im Export", "Variables in the export") }}</dt><dd>{{ stats.columns }}</dd></div>
         {# every tile half wide: the grid fills without a gap (UI audit 2026-10-12, U13) #}
-        <div title="{{ de_en('Verschiedene Wege durch die Blöcke: Randomisierungen (welche Blöcke, ggf. Reihenfolge) und Bedingungen (Block gezeigt oder nicht; obere Schranke). Schleifen (Mikroszenarien) und die Reihenfolge von Aussagen innerhalb einer Skala zählen nicht.', 'Different paths through the blocks: randomisations (which blocks, possibly their order) and conditions (block shown or not; upper bound). Loops (micro-scenarios) and the order of statements within a scale do not count.') }}">
-          <dt>{{ de_en("Pfade durch den Ablauf", "Paths through the flow") }}</dt><dd>{{ human_count(stats.paths) }}{% if stats.orders != stats.paths %} <span class="hint">{{ de_en("inkl. Reihenfolge in Blöcken: {n}", "incl. order within blocks: {n}", n=human_count(stats.orders)) }}</span>{% endif %}</dd></div>
-      <div title="{{ de_en('Anzahl der Versuchsbedingungen aus Randomisierungen (Between-Subject-Zellen)', 'Number of experimental conditions from randomisations (between-subject cells)') }}"><dt>{{ de_en('Versuchs&shy;bedingungen', 'Experimental conditions')|safe }}</dt><dd>{{ human_count(stats.conditions) }}</dd></div>
-      <div title="{{ de_en('Anzahl der Verzweigungen im Ablauf', 'Number of branches in the flow') }}"><dt>{{ de_en("Verzweigungen", "Branches") }}</dt><dd>{{ stats.branches }}</dd></div>
+        {% include "editor/_flow_figures.html" %}
         <div class="{{ 'fig-ok' if stats.ai_images < 12 else 'fig-warn' if stats.ai_images <= 500 else 'fig-error' }}"
              title="{{ de_en('Vorab zu erzeugende KI-Bilder: unter 12 unkritisch, ab 12 Warnung, über 500 gesperrt', 'AI images to be generated in advance: under 12 fine, from 12 a warning, over 500 blocked') }}">
           <dt>{{ de_en("KI-Bilder", "AI images") }}</dt><dd>{{ stats.ai_images }}</dd></div>

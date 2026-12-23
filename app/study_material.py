@@ -25,7 +25,6 @@ for Latin, Greek and Cyrillic everywhere, Arabic (right to left) and Chinese whe
 import functools
 import io
 import itertools
-import math
 import os
 import re
 import zipfile
@@ -33,6 +32,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
 from app import flow, flow_figure, pdf_fonts, storage, variants
+from app.flow_counts import combinations
 from app.items.base import legal_flat, plain
 
 Node = dict[str, Any]  # a node of the flow
@@ -650,29 +650,10 @@ def randomisations(survey: Any) -> list[Node]:
     return [n for n in flow.walk_nodes(survey, "rand") if len(n.get("children") or []) > 1]
 
 
-def combinations(node: Node) -> int:
-    """How many assignments the randomisations under a node can give together: independent ones multiply, the levels of
-    one are alternatives. Behind a condition a randomisation counts as if reached, so this is the number of
-    assignments, not of paths a person can take (concept 5.1, settled here). It says as much as `assignments` yields,
-    without listing them. k of n with levels that hold randomisations and very many subsets: an upper bound."""
-    children = node.get("children") or []
-    if node.get("t") != "rand":
-        return math.prod(combinations(child) for child in children)
-    if not children:
-        return 1
-    inner = [combinations(child) for child in children]
-    k = min(max(node.get("k", 1), 1), len(children))
-    if k == 1:
-        return sum(inner)
-    subsets = math.comb(len(children), k)
-    if max(inner) == 1 or subsets > 10_000:
-        return subsets * max(inner) ** k
-    return sum(math.prod(subset) for subset in itertools.combinations(inner, k))
-
-
 def assignments(node: Node) -> Iterator[dict[Any, tuple[int, ...]]]:
     """Every {randomisation id: indices of its drawn levels} under a node. Call it only for a survey `variants_of` has
-    found small enough. Order within a level set does not count: "shuffle" gives no new variant."""
+    found small enough (flow_counts.combinations). Order within a level set does not count: "shuffle" gives no new
+    variant."""
     children = node.get("children") or []
 
     def together(nodes: Sequence[Node]) -> Iterator[dict[Any, tuple[int, ...]]]:

@@ -263,7 +263,11 @@ Building blocks on the left:
 | Quota calculation | places the person in a quota |
 | Web service | the server calls an interface and stores fields of the answer (experimental); the time limit can be set (1 to 45 seconds, 5 by default), the participant's page waits that long; typed answers go to the service whole, also beyond 200 characters and with line breaks; in a loop, with a table as with vignettes, it runs once per pass: address and body take the columns (`{{distance}}`, with vignettes also `{{distance_code}}`) and the answers of the pass, in texts `{{ws1_value}}` stands for the value of the last call, the export keeps every pass, and the page waits in every pass; the loop must hold at least one block or external section; [try the demo](https://ask.askurious.de/s/demo-webservices) |
 
-The right column shows key figures (estimated duration, number of blocks, experimental conditions, branches including jumps, paths through the flow) and a pre-launch check of the flow.
+The right column shows key figures (estimated duration, number of blocks, possible courses, experimental conditions, branches including jumps) and a pre-launch check of the flow. The editor shows the same figures.
+
+- **Experimental conditions** count only what the randomisations assign at random and what can be compared: the levels of one randomisation exclude each other and are added, independent randomisations multiply. A split into part A and part B with two scenarios in part A only thus gives 3. When a randomisation shows its blocks in random order, that only balances order effects; the tile says so with "+ order shuffled", it does not count as a condition. The survey material gives the same number ("one of … possible variants").
+- **Possible courses** count the different sequences of blocks someone can go through, shuffled orders included. Conditions on the same single choice are read together: "yes" and "no" exclude each other, and a condition that repeats the one around it changes nothing. Conditions on different questions count as independent; there the number is an upper bound. Loops and the order within a block do not count.
+- **Branches** count the conditions and jumps that can turn someone off, without a condition that only repeats the one around it.
 
 ![The flow of a vignette study: a loop with two factors around one block](img/flow-vignettes.jpg)
 
