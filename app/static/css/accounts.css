@@ -57,3 +57,7 @@
 /* a new token with "Monitoring lesen": the QR code that sets up the Android app "Askurious Dashboard" */
 .token-qr { max-width: 220px; background: #fff; padding: 4px; border-radius: var(--radius); }
 .token-qr svg { display: block; width: 100%; height: auto; }
+
+/* "Verbindungen": text that only informs stands without a box, in line with the text of the boxes around it */
+.connections-note { padding: 0 20px; margin: 24px 0; color: var(--muted); }
+.connections-note h2 { font-size: 1rem; color: var(--fg); }
