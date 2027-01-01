@@ -41,7 +41,7 @@
   {% else %}<p class="muted small">{{ de_en("Noch keine Kommentare.", "No comments yet.") }}</p>{% endfor %}
   <form method="post" action="{{ url_for('ainstein.comment', code=project.code) }}" class="stack">
     {{ csrf() }}
-    <label><span class="label-title">{{ de_en("Neuer Kommentar", "New comment") }}</span><textarea name="text" rows="3" maxlength="2000" required></textarea></label>
+    <label><span class="label-title">{{ de_en("Neuer Kommentar", "New comment") }}</span><textarea data-submit-keys name="text" rows="3" maxlength="2000" required></textarea></label>
     <div class="row-fields">
       <label>{{ de_en("Zu", "On") }} <select name="box"><option value="">{{ de_en("dem Projekt allgemein", "the project in general") }}</option>{% for key, title, _hint in canvas %}<option value="{{ key }}">{{ title }}</option>{% endfor %}</select></label>
       <div><button class="button button-secondary">{{ de_en("Kommentieren", "Comment") }}</button></div>

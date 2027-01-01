@@ -767,6 +767,19 @@ document.addEventListener("click", function (e) {
   more.remove();
 });
 
+// Ctrl+Enter (Cmd+Enter on a Mac) sends what is written in a multi-line field: in every dialog, and in the forms
+// marked data-submit-keys. It clicks the form's own button, so checks, questions and a button that is off apply
+document.addEventListener("keydown", function (e) {
+  if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.repeat || e.isComposing) return;
+  var area = e.target;
+  if (e.defaultPrevented || !area.matches || !area.matches("textarea") || !area.form) return;
+  if (!area.closest("dialog, [data-submit-keys]")) return;
+  var send = Array.prototype.find.call(area.form.elements, function (el) { return el.type === "submit"; });
+  if (!send) return;
+  e.preventDefault();
+  send.click();
+});
+
 // Close open <details class="menu"> when clicking elsewhere
 document.addEventListener("click", function (e) {
   document.querySelectorAll("details.menu[open]").forEach(function (d) { if (!d.contains(e.target)) d.open = false; });

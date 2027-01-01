@@ -172,7 +172,7 @@
   {% if info.owner %}
   <form method="post" class="stack">
     {{ csrf() }}<input type="hidden" name="action" value="answer">
-    <label><span class="label-title">{{ de_en("Ihre Antwort", "Your answer") }}</span><textarea name="answer" rows="3" maxlength="2000" required></textarea></label>
+    <label><span class="label-title">{{ de_en("Ihre Antwort", "Your answer") }}</span><textarea data-submit-keys name="answer" rows="3" maxlength="2000" required></textarea></label>
     <div class="form-actions"><button class="button">{{ de_en("Antwort senden", "Send answer") }}</button></div>
   </form>
   {% endif %}
@@ -185,12 +185,12 @@
   <form method="post" class="stack">
     {{ csrf() }}<input type="hidden" name="action" value="submit">
     <label><span class="label-title">{{ de_en("Beschreibung des Konstrukts", "Description of the construct") }} <span class="hint">{{ de_en("was es misst, für wen, wie lang", "what it measures, for whom, how long") }}</span></span>
-      <textarea name="description" rows="3" maxlength="3000" required>{{ prefill.get("description", "") }}</textarea></label>
+      <textarea data-submit-keys name="description" rows="3" maxlength="3000" required>{{ prefill.get("description", "") }}</textarea></label>
     <label><span class="label-title">{{ de_en("Quelle", "Source") }} <span class="hint">{{ de_en("vollständige Angabe, z. B. APA", "full reference, e.g. APA") }}</span></span>
-      <textarea name="citation" rows="2" maxlength="2000" required>{{ prefill.get("citation", "") }}</textarea></label>
+      <textarea data-submit-keys name="citation" rows="2" maxlength="2000" required>{{ prefill.get("citation", "") }}</textarea></label>
     <label><span class="label-title">DOI</span><input name="doi" required placeholder="10.1037/…" value="{{ prefill.get('doi', '') }}"></label>
     <label><span class="label-title">{{ de_en("Auswertung", "Scoring") }} <span class="hint">{{ de_en("z. B. Mittelwert aller Aussagen, Subskalen", "e.g. mean of all statements, subscales") }}</span></span>
-      <textarea name="scoring" rows="2" maxlength="1000" required>{{ prefill.get("scoring", "") }}</textarea></label>
+      <textarea data-submit-keys name="scoring" rows="2" maxlength="1000" required>{{ prefill.get("scoring", "") }}</textarea></label>
     <label><span class="label-title">{{ de_en("Umgepolte Aussagen", "Reverse-coded statements") }} <span class="hint">optional</span></span><input name="reverse" maxlength="500" value="{{ prefill.get('reverse', '') }}"></label>
     <label><span class="label-title">{{ de_en("Nutzungsbedingungen des Wortlauts", "Terms of use of the wording") }} <span class="hint">{{ de_en("z. B. CC BY 4.0, „frei für nichtkommerzielle Forschung“ oder „eigene Skala, Nutzung nach Rücksprache“", "e.g. CC BY 4.0, “free for non-commercial research” or “own scale, use after asking the authors”") }}</span></span>
       <input name="licence" maxlength="1000" required value="{{ prefill.get('licence', '') }}"></label>
@@ -216,10 +216,10 @@
   <details><summary>{{ de_en("Vorschlagen", "Propose") }}</summary>
   <form method="post" class="stack">
     {{ csrf() }}<input type="hidden" name="action" value="propose_org">
-    <label><span class="label-title">{{ de_en("Beschreibung", "Description") }}</span><textarea name="description" rows="3" maxlength="3000" required></textarea></label>
-    <label><span class="label-title">{{ de_en("Quelle", "Source") }}</span><textarea name="citation" rows="2" maxlength="2000" required></textarea></label>
+    <label><span class="label-title">{{ de_en("Beschreibung", "Description") }}</span><textarea data-submit-keys name="description" rows="3" maxlength="3000" required></textarea></label>
+    <label><span class="label-title">{{ de_en("Quelle", "Source") }}</span><textarea data-submit-keys name="citation" rows="2" maxlength="2000" required></textarea></label>
     <label><span class="label-title">DOI <span class="hint">optional</span></span><input name="doi" placeholder="10.1037/…"></label>
-    <label><span class="label-title">{{ de_en("Auswertung", "Scoring") }}</span><textarea name="scoring" rows="2" maxlength="1000" required></textarea></label>
+    <label><span class="label-title">{{ de_en("Auswertung", "Scoring") }}</span><textarea data-submit-keys name="scoring" rows="2" maxlength="1000" required></textarea></label>
     <label><span class="label-title">{{ de_en("Lizenz des Wortlauts", "Licence of the wording") }}</span><select name="licence" required>{% for key, label in oc_licences %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
     <label class="check"><input type="checkbox" name="rights" value="1" required> {{ de_en("Ich darf diesen Wortlaut nutzen und in der Organisation teilen.", "I may use this wording and share it in the organisation.") }}</label>
     <div class="form-actions"><button class="button">{{ de_en("Der Organisation vorschlagen", "Propose to the organisation") }}</button></div>

@@ -14,7 +14,7 @@
     </div>
   </fieldset>
   <label>{{ de_en("Was ist Ihnen aufgefallen?", "What did you notice?") }}
-    <textarea name="message" rows="5" required maxlength="5000" placeholder="{{ de_en('z. B. „Beim Speichern eines Blocks springt die Seite nach oben.“ oder „Es wäre schön, wenn …“', 'e.g. “When I save a block, the page jumps to the top.” or “It would be nice if …”') }}">{{ form.get("message", "") }}</textarea>
+    <textarea data-submit-keys name="message" rows="5" required maxlength="5000" placeholder="{{ de_en('z. B. „Beim Speichern eines Blocks springt die Seite nach oben.“ oder „Es wäre schön, wenn …“', 'e.g. “When I save a block, the page jumps to the top.” or “It would be nice if …”') }}">{{ form.get("message", "") }}</textarea>
   </label>
   {# one image, voluntary (app/feedback_shots.py, E1-E4): without JavaScript a plain file field; feedback_shot.js builds
      the two buttons, the thumbnail and the note for an image in its place (not in every page: test_icon_sprite), takes

@@ -185,6 +185,13 @@
       }
       return li;
     }
+    // Ctrl+Enter (Cmd+Enter on a Mac) sends the comment, as the button does (off while one is on its way)
+    form.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.repeat || e.isComposing) return;
+      if (!e.target.matches("textarea")) return;
+      e.preventDefault();
+      form.querySelector(".p-comments-send").click();
+    });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       error.hidden = true;
