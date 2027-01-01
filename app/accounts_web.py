@@ -1,13 +1,15 @@
 """What the accounts need of the request: the fresh sign-in before a sensitive step, the entries of a form kept over a
 redirect, the count of wrong passwords of a session and the account an admin page is about. The accounts themselves:
 app/accounts.py."""
+import json
+import secrets
 import time
 from urllib.parse import urlsplit
 
 from flask import abort, flash, redirect, request, session, url_for
 from flask_login import current_user, logout_user
 
-from app import accounts
+from app import accounts, secrets_box
 from app.extensions import db
 from app.lang import de_en
 from app.models import User
@@ -28,9 +30,9 @@ def fresh_for_password():
 
 def need_fresh(back):
     """None if this browser signed in within FRESH_SECONDS; else the way to sign in again, back to `back` (a path
-    of this site) afterwards. For actions that hand out or remove everything at once (security audit 2026-10-04,
-    N3): a computer left signed in must not be enough for them. What the form held is kept for the way back
-    (keep_entries), so nothing has to be typed twice."""
+    of this site) afterwards. A sent form is then sent again by itself (hold). For actions that hand out or remove everything at once (security audit 2026-10-04,
+    N3): a computer left signed in must not be enough for them. Where the form cannot be sent again (a password, a
+    file), what it held is kept for the way back (keep_entries), so nothing has to be typed twice."""
     if _fresh():
         return None
     from flask import g
@@ -46,11 +48,26 @@ def need_fresh(back):
         return redirect(back)
     from app import passkeys
 
+    onward = hold("fresh", back)
     if passkeys.offered():
         # an account with a passkey confirms with it and goes on, or signs in again from that page
-        keep_entries(back)
-        return redirect(url_for("passkeys.confirm_page", next=back))
-    if keep_entries(back):
+        if not onward:
+            keep_entries(back)
+        return redirect(url_for("passkeys.confirm_page", next=onward or back))
+    _say_sign_in_again(bool(onward), not onward and keep_entries(back))
+    if current_user.has_orcid:
+        return redirect(url_for("auth.login", fresh=1, next=onward or back))
+    return redirect(url_for("auth.sign_in", next=onward or back))
+
+
+def _say_sign_in_again(goes_on, kept):
+    """Why the sign-in comes now, and what happens to the action and the entries afterwards."""
+    if goes_on:
+        flash(de_en("Für diese Aktion bitte neu anmelden: Die letzte Anmeldung ist älter als {n} Minuten. "
+                    "Danach wird die Aktion ausgeführt.",
+                    "Please sign in again for this action: the last sign-in is older than {n} minutes. "
+                    "The action is carried out afterwards.", n=accounts.FRESH_SECONDS // 60), "warning")
+    elif kept:
         flash(de_en("Für diese Aktion bitte neu anmelden: Die letzte Anmeldung ist älter als {n} Minuten. "
                     "Danach geht es hier weiter, Ihre Eingaben stehen wieder im Formular; die Aktion bitte noch einmal "
                     "auslösen.",
@@ -61,24 +78,60 @@ def need_fresh(back):
         flash(de_en("Für diese Aktion bitte neu anmelden: Die letzte Anmeldung ist älter als {n} Minuten. "
                     "Danach geht es hier weiter; die Aktion bitte noch einmal auslösen.",
                     "Please sign in again for this action: the last sign-in is older than {n} minutes. "
-                    "You will come back here afterwards; please start the action once more.", n=accounts.FRESH_SECONDS // 60),
-              "warning")
-    if current_user.has_orcid:
-        return redirect(url_for("auth.login", fresh=1, next=back))
-    return redirect(url_for("auth.sign_in", next=back))
+                    "You will come back here afterwards; please start the action once more.",
+                    n=accounts.FRESH_SECONDS // 60), "warning")
+
+
+# sent forms whose answer leads to another program: the page that would send them again may not follow there
+_NOT_REPEATED = ("oauth.approve",)
+
+
+def hold(need, back):
+    """A sent form was stopped for a proof (need: "fresh" sign-in or "code" of the second factor): keep it, encrypted
+    in this browser's session, and return the address that sends it again once the proof is given (held; `back` is
+    the page it belongs to). None if it cannot be sent again exactly: not a form of a page, with a file, a password or
+    code, or too long for the cookie."""
+    if (request.method != "POST" or not current_user.is_authenticated or request.is_json
+            or request.headers.get("X-Requested-With") or request.endpoint in _NOT_REPEATED
+            or any(file.filename for file in request.files.values())):
+        return None
+    fields = [[k, v] for k, v in request.form.items(multi=True) if k != "csrf_token"]
+    if any(v and accounts.NOT_KEPT.search(k) for k, v in fields):
+        return None
+    rid = secrets.token_urlsafe(12)
+    entry = json.dumps({"id": rid, "user": current_user.get_id(), "at": time.time(), "need": need,
+                        "action": request.script_root + request.full_path.rstrip("?"),
+                        "back": urlsplit(back or "").path, "fields": fields}, ensure_ascii=False)
+    if len(entry) > accounts.REFILL_MAX:
+        return None
+    session[accounts.RESUME_KEY] = secrets_box.encrypt(entry)
+    session.pop(accounts.REFILL_KEY, None)
+    return url_for("accounts.resume", rid=rid)
+
+
+def held(rid):
+    """The form hold kept under `rid`, handed over once and only to the account that sent it; else None. "auto": the
+    page may send it without a click (not while a fresh sign-in is still missing, which would go round in circles)."""
+    box = session.get(accounts.RESUME_KEY)
+    try:
+        entry = json.loads(secrets_box.decrypt(box) or "{}") if box else {}
+    except ValueError:
+        entry = {}
+    if (entry.get("id") != rid or entry.get("user") != current_user.get_id()
+            or time.time() - float(entry.get("at") or 0) > accounts.FRESH_SECONDS):
+        return None
+    session.pop(accounts.RESUME_KEY, None)
+    return {"action": entry["action"], "back": entry["back"], "fields": entry["fields"],
+            "auto": entry["need"] != "fresh" or _fresh()}
 
 
 def keep_entries(back):
     """need_fresh sends to the sign-in: keep what the sent form held, encrypted in this browser's session, for
     the page `back` the sign-in returns to (refill). Passwords, codes and tokens are left out. True if kept."""
-    import json
-
-    from app import secrets_box
-
     session.pop(accounts.REFILL_KEY, None)
     if request.method != "POST" or not current_user.is_authenticated:
         return False
-    fields = [[k, v] for k, v in request.form.items(multi=True) if not accounts._NOT_KEPT.search(k)]
+    fields = [[k, v] for k, v in request.form.items(multi=True) if not accounts.NOT_KEPT.search(k)]
     if not any(v.strip() for k, v in fields if k != "action"):
         return False  # nothing typed or chosen: nothing to keep
     entry = json.dumps({"user": current_user.get_id(), "at": time.time(), "action": request.path,
@@ -92,10 +145,6 @@ def keep_entries(back):
 def refill():
     """For base.html: the entries keep_entries kept, once, on the page they belong to and only after the fresh
     sign-in; app.js puts them back into the form that sent them. None otherwise."""
-    import json
-
-    from app import secrets_box
-
     box = session.get(accounts.REFILL_KEY)
     if not box or request.method != "GET" or not current_user.is_authenticated:
         return None

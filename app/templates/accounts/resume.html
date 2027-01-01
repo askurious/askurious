@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/accounts.css') }}">{% endblock %}
+{% from "_macros.html" import csrf %}
+{# A form stopped for a fresh sign-in or a code, sent again (accounts.resume): app.js submits it at once when auto.
+   Needs: action, back, fields, auto. #}
+{% block title %}{{ de_en("Weiter", "Continue") }}{% endblock %}
+{% block content %}
+<h1>{{ de_en("Weiter", "Continue") }}</h1>
+<section class="panel">
+  <p role="status">{{ de_en("Die Aktion wird ausgeführt.", "The action is being carried out.") if auto else de_en("Die Aktion wurde noch nicht ausgeführt.", "The action has not been carried out yet.") }}</p>
+  <form method="post" action="{{ action }}" class="stack"{% if auto %} data-resume{% endif %}>{{ csrf() }}
+    {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <div class="button-row"><button class="button">{{ de_en("Aktion ausführen", "Carry out the action") }}</button>
+      {% if back %}<a class="button button-secondary" href="{{ back }}">{{ de_en("Zurück zur Seite", "Back to the page") }}</a>{% endif %}</div>
+  </form>
+</section>
+{% endblock %}

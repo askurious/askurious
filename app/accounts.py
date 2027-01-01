@@ -746,8 +746,9 @@ PROOF_GONE = ("Die Bestätigung mit Passkey gilt nicht mehr. Bitte erneut bestä
 
 
 REFILL_KEY = "fresh_refill"  # in the session, encrypted: the entries of a form sent without a fresh sign-in
+RESUME_KEY = "resume_post"  # a sent form waiting for the proof it was stopped for (accounts_web.hold)
 REFILL_MAX = 2000           # characters of the kept entries; a longer form is not kept (the session is a cookie)
-_NOT_KEPT = re.compile(r"csrf|password|passwort|code|token|secret|key", re.I)  # never in the cookie, never refilled
+NOT_KEPT = re.compile(r"csrf|password|passwort|code|token|secret|key", re.I)  # never in the cookie, never refilled
 
 
 def _name_matches(user, typed):

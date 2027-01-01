@@ -3553,7 +3553,7 @@ document.addEventListener("click", function (e) {
   if (!best || bestScore <= 0) return;
   var used = {};
   Array.prototype.forEach.call(best.elements, function (el) {
-    if (!el.name || skip.indexOf(el.type) >= 0 || /csrf|password|passwort|code|token|secret|key/i.test(el.name)) return;  // never kept (accounts._NOT_KEPT)
+    if (!el.name || skip.indexOf(el.type) >= 0 || /csrf|password|passwort|code|token|secret|key/i.test(el.name)) return;  // never kept (accounts.NOT_KEPT)
     var given = values[el.name];
     if (el.type === "checkbox") el.checked = !!given && given.indexOf(el.value || "on") >= 0;
     else if (!given) return;
@@ -3565,6 +3565,14 @@ document.addEventListener("click", function (e) {
   });
   for (var box = best.parentElement; box; box = box.parentElement) if (box.tagName === "DETAILS") box.open = true;
   if (!best.closest("dialog[open]")) best.scrollIntoView({ block: "center" });
+})();
+
+// A form stopped for a fresh sign-in or a code is sent again once the proof is given (accounts/resume.html). Once:
+// going back to the page in the browser's history does not send it a second time
+(function () {
+  var form = document.querySelector("form[data-resume]");
+  var entry = window.performance && performance.getEntriesByType("navigation")[0];
+  if (form && !(entry && entry.type === "back_forward")) form.requestSubmit();
 })();
 
 // The names in the footer fit the width (base.html, .footer-owner[data-fit-names]): from "Dr. Philipp Brauner · Dr. Ralf

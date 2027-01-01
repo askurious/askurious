@@ -1,7 +1,8 @@
 """An admin who had just signed in was sent to sign in again when adding a person, and what the form held was gone
 (Ralf, 2026-10-15). A plain ORCID sign-in never counted as fresh, because ORCID passes a browser still signed in
 there straight through. Now a round trip for which ORCID did ask for the password counts, and when a fresh sign-in
-is still needed, the form's entries come back afterwards (accounts.keep_entries/refill, app.js)."""
+is still needed, the entries of a form that cannot be sent again by itself (a password, a file; else
+test_action_goes_on_after_proof.py) come back afterwards (accounts.keep_entries/refill, app.js)."""
 import html
 import json
 import os
@@ -70,7 +71,9 @@ def test_the_entries_come_back_after_the_fresh_sign_in(app, client):
 def test_entries_of_another_account_or_left_too_long_are_dropped(app, client):
     with client.session_transaction() as s:
         s["signed_in_at"] = time.time() - accounts.FRESH_SECONDS - 5
-    client.post("/admin/admit", data={"action": "add", "orcid": "0000-0002-1825-0097", "note": "Kollegin"})
+    # a form with a password is not sent again by itself (accounts_web.hold): its entries are filled in again
+    client.post("/admin/admit", data={"action": "add", "orcid": "0000-0002-1825-0097", "note": "Kollegin",
+                                      "password": "geheim-geheim"})
     with client.session_transaction() as s:
         s["signed_in_at"] = time.time()
     with app.test_request_context():

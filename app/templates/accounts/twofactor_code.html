@@ -8,6 +8,7 @@
 {% block content %}
 <h1>{{ de_en("Code für die Administration", "Code for the administration") if code|default(true) else de_en("Bestätigung für die Administration", "Confirmation for the administration") }}</h1>
 <section class="panel">
+  {% if "/account/continue/" in nxt %}<p>{{ de_en("Danach wird die Aktion ausgeführt.", "The action is carried out afterwards.") }}</p>{% endif %}
   {% if code|default(true) %}
   <p>{{ de_en("Bitte den aktuellen Code aus Ihrer Authenticator-App eingeben.", "Please enter the current code from your authenticator app.") }}</p>
   <form method="post" action="{{ url_for('twofactor.ask') }}" class="row" autocomplete="off">

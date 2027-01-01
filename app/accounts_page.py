@@ -1,6 +1,6 @@
 """The pages of app/accounts.py (the blueprint "accounts"). Its logic stays in app/accounts.py, which has no pages, so that modules without pages
 can import it (architecture review 2026-11-29, E5)."""
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, make_response, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, logout_user
 
 from app import accounts, accounts_web, audit, autosave, orgs, twofactor_web
@@ -32,6 +32,20 @@ def not_confirmed(user, purpose, back, field="current", wrong=None):
     if ended is None:
         flash(wrong or de_en("Das aktuelle Passwort stimmt nicht.", "The current password is not correct."), "error")
     return back
+
+
+@bp.route("/continue/<rid>")
+@login_required
+def resume(rid):
+    """Send a form again that was stopped for a fresh sign-in or a code (accounts_web.hold), once."""
+    entry = accounts_web.held(rid)
+    if entry is None:
+        flash(de_en("Diese Aktion ist abgelaufen oder wurde schon ausgeführt. Bitte bei Bedarf noch einmal auslösen.",
+                    "This action has expired or was already carried out. Please start it again if needed."), "warning")
+        return redirect(url_for("accounts.index"))
+    response = make_response(render_template("accounts/resume.html", **entry))
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @bp.route("/supervision/<int:row_id>", methods=["POST"])

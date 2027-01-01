@@ -9,6 +9,7 @@
 ["/account/appearance", "accounts.appearance", ["GET"], {}, true, null],
 ["/account/confirm-email/<token>", "accounts.confirm_email", ["GET", "POST"], {}, true, null],
 ["/account/connections", "accounts.connections", ["GET"], {}, true, null],
+["/account/continue/<rid>", "accounts.resume", ["GET"], {}, true, null],
 ["/account/delete", "accounts.delete_own", ["GET", "POST"], {}, true, null],
 ["/account/details", "accounts.details", ["POST"], {}, true, null],
 ["/account/display", "accounts.display_settings", ["POST"], {}, true, null],
