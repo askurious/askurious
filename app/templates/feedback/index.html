@@ -40,7 +40,7 @@
         <label><span class="label-title">{{ de_en("Maßnahme", "Measure") }}</span>
           <select name="measure" required>{% for key, names in measures.items() %}<option value="{{ key }}">{{ de_en(*names) }}</option>{% endfor %}</select></label>
         <label><span class="label-title">{{ de_en("Begründung", "Reasons") }} <span class="hint">{{ de_en("geht an die Person, die sich beschwert hat, und bei einer Maßnahme an die Admins der Befragung", "goes to the person who complained and, with a measure, to the admins of the survey") }}</span></span>
-          <textarea name="reason" rows="3" maxlength="3000" required></textarea></label>
+          <textarea data-submit-keys name="reason" rows="3" maxlength="3000" required></textarea></label>
         <div class="form-actions"><button class="button button-small">{{ de_en("Entscheidung festhalten und mitteilen", "Record and send the decision") }}</button></div>
       </form>
     </details>

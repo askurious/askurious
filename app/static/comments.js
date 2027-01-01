@@ -81,13 +81,14 @@
     });
     function fail(text) { error.textContent = text; error.hidden = false; }
 
-    // a phone has no Ctrl+V; there the hint says to take a screenshot first
-    var paste = box.querySelector("[data-shot-paste]");
+    // a phone has no Ctrl+V; there the hint says to take a screenshot first, and none names the keys that send
+    var paste = box.querySelector("[data-shot-paste]"), sendKeys = box.querySelector("[data-send-keys]");
     if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
-      paste.hidden = true;
+      paste.hidden = sendKeys.hidden = true;
       box.querySelector("[data-shot-phone]").hidden = false;
     } else if (/Mac/.test(navigator.platform || navigator.userAgent) && paste.dataset.mac) {
       paste.textContent = paste.dataset.mac;  // a Mac pastes with ⌘V, not Ctrl+V (V42)
+      sendKeys.textContent = sendKeys.dataset.mac;
     }
     function setShot(s) {
       // A different picture starts with its own attribution. Reopening its marking dialog keeps the fields.
@@ -185,6 +186,13 @@
       }
       return li;
     }
+    // Ctrl+Enter (Cmd+Enter on a Mac) sends the comment, as the button does (off while one is on its way)
+    form.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.repeat || e.isComposing) return;
+      if (!e.target.matches("textarea")) return;
+      e.preventDefault();
+      form.querySelector(".p-comments-send").click();
+    });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       error.hidden = true;

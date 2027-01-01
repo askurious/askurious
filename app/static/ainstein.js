@@ -55,13 +55,6 @@
     });
   }
 
-  // the idea of a new project: Ctrl+Enter (Cmd+Enter on a Mac) begins with AInstein, as the button does
-  document.querySelectorAll("[data-submit-keys]").forEach(function (area) {
-    area.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && area.form) { e.preventDefault(); area.form.requestSubmit(); }
-    });
-  });
-
   // the idea grows a tree (ainstein/index.html): the words counted, the parts of the tree from their number of
   // words on, and a friendly word on the length; over 100 words are ideal, more is fine
   var grow = document.querySelector("[data-grow]"), growField = document.querySelector("[data-grow-field]");

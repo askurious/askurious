@@ -311,7 +311,7 @@
   <form method="post" action="{{ url_for('org.ask_seats', org_id=org.id) }}" class="stack">
     {{ csrf() }}
     <label>{{ de_en("Begründung", "Reason") }} <span class="hint">{{ de_en("kurz: wofür und etwa wie viele Plätze", "briefly: what for and about how many places") }}</span>
-      <textarea name="reason" rows="4" maxlength="{{ seat_info.limit }}" required></textarea></label>
+      <textarea data-submit-keys name="reason" rows="4" maxlength="{{ seat_info.limit }}" required></textarea></label>
     <div class="button-row"><button class="button">{{ de_en("Antrag senden", "Send request") }}</button></div>
   </form>
 </section>

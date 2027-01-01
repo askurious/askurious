@@ -21757,5 +21757,31 @@
   "nl": "zonder groep",
   "pt": "sem grupo",
   "ar": "بدون مجموعة"
+ },
+ "or Ctrl+Enter": {
+  "es": "o Ctrl+Enter",
+  "fr": "ou Ctrl+Enter",
+  "it": "o Ctrl+Enter",
+  "pl": "lub Ctrl+Enter",
+  "ru": "или Ctrl+Enter",
+  "uk": "або Ctrl+Enter",
+  "tr": "veya Ctrl+Enter",
+  "zh-Hans": "或按 Ctrl+Enter",
+  "nl": "of Ctrl+Enter",
+  "pt": "ou Ctrl+Enter",
+  "ar": "أو Ctrl+Enter"
+ },
+ "or ⌘+Enter": {
+  "es": "o ⌘+Enter",
+  "fr": "ou ⌘+Enter",
+  "it": "o ⌘+Enter",
+  "pl": "lub ⌘+Enter",
+  "ru": "или ⌘+Enter",
+  "uk": "або ⌘+Enter",
+  "tr": "veya ⌘+Enter",
+  "zh-Hans": "或按 ⌘+Enter",
+  "nl": "of ⌘+Enter",
+  "pt": "ou ⌘+Enter",
+  "ar": "أو ⌘+Enter"
  }
 }

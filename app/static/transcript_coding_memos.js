@@ -13,6 +13,15 @@
   var err = dialog.querySelector("[data-memo-error]"), titleEl = dialog.querySelector("[data-memo-title]");
   var target = null, changed = false;
 
+  // Ctrl+Enter (Cmd+Enter on a Mac) in a memo saves it: these fields have no form, so app.js does not send them
+  function sends(area, button) {
+    area.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.repeat || e.isComposing) return;
+      e.preventDefault();
+      button.click();
+    });
+  }
+
   function post(url, body) {
     return fetch(url, { method: "POST", credentials: "same-origin",
                         headers: { "Content-Type": "application/json", "X-CSRFToken": csrf, "X-Requested-With": "fetch" },
@@ -69,6 +78,7 @@
               m.text = d.memo.text; m.at = d.memo.at; m.edited = d.memo.edited; changed = true; draw();
             });
           };
+          sends(area, edit);
           area.focus();
         }, { once: true });
         var del = document.createElement("button");
@@ -119,6 +129,7 @@
     if (text) text.focus();
   });
   var save = dialog.querySelector("[data-memo-save]");
+  if (save && text) sends(text, save);
   if (save && text) save.addEventListener("click", function () {
     if (!target) return;
     var body = { kind: target.kind, text: text.value };

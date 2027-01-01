@@ -514,6 +514,7 @@ input.description-field { max-width: 60ch; }  /* a line of description, not the 
 fieldset.sbs-when-src { border: 0; padding: 0; margin: 10px 0 0; }
 fieldset.sbs-when-src > legend { padding: 0; margin-bottom: 4px; font-size: 0.85rem; }
 .form-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.form-actions .submit-keys { align-self: center; }
 /* a form that saves by itself: "Fertig" and what happened to the last change, in place of "Speichern" */
 .autosave-bar { align-items: center; gap: 12px; }
 .autosave-bar.is-quiet:not(:has(.autosave-status:is(.is-error, .is-conflict, .is-invalid, .is-warn), [data-autosave-done])) { display: none; }
