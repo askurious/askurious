@@ -65,7 +65,11 @@
         </details>
       </div>
       <p class="p-comments-error" data-comment-error hidden></p>
-      <button class="p-button p-comments-send">{{ tool("Kommentar senden", "Send comment") }}</button>
+      <div class="p-comments-send-row">
+        <button class="p-button p-comments-send">{{ tool("Kommentar senden", "Send comment") }}</button>
+        {# comments.js: ⌘+Enter on a Mac, nothing on a phone #}
+        <span class="p-comments-hint" data-send-keys data-mac="{{ tool('oder ⌘+Enter', 'or ⌘+Enter') }}">{{ tool("oder Strg+Enter", "or Ctrl+Enter") }}</span>
+      </div>
     </form>
     <dialog class="p-shot-editor" data-shot-editor aria-labelledby="shot-editor-title">
       <h2 id="shot-editor-title">{{ tool("Bild markieren", "Mark the image") }}</h2>

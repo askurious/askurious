@@ -24,5 +24,7 @@
       <input type="file" name="shot" accept="image/*" data-fb-shot-file></label>
   </div>
   <p class="muted small" data-fb-note>{{ de_en("Die Seite, auf der Sie gerade sind, wird mitgeschickt", "The page you are on is sent along") }}{% if page %} (<code>{{ page|truncate(60) }}</code>){% endif %}. {{ de_en("Keine Teilnehmendendaten.", "No participant data.") }}</p>
-  <div class="form-actions"><button class="button">{{ icon("check", 16) }} {{ de_en("Absenden", "Send") }}</button></div>
+  <div class="form-actions"><button class="button">{{ icon("check", 16) }} {{ de_en("Absenden", "Send") }}</button>
+    {# app.js: ⌘+Enter on a Mac, nothing on a phone #}
+    <span class="hint submit-keys" data-send-keys data-mac="{{ de_en('oder ⌘+Enter', 'or ⌘+Enter') }}">{{ de_en("oder Strg+Enter", "or Ctrl+Enter") }}</span></div>
 </form>

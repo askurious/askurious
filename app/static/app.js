@@ -780,6 +780,12 @@ document.addEventListener("keydown", function (e) {
   send.click();
 });
 
+// The hint beside a button that names these keys (data-send-keys): ⌘ on a Mac, none where there is no keyboard
+document.querySelectorAll("[data-send-keys]").forEach(function (hint) {
+  if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) hint.hidden = true;
+  else if (/Mac/.test(navigator.platform || navigator.userAgent)) hint.textContent = hint.dataset.mac;
+});
+
 // Close open <details class="menu"> when clicking elsewhere
 document.addEventListener("click", function (e) {
   document.querySelectorAll("details.menu[open]").forEach(function (d) { if (!d.contains(e.target)) d.open = false; });

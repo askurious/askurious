@@ -1379,6 +1379,7 @@ form.auto-advancing .p-next::after { content: ""; position: absolute; left: 0; b
 .p-comments label { display: flex; flex-direction: column; gap: 3px; font-weight: 600; }
 .p-comments select, .p-comments input, .p-comments textarea { font: inherit; font-weight: 400; padding: 6px 8px; border: 1px solid #858379; border-radius: 6px; width: 100%; box-sizing: border-box; }
 .p-comments .p-comments-send { align-self: flex-start; padding: 7px 14px; font-size: 0.85rem; }
+.p-comments-send-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .p-comments-hint { color: #66665f; font-weight: 400; font-size: 0.8rem; }
 .p-comments-error { color: #b3261e; margin: 0; }
 .p-comments-list { list-style: none; margin: 14px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
