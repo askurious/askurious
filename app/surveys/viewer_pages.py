@@ -12,6 +12,7 @@ VIEW_GET_ENDPOINTS = frozenset({
     "accounts.connections",
     "accounts.delete_own",
     "accounts.index",
+    "accounts.resume",
     "admin.access_log",
     "admin.account",
     "admin.ai_usage",

@@ -8,8 +8,13 @@
 {% block content %}
 <h1>{{ de_en("Bestätigen", "Confirm") }}</h1>
 <section class="panel">
+  {% if "/account/continue/" in nxt %}
+  <p>{{ de_en("Für diese Aktion darf die letzte Anmeldung höchstens {n} Minuten alt sein. Danach wird die Aktion ausgeführt.",
+    "For this action the last sign-in may be at most {n} minutes old. The action is carried out afterwards.", n=minutes) }}</p>
+  {% else %}
   <p>{{ de_en("Für diese Aktion darf die letzte Anmeldung höchstens {n} Minuten alt sein. Danach geht es dort weiter, wo Sie waren; die Aktion bitte noch einmal auslösen.",
     "For this action the last sign-in may be at most {n} minutes old. You then go on where you were; please start the action once more.", n=minutes) }}</p>
+  {% endif %}
   <form class="stack">{{ csrf() }}
     <div class="button-row">{{ passkey_confirm("fresh", next=nxt) }}
       <a class="button button-secondary" href="{{ again }}">{% if current_user.has_orcid %}{{ orcid_icon() }}{{ de_en("Neu mit ORCID anmelden", "Sign in with ORCID again") }}{% else %}{{ de_en("Neu anmelden", "Sign in again") }}{% endif %}</a></div>

@@ -1,11 +1,12 @@
 """What the second factor needs of the request: how this browser signed in and what it proved, and the gates that send a
 person to the proof first. The factors themselves: app/twofactor.py."""
 import time
+from urllib.parse import urlsplit
 
 from flask import current_app, flash, redirect, request, session, url_for
 from flask_login import current_user
 
-from app import orgs, passkeys, twofactor
+from app import accounts_web, orgs, passkeys, twofactor
 from app.lang import de_en
 from app.links import local_path
 
@@ -50,6 +51,18 @@ def orcid_exempt(user=None):
                 and (twofactor.site_admin(user)))
 
 
+def _way_on():
+    """Where the proof leads on to: this page; for a sent form the address that sends it again (accounts_web.hold),
+    else the page it was sent from."""
+    if request.method == "GET":
+        return local_path(request.full_path.rstrip("?"))
+    sent_from = urlsplit(request.referrer or "")
+    page = None
+    if sent_from.netloc == request.host:
+        page = local_path(sent_from.path + ("?" + sent_from.query if sent_from.query else "")) or None
+    return accounts_web.hold("code", page) or page
+
+
 def gate():
     """For pages of the administration: None if the admin may go on; else the way to the setup or to the code,
     back to this page afterwards."""
@@ -57,19 +70,18 @@ def gate():
         return None
     if not twofactor.active() and not twofactor.required_at_signin(current_user) and not getattr(current_user, "is_admin", False):
         return None
-    back = local_path(request.full_path.rstrip("?")) if request.method == "GET" else None
     if passkey_proved():
         return None  # a passkey of the account confirmed in place of the code
     if not twofactor.enabled(current_user) and twofactor._passkey_offered():
-        return redirect(url_for("twofactor.ask", next=back))  # no factor set up, but a passkey to confirm with
+        return redirect(url_for("twofactor.ask", next=_way_on()))  # no factor set up, but a passkey to confirm with
     if not twofactor.enabled(current_user):
         flash(de_en("Für die Administration braucht Ihr Konto einen zweiten Faktor (Code aus einer Authenticator-App). "
                     "Bitte jetzt einrichten.",
                     "For the administration your account needs a second factor (a code from an authenticator app). "
                     "Please set it up now."), "warning")
-        return redirect(url_for("twofactor.setup", next=back))
+        return redirect(url_for("twofactor.setup", next=_way_on()))
     if not verified():
-        return redirect(url_for("twofactor.ask", next=back))
+        return redirect(url_for("twofactor.ask", next=_way_on()))
     return None
 
 
@@ -79,19 +91,18 @@ def org_gate():
     for a site admin while ADMIN_CODE_AFTER_ORCID is on (orcid_exempt)."""
     if not current_user.is_authenticated or orcid_exempt() or by_passkey():
         return None
-    back = local_path(request.full_path.rstrip("?")) if request.method == "GET" else None
     if passkey_proved():
         return None
     if not twofactor.enabled(current_user) and twofactor._passkey_offered():
-        return redirect(url_for("twofactor.ask", next=back))
+        return redirect(url_for("twofactor.ask", next=_way_on()))
     if not twofactor.enabled(current_user):
         flash(de_en("Für die Verwaltung einer Organisation braucht Ihr Konto einen zweiten Faktor (Code aus einer "
                     "Authenticator-App). Bitte jetzt einrichten.",
                     "To manage an organisation your account needs a second factor (a code from an authenticator app). "
                     "Please set it up now."), "warning")
-        return redirect(url_for("twofactor.setup", next=back))
+        return redirect(url_for("twofactor.setup", next=_way_on()))
     if not verified():
-        return redirect(url_for("twofactor.ask", next=back))
+        return redirect(url_for("twofactor.ask", next=_way_on()))
     return None
 
 
@@ -115,14 +126,13 @@ def org_rule():
         return None
     if not orgs.factor_required(current_user):
         return None
-    back = local_path(request.full_path.rstrip("?")) if request.method == "GET" else None
     if twofactor.enabled(current_user) or passkeys.offered():
-        return redirect(url_for("twofactor.ask", next=back))
+        return redirect(url_for("twofactor.ask", next=_way_on()))
     flash(de_en("Ihre Organisation verlangt für jedes Konto einen zweiten Faktor (Code aus einer Authenticator-App). "
                 "Bitte jetzt einrichten.",
                 "Your organisation asks every account for a second factor (a code from an authenticator app). "
                 "Please set it up now."), "warning")
-    return redirect(url_for("twofactor.setup", next=back))
+    return redirect(url_for("twofactor.setup", next=_way_on()))
 
 
 def admin_page():
