@@ -4,7 +4,7 @@ With program access a script or program loads surveys, data sets, interviews and
 
 ## 1. Creating a token
 
-Under Account › Connections › **Program access**, “Create token” opens a dialog: a name (what for), the validity (90 days by default, at most 365), the **scopes** and the surveys (all or only chosen ones). You also confirm that data leave the platform through the token and that you are responsible for the program. Creating one needs a recent sign-in.
+Under Account › Connections › **Program access (MCP)**, “Create token” opens a dialog: a name (what for), the validity (90 days by default, at most 365), the **scopes** and the surveys (all or only chosen ones). You also confirm that data leave the platform through the token and that you are responsible for the program. Creating one needs a recent sign-in.
 
 Under each token, **Recent calls** unfolds the last 20 requests and tool calls from the access log: time, kind, survey and scope or tool.
 

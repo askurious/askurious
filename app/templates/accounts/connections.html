@@ -15,7 +15,7 @@
 {# the program access (app/api_tokens.py, api-konzept.md E14): one kind of token with scopes for scripts, programs and
    AI agents; made in a dialog, shown once. The read and agent tokens made before stay listed until they expire. #}
 <section class="panel" id="programmzugaenge">
-  <h2>{{ de_en("Programmzugänge", "Program access") }} <span class="hint">{{ de_en("Befragungen, Daten und Interviews per Skript, Programm oder KI-Agent abrufen und Entwürfe bearbeiten", "fetch surveys, data and interviews and edit drafts by script, program or AI agent") }}</span></h2>
+  <h2>{{ de_en("Programmzugänge (MCP)", "Program access (MCP)") }} <span class="hint">{{ de_en("Befragungen, Daten und Interviews per Skript, Programm oder KI-Agent abrufen und Entwürfe bearbeiten", "fetch surveys, data and interviews and edit drafts by script, program or AI agent") }}</span></h2>
   {% if new_api_token %}
   <div class="flash flash-warning" role="status"><div>
     <strong>{{ de_en("Ihr neues Token „{name}“, gültig bis {d}:", "Your new token “{name}”, valid until {d}:", name=new_api_token.name, d=new_api_token.expires_at|localdate) }}</strong>
@@ -178,9 +178,10 @@
 {% if ai_on() or ai_access %}{% include "accounts/_ai_access.html" %}{% endif %}
 
 {# the AI agent interface (app/mcp.py; for everyone since 2026-12-02): its tokens are tokens of the program access with an
-   agent scope (block above); here what it does and its address #}
+   agent scope (block above); here what it does and its address. Information only, so plain text without a box: a box
+   on this page holds something to set up #}
 {% if agent_on %}
-<section class="panel" id="ki-agenten">
+<section class="connections-note" id="ki-agenten">
   <h2>{{ de_en("KI-Agenten-Schnittstelle (MCP)", "AI agent interface (MCP)") }} <span class="hint">{{ de_en("Fragebögen mit einem eigenen KI-Agenten lesen und Entwürfe bearbeiten", "read questionnaires and edit drafts with your own AI agent") }}</span></h2>
   <p class="small">{{ de_en("Ein KI-Agent, etwa Claude Code oder Claude Desktop, verbindet sich mit einem persönlichen Token über das Model Context Protocol mit Askurious. Er liest Ihre Fragebögen (Aufbau und Texte, nie Antworten oder Daten) und kann in Entwürfen Blöcke und Elemente anlegen, ändern, verschieben, in den Papierkorb legen, Konstrukte einfügen, den Ablauf mit Randomisierungen und Bedingungen bauen, mit Ihrer Erlaubnis KI-Bilder erzeugen und eigene Schritte zurücknehmen. Erzeugte Bilder geben Sie selbst im Editor frei. Feldphase starten, Befragungen löschen, Daten, Teilnahmelinks, Beteiligte und die Einwilligung bleiben außen vor.",
     "An AI agent such as Claude Code or Claude Desktop connects with Askurious through the Model Context Protocol using a personal token. It reads your questionnaires (structure and texts, never answers or data) and, in drafts, can add, change and move blocks and elements, put them in the bin, insert constructs, build the flow with randomisations and conditions, generate AI images if you allow it, and take back its own steps. You approve generated images yourself in the editor. Starting fieldwork, deleting surveys, data, participation links, people involved and the consent stay out.") }}</p>

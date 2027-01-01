@@ -4,7 +4,7 @@ Mit einem Programmzugang lädt ein Skript oder Programm Befragungen, Datensätze
 
 ## 1. Token anlegen
 
-Unter Konto › Verbindungen › **Programmzugänge** öffnet „Token anlegen“ einen Dialog: ein Name (wofür), die Laufzeit (Standard 90 Tage, höchstens 365), die **Bereiche** und die Befragungen (alle oder nur ausgewählte). Dazu bestätigen Sie, dass über das Token Daten die Plattform verlassen und Sie für das Programm verantwortlich sind. Das Anlegen verlangt eine frische Anmeldung.
+Unter Konto › Verbindungen › **Programmzugänge (MCP)** öffnet „Token anlegen“ einen Dialog: ein Name (wofür), die Laufzeit (Standard 90 Tage, höchstens 365), die **Bereiche** und die Befragungen (alle oder nur ausgewählte). Dazu bestätigen Sie, dass über das Token Daten die Plattform verlassen und Sie für das Programm verantwortlich sind. Das Anlegen verlangt eine frische Anmeldung.
 
 Unter jedem Token klappt **Letzte Aufrufe** die letzten 20 Abrufe und Werkzeugaufrufe aus dem Zugriffsprotokoll auf: Zeit, Art, Befragung und Bereich oder Werkzeug.
 
